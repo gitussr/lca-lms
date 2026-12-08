@@ -24,7 +24,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import { UnauthorizedError } from '../../shared/errors.js';
 import type { UserRow } from '../users/users.model.js';
-import { sessionCookieName, sessionCookieOptions } from './session.cookie.js';
+import { clearSessionCookie, sessionCookieName } from './session.cookie.js';
 import { SESSION_TOUCH_INTERVAL_SECONDS } from './session.store.js';
 
 type SessionUserRow = Pick<UserRow, 'id' | 'role' | 'status' | 'deleted_at'>;
@@ -41,8 +41,7 @@ export async function resolveSession(request: FastifyRequest, reply: FastifyRepl
 
   const reject = async (reason: Rejection, userId: string | null = null): Promise<void> => {
     if (reason !== 'unknown_session') await sessions.destroy(sessionId);
-    const { maxAge: _maxAge, ...clearOptions } = sessionCookieOptions();
-    void reply.clearCookie(cookieName, clearOptions);
+    clearSessionCookie(reply);
     request.log.info({ event: 'auth.session.rejected', reason, userId }, 'session rejected');
   };
 

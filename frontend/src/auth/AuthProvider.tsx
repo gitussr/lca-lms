@@ -59,9 +59,9 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
     try {
       await api.post('/auth/logout');
     } catch (error) {
-      // A failed logout call still clears client state; the session cookie is
-      // cleared server-side on the next request that presents it, and F-104
-      // will make this endpoint reliable.
+      // `POST /auth/logout` (F-104) destroys the server session and clears the
+      // cookie. If the call fails (network/server down) the client state is
+      // still cleared so a shared screen stops showing the account.
       if (!(error instanceof ApiError)) console.warn('Logout request failed:', error);
     }
     if (!mounted.current) return;

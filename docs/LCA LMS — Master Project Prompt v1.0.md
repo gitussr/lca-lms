@@ -1400,6 +1400,10 @@ This section must be updated after every meaningful development session.
   request and destroys the session; role from the row) → 12h idle TTL slid at most once a
   minute, capped at the absolute expiry. `requireAuth` preHandler = explicit 401 guard per
   route. Dead cookies cleared; store/DB errors fail closed. Injectable `clock` service)
+- **F-104 — Logout** (`POST /api/v1/auth/logout`, no `requireAuth` so stale cookies can log
+  out: destroys the presented session, clears the cookie, always 204 + `no-store`, idempotent;
+  current session only; store failure → 500 with the cookie still cleared; `auth.logout` log
+  without the session ID. Frontend sign-out in the M3 app bar)
 
 ## Current Technology Direction
 
@@ -1424,7 +1428,7 @@ These remain provisional until the relevant technical decisions are formally mad
 
 ## Current Feature
 
-`F-010 — Material 3 design system: DONE 2026-12-08. F-105: DONE (merged 2026-12-08). F-103: DONE 2026-10-24. Next: F-104 — Logout. F-001 & F-002: DONE 2026-09-03. F-003 through F-006: DONE 2026-09-05. F-007: DONE 2026-09-07. F-008, F-009, F-101 & F-102: DONE 2026-09-29.`
+`F-104 — Logout: DONE 2026-12-08. Next: F-106 — Role authorization middleware. F-010 — Material 3 design system: DONE 2026-12-08. F-105: DONE (merged 2026-12-08). F-103: DONE 2026-10-24. F-001 & F-002: DONE 2026-09-03. F-003 through F-006: DONE 2026-09-05. F-007: DONE 2026-09-07. F-008, F-009, F-101 & F-102: DONE 2026-09-29.`
 
 ## Milestone 0 Progress
 
@@ -1454,9 +1458,8 @@ Recorded in the MVP Feature Backlog §1. Changing any of these requires the §36
 
 ## Next Major Step
 
-**Milestone 0 complete; Milestone 1 Phase B in progress** (F-101, F-102, F-103, F-105 done; F-010
-Material 3 design system done). Next: `F-104 Logout` — `POST /api/v1/auth/logout` — `SessionStore.destroy` + clear the
-cookie, deliberately without `requireAuth` so it also works with a stale cookie. Then F-106
+**Milestone 0 complete; Milestone 1 Phase B in progress** (F-101–F-105 done; F-010
+Material 3 design system done). Next: F-106
 role guards (`requireRole(...)` after `requireAuth`) and F-107 `GET /me`, which finally lets
 the frontend see a logged-in user. Still open: `main` branch protection; gitleaks allowlist
 for the `seed-admin.test.ts` fixture; the vitest moderate advisory (dev-only, needs vitest 5);

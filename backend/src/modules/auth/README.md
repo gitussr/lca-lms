@@ -1,7 +1,7 @@
 # backend/src/modules/auth/
 
 Authentication. So far: password hashing and policy (F-102), login with server-side sessions
-(F-103), and the session middleware (F-105). Logout (F-104) comes next.
+(F-103), the session middleware (F-105) and logout (F-104).
 
 ## Password hashing (`password.ts`)
 
@@ -118,3 +118,20 @@ errors propagate as a 500 (fail closed).
 
 Tests inject a clock via `buildApp({ services: { clock } })`, and `MemorySessionStore` takes the
 same clock, so idle and absolute expiry can be stepped through without waiting.
+
+## Logout (`POST /api/v1/auth/logout`, F-104)
+
+- No body, no `requireAuth`: a stale, expired or forged cookie can still log out. Whatever
+  session ID the browser presents is destroyed (a no-op if it's already gone) and the cookie
+  is cleared (`clearSessionCookie`, shared with the middleware).
+- Always `204 No Content` + `Cache-Control: no-store`, so it never reveals whether a session
+  existed. Calling it twice is harmless.
+- Ends **this** session only; the user's other devices stay signed in ("sign out everywhere"
+  is not in MVP).
+- The cookie is cleared before the store call, so if Redis is down the browser still drops it
+  — but the response is a 500, not a false "logged out", because the server copy survives
+  until its idle timeout.
+- Logs `auth.logout` with `userId` (when the session was valid) and `hadSession`; never the
+  session ID.
+- CSRF: the cookie is `SameSite=Lax`, so browsers don't send it on cross-site POSTs; forced
+  logout is low impact anyway. Origin checks for every state-changing route come in F-1302.
