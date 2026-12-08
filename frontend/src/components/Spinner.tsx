@@ -1,4 +1,7 @@
 import type { JSX } from 'react';
+import Box from '@mui/material/Box';
+import CircularProgress from '@mui/material/CircularProgress';
+import { visuallyHidden } from './visually-hidden.js';
 
 export interface SpinnerProps {
   /** Accessible label announced to screen readers. */
@@ -6,17 +9,14 @@ export interface SpinnerProps {
   size?: number;
 }
 
-/** Indeterminate loading indicator. */
+/** Indeterminate loading indicator (M3 circular progress). */
 export function Spinner({ label = 'Loading', size = 24 }: SpinnerProps): JSX.Element {
   return (
-    <span
-      className="lca-spinner"
-      role="status"
-      aria-live="polite"
-      style={{ width: size, height: size }}
-    >
-      <span className="lca-spinner__ring" aria-hidden="true" />
-      <span className="lca-visually-hidden">{label}</span>
-    </span>
+    <Box component="span" role="status" aria-live="polite" sx={{ display: 'inline-flex' }}>
+      <CircularProgress size={size} aria-hidden="true" />
+      <Box component="span" sx={visuallyHidden}>
+        {label}
+      </Box>
+    </Box>
   );
 }

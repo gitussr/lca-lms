@@ -482,6 +482,46 @@ Master Prompt.
   DB integration tests) happens on the next push. Branch protection must be enabled manually
   in repo settings (documented in CONTRIBUTING).
 
+### F-010 — Design system foundation (Material 3)
+- **Priority:** P0 · **Milestone:** M0 (added 2026-12-08, change request) · **Estimate:** M ·
+  **Depends on:** F-007
+- **Change record (Master Prompt §27):** the product owner set a project-wide design system on
+  2026-12-08 — Shopify Polaris first, with Material 3 as the fallback "if we can't use Polaris
+  fully". Polaris was ruled out: the `@shopify/polaris` / `@shopify/polaris-icons` licence
+  only grants rights for apps that integrate with Shopify, or stand-alone apps "dissimilar and
+  visually distinct from Shopify products", and Polaris React is deprecated on npm. Material 3
+  is therefore binding for all UI. Implementation choice: MUI (`@mui/material`, MIT) themed to
+  M3 — MUI's own components are still Material 2-styled and Google's `@material/web` (true M3)
+  is in maintenance mode without top app bar / nav drawer / snackbar / data table / date
+  picker, which the LMS needs.
+- **User story:** As a student, teacher or admin, I want every screen to follow one consistent,
+  accessible Material 3 design that respects my light/dark preference, so the LMS is easy to
+  learn and comfortable to use.
+- **Acceptance criteria:**
+  - [x] M3 colour roles (light + dark) generated from one brand seed colour with Google's
+        official algorithm; no hard-coded colours in components.
+  - [x] M3 type scale, shape scale and component styling (pill buttons, outlined cards/fields,
+        tonal surfaces) applied through one MUI theme.
+  - [x] Light/dark follows the OS setting via CSS media query (no JS, no flash).
+  - [x] Existing screens migrated: login, app shell, not-found, placeholder dashboards, and the
+        Spinner / LoadingScreen / ErrorState / ErrorBoundary primitives; legacy CSS removed.
+  - [x] Key text pairs meet WCAG AA (≥ 4.5:1) in both modes — enforced by tests.
+  - [x] Low-bandwidth: colour algorithm runs at build time only; Roboto self-hosted, Latin
+        subset, two weights, system font until it loads.
+- **Security:** no new attack surface — no third-party CDN (fonts are self-hosted), no
+  `dangerouslySetInnerHTML`. The login form keeps one generic 401 message; a show-password
+  toggle was added (NIST 800-63B §5.1.1.2).
+- **Status:** DONE 2026-12-08 (branch `feat/f-010-material3-design-system`). `src/theme/`:
+  `brand.ts` (`BRAND_SEED_COLOR` = LCA brand orange `#FF7810`, supplied 2026-12-08),
+  `m3-scheme.ts` (Fidelity-scheme roles — the brand orange is `primaryContainer`, `primary` a darker readable shade — via `@material/material-color-utilities`, build-time dev
+  dependency), `m3-tokens.generated.ts` (written by `npm run theme:generate`; a test fails if
+  it drifts from the seed), `theme.ts` (`createLcaTheme()`: palette mapping + all 33 roles under
+  `palette.m3`, M3 type/shape scales, component overrides), `AppThemeProvider.tsx`. Fixed a
+  bug the new tests caught: a wrong password showed "Your session has expired" because
+  `ErrorState` maps every 401 to that sentence — `ErrorState` now takes a `message` override.
+  39 frontend tests (was 23). Bundle: 156 KB gzip JS (was 78 KB) — MUI + Emotion; route-level
+  code splitting to follow when real screens land.
+
 ---
 
 ## 5. Milestone 1 — MVP Core (P0)
@@ -599,8 +639,7 @@ Master Prompt.
   - [x] Tests: no session, expired session, user deactivated mid-session.
 - **Security:** re-checks user status on every request (a deactivated user loses access
   immediately — invariant 2).
-- **Status:** IMPLEMENTED 2026-10-24 on branch `feat/f-105-session-middleware` (awaiting CI +
-  merge). Two parts: `resolveSession` (global `onRequest` hook) turns the cookie into
+- **Status:** DONE 2026-10-24, merged 2026-12-08 (PR #4, squash). Two parts: `resolveSession` (global `onRequest` hook) turns the cookie into
   `request.user` or leaves it `null`; `requireAuth` (`preHandler`) is the explicit 401 guard
   each protected route opts into — F-006's `actAs()` keeps working because its hook runs
   later. Order: session lookup → absolute 7d expiry → user re-read from Postgres (missing /
@@ -1297,3 +1336,4 @@ infrastructure. Re-plan after each milestone using real feedback (§27, §42).
 | 1.7 | 2026-09-29 | F-009 completed (GitHub Actions CI: format/lint/typecheck/build/migrate/test against a throwaway Postgres, missing DB fails the run; advisory gitleaks + npm audit). Milestone 0 complete. |
 | 1.8 | 2026-09-29 | F-101 completed (users + student/teacher profiles schema with DB-enforced role/email/password invariants, safe serializer, `seedUser()` fixture). First feature delivered via branch + PR with green CI. |
 | 1.9 | 2026-09-29 | F-102 completed (argon2id hashing with config-driven OWASP-floor costs, fail-closed verify with tampered-hash DoS guard, NIST-style password policy; first-admin seed script now functional). |
+| 1.10 | 2026-12-08 | F-010 added and completed (change request): Material 3 is the project-wide design system (Polaris ruled out by licence). MUI themed with build-time-generated M3 colour roles, M3 type/shape scales, OS-driven light/dark; all existing screens migrated. |

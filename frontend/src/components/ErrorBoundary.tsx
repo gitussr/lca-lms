@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import type { ErrorInfo, JSX, ReactNode } from 'react';
+import { CenteredScreen } from './CenteredScreen.js';
 import { ErrorState } from './ErrorState.js';
 
 interface ErrorBoundaryProps {
@@ -32,9 +33,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     if (this.state.error !== null) {
       if (this.props.fallback) return this.props.fallback(this.state.error, this.reset);
       return (
-        <div className="lca-centered-screen">
+        <CenteredScreen>
           <ErrorState error={this.state.error} onRetry={this.reset} />
-        </div>
+        </CenteredScreen>
       );
     }
     return this.props.children as JSX.Element;

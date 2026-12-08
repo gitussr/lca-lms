@@ -33,6 +33,9 @@ export default defineConfig({
     globals: false,
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // material-color-utilities ships an extensionless ESM import that Node's
+    // strict resolver rejects; let Vite resolve it, as it does in the browser.
+    server: { deps: { inline: ['@material/material-color-utilities'] } },
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],

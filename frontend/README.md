@@ -34,6 +34,7 @@ route redirects to `/login`.
 | `test` | Run the Vitest suite once |
 | `test:watch` | Vitest in watch mode |
 | `test:coverage` | Vitest with V8 coverage |
+| `theme:generate` | Regenerate the M3 colour tokens after changing `src/theme/brand.ts` |
 
 ## Layout
 
@@ -46,13 +47,27 @@ src/
 │   ├── useAuth.ts
 │   ├── ProtectedRoute.tsx guard: loading -> loader, no session -> /login, wrong role -> own home
 │   └── types.ts           CurrentUser, UserRole, homePathForRole()
-├── components/   # UI primitives: Spinner, LoadingScreen, ErrorState, ErrorBoundary
+├── components/   # UI primitives: CenteredScreen, Spinner, LoadingScreen, ErrorState, ErrorBoundary, icons
+├── theme/        # Material 3 design system (see below)
 ├── layouts/      # AppShell + Student/Teacher/Admin shells (empty nav for now)
 ├── pages/        # LoginPage, NotFoundPage, PlaceholderDashboard
 ├── AppRoutes.tsx # route table
-├── App.tsx       # ErrorBoundary > BrowserRouter > AuthProvider > AppRoutes
-└── main.tsx      # createRoot
+├── App.tsx       # AppThemeProvider > ErrorBoundary > BrowserRouter > AuthProvider > AppRoutes
+└── main.tsx      # createRoot + self-hosted Roboto
 ```
+
+## Design system — Material 3
+
+All UI uses **Material 3** through MUI (`@mui/material`) with the theme in `src/theme/`:
+
+- `brand.ts` — the one brand seed colour. Change it, then run `npm run theme:generate`.
+- `m3-tokens.generated.ts` — all M3 colour roles (light + dark), generated at build time so
+  the colour algorithm never ships to the browser. A test fails if it drifts from the seed.
+- `theme.ts` — maps roles onto MUI's palette, exposes every role as `palette.m3.*`
+  (e.g. `sx={{ bgcolor: 'm3.surfaceContainer' }}`), and applies the M3 type and shape scales.
+
+Rules: use MUI components and theme roles; never hard-code colours; light/dark follows the
+OS automatically. Polaris is not allowed (its licence is limited to Shopify apps).
 
 ## Environment
 

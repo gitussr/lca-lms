@@ -29,7 +29,7 @@ describe('AppRoutes', () => {
 
   it('renders the student shell + dashboard for a student', () => {
     renderRoute('/', authedAs({ role: 'student' }));
-    expect(screen.getByText('Student', { selector: '.lca-shell__area' })).toBeInTheDocument();
+    expect(screen.getByTestId('shell-area')).toHaveTextContent('Student');
     expect(screen.getByRole('heading', { name: /student dashboard/i })).toBeInTheDocument();
   });
 
