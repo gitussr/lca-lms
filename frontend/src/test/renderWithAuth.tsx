@@ -18,7 +18,14 @@ export function fakeAuth(overrides: Partial<AuthContextValue> = {}): AuthContext
 export function authedAs(user: Partial<CurrentUser> & Pick<CurrentUser, 'role'>): AuthContextValue {
   return fakeAuth({
     status: 'authenticated',
-    user: { id: 'u-test', status: 'active', ...user },
+    user: {
+      id: 'u-test',
+      email: 'u-test@example.test',
+      fullName: 'Test User',
+      status: 'active',
+      profile: null,
+      ...user,
+    },
   });
 }
 

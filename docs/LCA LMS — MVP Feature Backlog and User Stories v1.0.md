@@ -690,10 +690,21 @@ Master Prompt.
 - **User story:** As a logged-in user, I want the app to fetch my own profile and role so
   that the frontend can render the correct experience.
 - **Acceptance criteria:**
-  - [ ] `GET /api/v1/auth/me` returns the current user's safe profile + role + profile record.
-  - [ ] 401 when unauthenticated.
-  - [ ] Never returns `password_hash` or other users' data.
+  - [x] `GET /api/v1/auth/me` returns the current user's safe profile + role + profile record.
+  - [x] 401 when unauthenticated.
+  - [x] Never returns `password_hash` or other users' data.
 - **Security:** response is strictly the caller's own record.
+- **Status:** DONE 2026-12-08 (branch `feat/f-107-me`). Behind `requireAuth`; takes no
+  parameters, reads the user id only from the session. Response
+  `{ user: { id, email, fullName, role, status, createdAt, updatedAt }, profile }` where
+  `profile` is `{ phone }` for a student/teacher and `null` for an admin. `password_hash` is
+  never selected, the body is built by `toPublicUser`, and a Fastify response schema strips
+  anything not listed (two allow-lists). `Cache-Control: no-store`. A row soft-deleted between
+  the session check and the read → 401. Frontend: `AuthProvider` now calls `/auth/me` (was the
+  placeholder `/me`), keeps the profile on `CurrentUser`, and the app bar shows `fullName`.
+  Tests: 4 DB-less (401 without touching the DB, caller-only + no-store, vanished row,
+  over-selected columns dropped), 4 integration (student/teacher/admin shapes, no hash, two
+  users each see only themselves, 401 after deactivation), 2 frontend.
 
 #### F-108 — Change own password
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** S · **Depends on:** F-102, F-105
@@ -1359,6 +1370,7 @@ infrastructure. Re-plan after each milestone using real feedback (§27, §42).
 | 1.7 | 2026-09-29 | F-009 completed (GitHub Actions CI: format/lint/typecheck/build/migrate/test against a throwaway Postgres, missing DB fails the run; advisory gitleaks + npm audit). Milestone 0 complete. |
 | 1.8 | 2026-09-29 | F-101 completed (users + student/teacher profiles schema with DB-enforced role/email/password invariants, safe serializer, `seedUser()` fixture). First feature delivered via branch + PR with green CI. |
 | 1.9 | 2026-09-29 | F-102 completed (argon2id hashing with config-driven OWASP-floor costs, fail-closed verify with tampered-hash DoS guard, NIST-style password policy; first-admin seed script now functional). |
+| 1.13 | 2026-12-08 | F-107 completed (`GET /api/v1/auth/me`: caller's own safe profile + role + profile record, no-store; frontend resolves the session through it). |
 | 1.12 | 2026-12-08 | F-106 completed (role guards: `requireRole(...)` → 401/403; default-deny enforced at route registration — unguarded `/api/v1` routes fail boot unless marked public). |
 | 1.11 | 2026-12-08 | F-104 completed (logout: idempotent `POST /auth/logout`, destroys the current session, clears the cookie even with a stale cookie or a store failure; sign-out wired in the M3 app bar). |
 | 1.10 | 2026-12-08 | F-010 added and completed (change request): Material 3 is the project-wide design system (Polaris ruled out by licence). MUI themed with build-time-generated M3 colour roles, M3 type/shape scales, OS-driven light/dark; all existing screens migrated. |

@@ -2,20 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { JSX, ReactNode } from 'react';
 import { api, ApiError } from '../api/client.js';
 import { AuthContext, type AuthContextValue, type AuthStatus } from './auth-context.js';
-import type { CurrentUser } from './types.js';
-
-/** Response shape of `GET /api/v1/me` (F-107). */
-interface MeResponse {
-  user: CurrentUser;
-}
+import type { CurrentUser, MeResponse } from './types.js';
 
 /**
- * Resolves the current session once on mount by calling `/me`, and exposes
- * `refresh()` / `logout()` for the login and logout flows.
- *
- * Until F-107 ships, `/me` returns 404 and every visitor is treated as
- * unauthenticated — which is the correct default for a security-first app.
- * A 401 (no session) is likewise a normal, quiet "unauthenticated" result;
+ * Resolves the current session once on mount by calling `GET /auth/me`
+ * (F-107), and exposes `refresh()` / `logout()` for the login and logout
+ * flows. A 401 (no session) is a normal, quiet "unauthenticated" result;
  * only unexpected failures are surfaced to the console.
  */
 export function AuthProvider({ children }: { children: ReactNode }): JSX.Element {
@@ -25,15 +17,16 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
 
   const loadSession = useCallback(async () => {
     try {
-      const { user: current } = await api.get<MeResponse>('/me');
+      const me = await api.get<MeResponse>('/auth/me');
       if (!mounted.current) return;
-      setUser(current);
+      const { id, email, fullName, role, status } = me.user;
+      setUser({ id, email, fullName, role, status, profile: me.profile });
       setStatus('authenticated');
     } catch (error) {
       if (!mounted.current) return;
       setUser(null);
       setStatus('unauthenticated');
-      const expected = error instanceof ApiError && (error.status === 401 || error.status === 404);
+      const expected = error instanceof ApiError && error.status === 401;
       if (!expected) {
         // Network failure or 5xx — the app still works logged-out, but this
         // is worth seeing in development.

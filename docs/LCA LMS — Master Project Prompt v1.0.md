@@ -1409,6 +1409,10 @@ This section must be updated after every meaningful development session.
   user, 403 `FORBIDDEN` on a role mismatch, `auth.forbidden` warn log. Object-level checks
   chain after it. Default-deny enforced at registration: an `onRoute` hook fails boot for any
   `/api/v1` route without `requireAuth`/`requireRole` or `config: { access: 'public' }`)
+- **F-107 — Current user endpoint** (`GET /api/v1/auth/me` behind `requireAuth`: the caller's
+  own `{ user, profile }` — profile `{ phone }` for student/teacher, `null` for admin; id only
+  from the session; `password_hash` never selected; `toPublicUser` + response-schema
+  allow-lists; `no-store`. The frontend `AuthProvider` resolves the session through it)
 
 ## Current Technology Direction
 
@@ -1433,7 +1437,7 @@ These remain provisional until the relevant technical decisions are formally mad
 
 ## Current Feature
 
-`F-106 — Role authorization middleware: DONE 2026-12-08. Next: F-107 — Current user endpoint (GET /me). F-104 — Logout: DONE 2026-12-08. F-010 — Material 3 design system: DONE 2026-12-08. F-105: DONE (merged 2026-12-08). F-103: DONE 2026-10-24. F-001 & F-002: DONE 2026-09-03. F-003 through F-006: DONE 2026-09-05. F-007: DONE 2026-09-07. F-008, F-009, F-101 & F-102: DONE 2026-09-29.`
+`F-107 — Current user endpoint: DONE 2026-12-08. Next: F-108 — Change own password. F-106 — Role authorization middleware: DONE 2026-12-08. F-104 — Logout: DONE 2026-12-08. F-010 — Material 3 design system: DONE 2026-12-08. F-105: DONE (merged 2026-12-08). F-103: DONE 2026-10-24. F-001 & F-002: DONE 2026-09-03. F-003 through F-006: DONE 2026-09-05. F-007: DONE 2026-09-07. F-008, F-009, F-101 & F-102: DONE 2026-09-29.`
 
 ## Milestone 0 Progress
 
@@ -1463,9 +1467,10 @@ Recorded in the MVP Feature Backlog §1. Changing any of these requires the §36
 
 ## Next Major Step
 
-**Milestone 0 complete; Milestone 1 Phase B in progress** (F-101–F-106 done; F-010
-Material 3 design system done). Next: F-107 `GET /api/v1/auth/me`, which finally lets the
-frontend see a logged-in user (and is the first real route behind `requireAuth`). Still open: `main` branch protection; gitleaks allowlist
+**Milestone 0 complete; Milestone 1 Phase B in progress** (F-101–F-107 done; F-010
+Material 3 design system done). The full sign-in loop now works end to end (login →
+`/auth/me` → role home → sign out). Next: F-108 change own password (decide whether it
+signs out the user's other sessions). Still open: `main` branch protection; gitleaks allowlist
 for the `seed-admin.test.ts` fixture; the vitest moderate advisory (dev-only, needs vitest 5);
 production deployments must set `TRUST_PROXY` to match their reverse proxy.
 

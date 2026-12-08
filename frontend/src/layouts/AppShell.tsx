@@ -64,7 +64,7 @@ export function AppShell({ area, nav = [] }: AppShellProps): JSX.Element {
           {user ? (
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
               <Typography variant="body2" color="text.secondary">
-                {user.displayName ?? user.email ?? user.id}
+                {user.fullName}
               </Typography>
               <Button variant="outlined" loading={signingOut} onClick={() => void signOut()}>
                 Sign out

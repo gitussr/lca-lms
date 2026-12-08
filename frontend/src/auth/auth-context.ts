@@ -6,7 +6,7 @@ export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
 export interface AuthContextValue {
   status: AuthStatus;
   user: CurrentUser | null;
-  /** Re-fetch `/me` — call after a successful login. */
+  /** Re-fetch `/auth/me` — call after a successful login. */
   refresh: () => Promise<void>;
   /** End the session server-side (F-104) and clear local state. */
   logout: () => Promise<void>;
