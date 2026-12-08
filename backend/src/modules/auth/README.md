@@ -160,3 +160,22 @@ app.get('/health', { config: { access: 'public' } }, handler); // no session nee
   `requireRole(...)` and that isn't marked `config: { access: 'public' }`. A plain preHandler
   doesn't count: guards are recognised by a marker (`access-guard.ts`), not by position.
   Today's public routes: `GET /health`, `POST /auth/login`, `POST /auth/logout`.
+
+## Current user (`GET /api/v1/auth/me`, F-107)
+
+Behind `requireAuth`. Takes no parameters: the user id comes only from the session, so it can
+never return anyone else's record.
+
+```json
+{
+  "user": { "id": "…", "email": "…", "fullName": "…", "role": "student", "status": "active",
+            "createdAt": "…", "updatedAt": "…" },
+  "profile": { "phone": null }
+}
+```
+
+- `profile` is the student/teacher profile, `null` for admins.
+- `password_hash` is never selected (`me.service.ts` lists its columns), the body goes through
+  `toPublicUser`, and the route's response schema drops any property it doesn't list.
+- `Cache-Control: no-store`. 401 with no session, or if the row was soft-deleted between the
+  session check and the read.

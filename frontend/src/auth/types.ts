@@ -7,13 +7,24 @@
 export type UserRole = 'admin' | 'teacher' | 'student';
 export type UserStatus = 'active' | 'inactive' | 'pending';
 
+/** Role-specific profile from `GET /auth/me`; `null` for admins. */
+export interface CurrentUserProfile {
+  phone: string | null;
+}
+
 export interface CurrentUser {
   id: string;
+  email: string;
+  fullName: string;
   role: UserRole;
   status: UserStatus;
-  /** Optional profile fields the `/me` endpoint (F-107) may include. */
-  email?: string;
-  displayName?: string;
+  profile: CurrentUserProfile | null;
+}
+
+/** Response of `GET /api/v1/auth/me` (F-107), mirroring the backend's `MeResponse`. */
+export interface MeResponse {
+  user: Omit<CurrentUser, 'profile'> & { createdAt: string; updatedAt: string };
+  profile: CurrentUserProfile | null;
 }
 
 /** Landing route for a freshly authenticated user of each role. */

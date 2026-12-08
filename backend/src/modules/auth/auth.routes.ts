@@ -1,6 +1,9 @@
 import type { FastifyPluginAsync } from 'fastify';
 
+import { UnauthorizedError } from '../../shared/errors.js';
 import { login, warmDummyHash } from './login.service.js';
+import { getMe } from './me.service.js';
+import { requireAuth } from './session.middleware.js';
 import { clearSessionCookie, sessionCookieName, sessionCookieOptions } from './session.cookie.js';
 
 /**
@@ -50,7 +53,43 @@ const loginSchema = {
   },
 } as const;
 
-// Both auth routes are reachable without a session (F-106: explicitly public).
+/**
+ * F-107 response schema. Fastify serializes with it, so only the properties
+ * listed here can leave the server: a second allow-list behind
+ * `toPublicUser`, in case a future change puts more on the object.
+ */
+const meSchema = {
+  response: {
+    200: {
+      type: 'object',
+      required: ['user', 'profile'],
+      additionalProperties: false,
+      properties: {
+        user: {
+          type: 'object',
+          required: ['id', 'email', 'fullName', 'role', 'status', 'createdAt', 'updatedAt'],
+          additionalProperties: false,
+          properties: {
+            id: { type: 'string' },
+            email: { type: 'string' },
+            fullName: { type: 'string' },
+            role: { type: 'string' },
+            status: { type: 'string' },
+            createdAt: { type: 'string' },
+            updatedAt: { type: 'string' },
+          },
+        },
+        profile: {
+          type: ['object', 'null'],
+          additionalProperties: false,
+          properties: { phone: { type: ['string', 'null'] } },
+        },
+      },
+    },
+  },
+} as const;
+
+// Login and logout are reachable without a session (F-106: explicitly public).
 const loginRouteOptions = { schema: loginSchema, config: { access: 'public' as const } };
 
 export const authRoutes: FastifyPluginAsync = async (app) => {
@@ -104,5 +143,19 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
       'logout',
     );
     return reply.code(204).send();
+  });
+
+  /**
+   * F-107: the caller's own profile and role. Only ever the caller's record:
+   * the id comes from the session, and the route takes no parameters.
+   * `no-store` so a shared browser or proxy never caches someone's profile.
+   */
+  app.get('/auth/me', { preHandler: requireAuth, schema: meSchema }, async (request, reply) => {
+    void reply.header('cache-control', 'no-store');
+    // requireAuth guarantees a user; the row can still vanish (soft-deleted)
+    // between the session check and this read — treat that as signed out.
+    const me = await getMe(app.services.pool, request.user!.id);
+    if (!me) throw new UnauthorizedError();
+    return me;
   });
 };

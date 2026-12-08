@@ -53,7 +53,12 @@ export interface PublicUser {
  * itself) can't reach a client unless someone adds it here on purpose
  * (invariant 6, §19 Q3).
  */
-export function toPublicUser(row: UserRow): PublicUser {
+export function toPublicUser(
+  row: Pick<
+    UserRow,
+    'id' | 'email' | 'full_name' | 'role' | 'status' | 'created_at' | 'updated_at'
+  >,
+): PublicUser {
   return {
     id: row.id,
     email: row.email,

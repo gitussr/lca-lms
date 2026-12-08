@@ -9,7 +9,7 @@ describe('<AppShell>', () => {
     const user = userEvent.setup();
     const logout = vi.fn().mockResolvedValue(undefined);
     renderWithAuth(<AppShell area="Student" />, {
-      auth: { ...authedAs({ role: 'student', displayName: 'Asha Roy' }), logout },
+      auth: { ...authedAs({ role: 'student', fullName: 'Asha Roy' }), logout },
     });
 
     expect(screen.getByText('Asha Roy')).toBeInTheDocument();
