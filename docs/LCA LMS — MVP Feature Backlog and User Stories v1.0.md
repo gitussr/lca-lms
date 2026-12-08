@@ -711,11 +711,29 @@ Master Prompt.
 - **User story:** As a logged-in user, I want to change my password by providing my current
   one so that I control my account security.
 - **Acceptance criteria:**
-  - [ ] `POST /api/v1/auth/change-password` requires current password + new password.
-  - [ ] Wrong current password → 400, no change.
-  - [ ] New password must meet policy; all other sessions optionally invalidated (decision).
-  - [ ] Tests: success, wrong current password, weak new password.
+  - [x] `POST /api/v1/auth/change-password` requires current password + new password.
+  - [x] Wrong current password → 400, no change.
+  - [x] New password must meet policy; all other sessions optionally invalidated (decision).
+  - [x] Tests: success, wrong current password, weak new password.
 - **Security:** current-password re-check defeats session-hijack password takeover.
+- **Decision (2026-12-08, product owner):** a password change signs out **every other**
+  session; the device that made the change stays signed in.
+- **Status:** DONE 2026-12-08 (branch `feat/f-108-change-password`). Behind `requireAuth`.
+  Order: current password verified (throttled with the login per-account budget, 5 failures /
+  15 min → 429, so a hijacked session can't brute-force it) → wrong → 400
+  `INVALID_CURRENT_PASSWORD`, nothing changes; new password checked against the F-102 policy
+  with the account's email/name as context, and must differ from the current one → 400
+  `VALIDATION_ERROR` with `details.issues`. Then one guarded UPDATE writes the new hash and the
+  new `users.password_changed_at` column (migration `1790700000000`); a lost race with a
+  concurrent change → 409. Other devices: F-105's middleware now rejects any session created
+  before `password_changed_at` (no per-user session index needed in Redis). This device: the
+  session is rotated (new id + cookie, old id destroyed). 204 + `no-store`; logs
+  `auth.password.changed` / `change_failed` / `change_throttled`, never a password. Frontend:
+  Material 3 "Change password" page at `account/password` in each role area, linked from the
+  app bar; shared `PasswordField` (show/hide toggle) now also used by the login page. Tests: 9
+  DB-less backend, 4 Postgres integration (other devices signed out, old cookie dead, old
+  password refused / new accepted, failures leave the row untouched, other users unaffected), 9
+  frontend.
 
 #### F-109 — Admin-triggered password reset / credential issue
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** M · **Depends on:** F-102, F-201
@@ -1370,6 +1388,7 @@ infrastructure. Re-plan after each milestone using real feedback (§27, §42).
 | 1.7 | 2026-09-29 | F-009 completed (GitHub Actions CI: format/lint/typecheck/build/migrate/test against a throwaway Postgres, missing DB fails the run; advisory gitleaks + npm audit). Milestone 0 complete. |
 | 1.8 | 2026-09-29 | F-101 completed (users + student/teacher profiles schema with DB-enforced role/email/password invariants, safe serializer, `seedUser()` fixture). First feature delivered via branch + PR with green CI. |
 | 1.9 | 2026-09-29 | F-102 completed (argon2id hashing with config-driven OWASP-floor costs, fail-closed verify with tampered-hash DoS guard, NIST-style password policy; first-admin seed script now functional). |
+| 1.14 | 2026-12-08 | F-108 completed (change own password; decision: signs out every other session, keeps the current one; `users.password_changed_at`; M3 change-password page). |
 | 1.13 | 2026-12-08 | F-107 completed (`GET /api/v1/auth/me`: caller's own safe profile + role + profile record, no-store; frontend resolves the session through it). |
 | 1.12 | 2026-12-08 | F-106 completed (role guards: `requireRole(...)` → 401/403; default-deny enforced at route registration — unguarded `/api/v1` routes fail boot unless marked public). |
 | 1.11 | 2026-12-08 | F-104 completed (logout: idempotent `POST /auth/logout`, destroys the current session, clears the cookie even with a stale cookie or a store failure; sign-out wired in the M3 app bar). |
