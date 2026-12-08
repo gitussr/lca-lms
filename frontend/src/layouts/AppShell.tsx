@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { JSX } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -8,6 +8,7 @@ import Container from '@mui/material/Container';
 import Stack from '@mui/material/Stack';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
+import { changePasswordPathForRole } from '../auth/types.js';
 import { useAuth } from '../auth/useAuth.js';
 
 export interface NavItem {
@@ -66,6 +67,9 @@ export function AppShell({ area, nav = [] }: AppShellProps): JSX.Element {
               <Typography variant="body2" color="text.secondary">
                 {user.fullName}
               </Typography>
+              <Button component={Link} to={changePasswordPathForRole(user.role)}>
+                Change password
+              </Button>
               <Button variant="outlined" loading={signingOut} onClick={() => void signOut()}>
                 Sign out
               </Button>

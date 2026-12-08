@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 
 import { UnauthorizedError } from '../../shared/errors.js';
+import { changePassword } from './change-password.service.js';
 import { login, warmDummyHash } from './login.service.js';
 import { getMe } from './me.service.js';
 import { requireAuth } from './session.middleware.js';
@@ -89,6 +90,24 @@ const meSchema = {
   },
 } as const;
 
+interface ChangePasswordBody {
+  currentPassword: string;
+  newPassword: string;
+}
+
+const changePasswordSchema = {
+  body: {
+    type: 'object',
+    required: ['currentPassword', 'newPassword'],
+    additionalProperties: false,
+    properties: {
+      // Same generous ceiling as login; the policy (≤128) is checked in the service.
+      currentPassword: { type: 'string', minLength: 1, maxLength: 1024 },
+      newPassword: { type: 'string', minLength: 1, maxLength: 1024 },
+    },
+  },
+} as const;
+
 // Login and logout are reachable without a session (F-106: explicitly public).
 const loginRouteOptions = { schema: loginSchema, config: { access: 'public' as const } };
 
@@ -158,4 +177,33 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
     if (!me) throw new UnauthorizedError();
     return me;
   });
+
+  /**
+   * F-108: change the caller's own password. Requires the current password.
+   * Signs out every other session; the caller's session is rotated (new id,
+   * new cookie) so they stay signed in on this device.
+   *
+   * CSRF: SameSite=Lax keeps the cookie off cross-site POSTs, and the request
+   * needs the current password anyway; Origin checks arrive with F-1302.
+   */
+  app.post<{ Body: ChangePasswordBody }>(
+    '/auth/change-password',
+    { preHandler: requireAuth, schema: changePasswordSchema },
+    async (request, reply) => {
+      void reply.header('cache-control', 'no-store');
+      const { pool, sessions, loginThrottle, clock } = app.services;
+      const session = await changePassword(
+        { pool, sessions, throttle: loginThrottle, log: request.log, clock },
+        {
+          userId: request.user!.id,
+          sessionId: request.cookies[sessionCookieName()],
+          currentPassword: request.body.currentPassword,
+          newPassword: request.body.newPassword,
+          ip: request.ip,
+        },
+      );
+      void reply.setCookie(sessionCookieName(), session.id, sessionCookieOptions());
+      return reply.code(204).send();
+    },
+  );
 };

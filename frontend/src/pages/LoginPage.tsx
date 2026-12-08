@@ -5,14 +5,12 @@ import { api, ApiError } from '../api/client.js';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import IconButton from '@mui/material/IconButton';
-import InputAdornment from '@mui/material/InputAdornment';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { CenteredScreen } from '../components/CenteredScreen.js';
 import { ErrorState } from '../components/ErrorState.js';
-import { VisibilityIcon, VisibilityOffIcon } from '../components/icons.js';
+import { PasswordField } from '../components/PasswordField.js';
 import { useAuth } from '../auth/useAuth.js';
 import { homePathForRole } from '../auth/types.js';
 
@@ -37,7 +35,6 @@ export function LoginPage(): JSX.Element {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
   if (status === 'authenticated' && user) {
@@ -91,31 +88,14 @@ export function LoginPage(): JSX.Element {
               onChange={(e) => setEmail(e.target.value)}
             />
 
-            <TextField
+            <PasswordField
               label="Password"
-              type={showPassword ? 'text' : 'password'}
               name="password"
               autoComplete="current-password"
               required
               fullWidth
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              slotProps={{
-                input: {
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        edge="end"
-                        aria-label="Show password"
-                        aria-pressed={showPassword}
-                        onClick={() => setShowPassword((v) => !v)}
-                      >
-                        {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
-                },
-              }}
             />
 
             {error ? (

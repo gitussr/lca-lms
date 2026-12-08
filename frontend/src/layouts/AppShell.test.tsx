@@ -16,4 +16,13 @@ describe('<AppShell>', () => {
     await user.click(screen.getByRole('button', { name: /sign out/i }));
     expect(logout).toHaveBeenCalledOnce();
   });
+
+  it.each([
+    ['student', '/account/password'],
+    ['teacher', '/teacher/account/password'],
+    ['admin', '/admin/account/password'],
+  ] as const)('links a %s to the change-password page in their own area', (role, href) => {
+    renderWithAuth(<AppShell area="Area" />, { auth: authedAs({ role }) });
+    expect(screen.getByRole('link', { name: /change password/i })).toHaveAttribute('href', href);
+  });
 });

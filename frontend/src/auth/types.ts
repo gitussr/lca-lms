@@ -27,6 +27,11 @@ export interface MeResponse {
   profile: CurrentUserProfile | null;
 }
 
+/** The change-password page inside the caller's own area (F-108). */
+export function changePasswordPathForRole(role: UserRole): string {
+  return `${homePathForRole(role).replace(/\/$/, '')}/account/password`;
+}
+
 /** Landing route for a freshly authenticated user of each role. */
 export function homePathForRole(role: UserRole): string {
   switch (role) {

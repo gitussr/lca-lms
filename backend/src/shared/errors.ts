@@ -75,6 +75,16 @@ export class InvalidCredentialsError extends AppError {
   }
 }
 
+/**
+ * Change password (F-108): the current password didn't verify. A 400, not a
+ * 401 — the caller *is* authenticated; this is a wrong value in the request.
+ */
+export class InvalidCurrentPasswordError extends AppError {
+  constructor() {
+    super(400, 'INVALID_CURRENT_PASSWORD', 'Current password is incorrect');
+  }
+}
+
 /** Throttled. The error handler sends `retryAfterSeconds` as `Retry-After`. */
 export class TooManyRequestsError extends AppError {
   readonly retryAfterSeconds: number;

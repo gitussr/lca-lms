@@ -32,6 +32,8 @@ export interface UserRow {
   created_at: Date;
   updated_at: Date;
   deleted_at: Date | null;
+  /** F-108: sessions created before this are no longer valid. */
+  password_changed_at: Date | null;
 }
 
 /** The only user shape that may leave the backend. */

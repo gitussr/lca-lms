@@ -179,3 +179,22 @@ never return anyone else's record.
   `toPublicUser`, and the route's response schema drops any property it doesn't list.
 - `Cache-Control: no-store`. 401 with no session, or if the row was soft-deleted between the
   session check and the read.
+
+## Change password (`POST /api/v1/auth/change-password`, F-108)
+
+Body `{ currentPassword, newPassword }`, behind `requireAuth`. 204 + `no-store` on success.
+
+1. **Throttle:** shares the login per-account counter (5 failures / 15 min → 429 +
+   `Retry-After`). Guessing the current password here is the same attack as at login.
+2. **Current password** must verify → otherwise 400 `INVALID_CURRENT_PASSWORD`, nothing changes.
+3. **Policy:** `validatePasswordPolicy` with the account's email and name as context, and the
+   new password must differ → otherwise 400 `VALIDATION_ERROR` with `details.issues`.
+4. **Write:** one `UPDATE … WHERE password_hash = <old>` sets the new hash and
+   `password_changed_at`; if a concurrent change won, 409.
+5. **Sessions (decision 2026-12-08):** every other device is signed out — `resolveSession`
+   rejects any session whose `createdAt` is before `users.password_changed_at` (reason
+   `password_changed`). The caller's session is rotated: a new one is created at the same
+   instant, its cookie set, and the old ID destroyed.
+
+Logs `auth.password.changed`, `auth.password.change_failed` (`wrong_current` / `policy`) and
+`auth.password.change_throttled`, with `userId` only.
