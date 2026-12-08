@@ -512,14 +512,14 @@ Master Prompt.
   `dangerouslySetInnerHTML`. The login form keeps one generic 401 message; a show-password
   toggle was added (NIST 800-63B §5.1.1.2).
 - **Status:** DONE 2026-12-08 (branch `feat/f-010-material3-design-system`). `src/theme/`:
-  `brand.ts` (`BRAND_SEED_COLOR`, provisional `#1F5FBF` until LCA supplies a brand colour),
-  `m3-scheme.ts` (Tonal Spot roles via `@material/material-color-utilities`, build-time dev
+  `brand.ts` (`BRAND_SEED_COLOR` = LCA brand orange `#FF7810`, supplied 2026-12-08),
+  `m3-scheme.ts` (Fidelity-scheme roles — the brand orange is `primaryContainer`, `primary` a darker readable shade — via `@material/material-color-utilities`, build-time dev
   dependency), `m3-tokens.generated.ts` (written by `npm run theme:generate`; a test fails if
   it drifts from the seed), `theme.ts` (`createLcaTheme()`: palette mapping + all 33 roles under
   `palette.m3`, M3 type/shape scales, component overrides), `AppThemeProvider.tsx`. Fixed a
   bug the new tests caught: a wrong password showed "Your session has expired" because
   `ErrorState` maps every 401 to that sentence — `ErrorState` now takes a `message` override.
-  38 frontend tests (was 23). Bundle: 156 KB gzip JS (was 78 KB) — MUI + Emotion; route-level
+  39 frontend tests (was 23). Bundle: 156 KB gzip JS (was 78 KB) — MUI + Emotion; route-level
   code splitting to follow when real screens land.
 
 ---
@@ -639,8 +639,7 @@ Master Prompt.
   - [x] Tests: no session, expired session, user deactivated mid-session.
 - **Security:** re-checks user status on every request (a deactivated user loses access
   immediately — invariant 2).
-- **Status:** IMPLEMENTED 2026-10-24 on branch `feat/f-105-session-middleware` (awaiting CI +
-  merge). Two parts: `resolveSession` (global `onRequest` hook) turns the cookie into
+- **Status:** DONE 2026-10-24, merged 2026-12-08 (PR #4, squash). Two parts: `resolveSession` (global `onRequest` hook) turns the cookie into
   `request.user` or leaves it `null`; `requireAuth` (`preHandler`) is the explicit 401 guard
   each protected route opts into — F-006's `actAs()` keeps working because its hook runs
   later. Order: session lookup → absolute 7d expiry → user re-read from Postgres (missing /

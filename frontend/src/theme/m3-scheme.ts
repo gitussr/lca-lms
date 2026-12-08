@@ -1,9 +1,10 @@
-import { Hct, SchemeTonalSpot, argbFromHex, hexFromArgb } from '@material/material-color-utilities';
+import { Hct, SchemeFidelity, argbFromHex, hexFromArgb } from '@material/material-color-utilities';
 
 /**
  * Material 3 colour roles generated from one brand "seed" colour with Google's
- * official algorithm (`@material/material-color-utilities`, Tonal Spot — the
- * default Material You scheme). Every colour in the UI comes from these roles;
+ * official algorithm (`@material/material-color-utilities`, Fidelity scheme —
+ * keeps the brand hue and vividness: `primaryContainer` is the seed itself,
+ * `primary` a darker shade that stays readable with white text). Every colour in the UI comes from these roles;
  * components never hard-code hex values.
  *
  * Build-time only: the app imports the pre-generated `m3-tokens.generated.ts`
@@ -94,7 +95,7 @@ export function m3ColorRoles(seedHex: string, mode: 'light' | 'dark'): M3ColorRo
   if (!/^#[0-9a-f]{6}$/i.test(seedHex)) {
     throw new Error(`Seed colour must be #RRGGBB, got "${seedHex}"`);
   }
-  const scheme = new SchemeTonalSpot(Hct.fromInt(argbFromHex(seedHex)), mode === 'dark', 0);
+  const scheme = new SchemeFidelity(Hct.fromInt(argbFromHex(seedHex)), mode === 'dark', 0);
   const roles = {} as M3ColorRoles;
   for (const name of ROLE_NAMES) {
     roles[name] = hexFromArgb(scheme[name]);

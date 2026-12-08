@@ -21,6 +21,12 @@ describe('m3ColorRoles', () => {
     for (const value of Object.values(roles)) expect(value).toMatch(/^#[0-9a-f]{6}$/);
   });
 
+  it('keeps the brand colour itself as the primary container (Fidelity scheme)', () => {
+    expect(m3ColorRoles(BRAND_SEED_COLOR, 'light').primaryContainer).toBe(
+      BRAND_SEED_COLOR.toLowerCase(),
+    );
+  });
+
   it('is deterministic for the same seed', () => {
     expect(m3ColorRoles('#1F5FBF', 'light')).toEqual(m3ColorRoles('#1f5fbf', 'light'));
   });
@@ -34,6 +40,7 @@ describe('m3ColorRoles', () => {
   it.each(['light', 'dark'] as const)('meets WCAG AA for text pairs in %s mode', (mode) => {
     const r = m3ColorRoles(BRAND_SEED_COLOR, mode);
     expect(contrast(r.primary, r.onPrimary)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(r.primaryContainer, r.onPrimaryContainer)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(r.surface, r.onSurface)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(r.surface, r.onSurfaceVariant)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(r.errorContainer, r.onErrorContainer)).toBeGreaterThanOrEqual(4.5);
