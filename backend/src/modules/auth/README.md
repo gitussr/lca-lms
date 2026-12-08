@@ -95,7 +95,8 @@ Redis down → login fails closed with a 500 (one quick retry, no unbounded queu
 ## Session middleware (`session.middleware.ts`, F-105)
 
 `resolveSession` is a global `onRequest` hook; `requireAuth` is the `preHandler` a protected
-route opts into (401 `UNAUTHORIZED` when there is no user). F-106's role guards go after it.
+route opts into (401 `UNAUTHORIZED` when there is no user). To restrict by role, use
+`requireRole(...)` instead (see Authorization below).
 
 ```ts
 app.get('/me', { preHandler: requireAuth }, (request) => request.user);
@@ -135,3 +136,27 @@ same clock, so idle and absolute expiry can be stepped through without waiting.
   session ID.
 - CSRF: the cookie is `SameSite=Lax`, so browsers don't send it on cross-site POSTs; forced
   logout is low impact anyway. Origin checks for every state-changing route come in F-1302.
+
+## Authorization (`authorize.ts`, F-106)
+
+Every route under `/api/v1` must declare who may call it, or the app refuses to boot:
+
+```ts
+app.get('/admin/users', { preHandler: requireRole('admin') }, handler);
+app.get('/teacher/batches', { preHandler: requireRole('teacher', 'admin') }, handler);
+app.get('/me/profile', { preHandler: requireAuth }, handler); // any signed-in role
+app.get('/health', { config: { access: 'public' } }, handler); // no session needed
+```
+
+- `requireRole(...)`: 401 `UNAUTHORIZED` with no user, 403 `FORBIDDEN` when the role isn't
+  listed. The message doesn't name the roles that would pass; the `auth.forbidden` warn log
+  carries `userId`, `role` and `allowedRoles`. The role is the one `resolveSession` re-read from
+  the users row on this request. An empty or unknown role list throws when the route is defined.
+- Object-level checks (enrollment, ownership) go after the role guard in the same array, so
+  they only ever run for an authenticated caller with a permitted role:
+  `{ preHandler: [requireRole('teacher', 'admin'), requireBatchAccess] }`.
+- **Default-deny is enforced.** An `onRoute` hook (`enforceRouteGuards`, wired in `app.ts`)
+  throws for any `/api/v1` route whose `preHandler` has neither `requireAuth` nor
+  `requireRole(...)` and that isn't marked `config: { access: 'public' }`. A plain preHandler
+  doesn't count: guards are recognised by a marker (`access-guard.ts`), not by position.
+  Today's public routes: `GET /health`, `POST /auth/login`, `POST /auth/logout`.

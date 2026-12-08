@@ -667,11 +667,23 @@ Master Prompt.
   `requireRole('teacher','admin')` guards so that endpoints state their access rules
   explicitly.
 - **Acceptance criteria:**
-  - [ ] Guard rejects with 403 when the role does not match; 401 when unauthenticated.
-  - [ ] Composable with object-level checks (enrollment, ownership) added later.
-  - [ ] Tests: each role against an admin-only and a teacher-or-admin route.
+  - [x] Guard rejects with 403 when the role does not match; 401 when unauthenticated.
+  - [x] Composable with object-level checks (enrollment, ownership) added later.
+  - [x] Tests: each role against an admin-only and a teacher-or-admin route.
 - **Security:** default-deny — a route with no guard is treated as a bug and flagged in review
   (invariant 1).
+- **Status:** DONE 2026-12-08 (branch `feat/f-106-role-guards`). `requireRole(...roles)`
+  (`modules/auth/authorize.ts`) is a `preHandler`: 401 `UNAUTHORIZED` with no user, 403
+  `FORBIDDEN` when the role isn't listed (generic message — the allowed roles appear only in
+  the `auth.forbidden` warn log with `userId`/`role`). The role is the one F-105 re-read from
+  the users row on this request. Unknown or missing roles throw when the route is defined.
+  Object-level checks go after it in the same `preHandler` array and only run for permitted
+  roles. Default-deny is **enforced, not just reviewed**: an `onRoute` hook rejects any
+  `/api/v1` route that has neither `requireAuth`/`requireRole(...)` in its `preHandler` nor
+  `config: { access: 'public' }`, so the app fails to boot instead of exposing it. `health`,
+  `auth/login` and `auth/logout` are marked public. Tests: 12 DB-less (role × route matrix incl.
+  anonymous, error shape, log line, composition with an ownership check, role validation,
+  four registration cases).
 
 #### F-107 — Current user endpoint (`/me`)
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** S · **Depends on:** F-105
@@ -1347,5 +1359,6 @@ infrastructure. Re-plan after each milestone using real feedback (§27, §42).
 | 1.7 | 2026-09-29 | F-009 completed (GitHub Actions CI: format/lint/typecheck/build/migrate/test against a throwaway Postgres, missing DB fails the run; advisory gitleaks + npm audit). Milestone 0 complete. |
 | 1.8 | 2026-09-29 | F-101 completed (users + student/teacher profiles schema with DB-enforced role/email/password invariants, safe serializer, `seedUser()` fixture). First feature delivered via branch + PR with green CI. |
 | 1.9 | 2026-09-29 | F-102 completed (argon2id hashing with config-driven OWASP-floor costs, fail-closed verify with tampered-hash DoS guard, NIST-style password policy; first-admin seed script now functional). |
+| 1.12 | 2026-12-08 | F-106 completed (role guards: `requireRole(...)` → 401/403; default-deny enforced at route registration — unguarded `/api/v1` routes fail boot unless marked public). |
 | 1.11 | 2026-12-08 | F-104 completed (logout: idempotent `POST /auth/logout`, destroys the current session, clears the cookie even with a stale cookie or a store failure; sign-out wired in the M3 app bar). |
 | 1.10 | 2026-12-08 | F-010 added and completed (change request): Material 3 is the project-wide design system (Polaris ruled out by licence). MUI themed with build-time-generated M3 colour roles, M3 type/shape scales, OS-driven light/dark; all existing screens migrated. |

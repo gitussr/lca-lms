@@ -8,7 +8,7 @@ const startedAt = Date.now();
  * F-005 / F-032 may extend this with dependency checks (DB, Redis).
  */
 export const healthRoutes: FastifyPluginAsync = async (app) => {
-  app.get('/health', async () => ({
+  app.get('/health', { config: { access: 'public' } }, async () => ({
     status: 'ok',
     service: APP_NAME,
     version: APP_VERSION,

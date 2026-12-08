@@ -7,6 +7,7 @@ import type { Pool } from 'pg';
 
 import { getPool } from './db/pool.js';
 import { LoginThrottle, RedisCounterStore } from './modules/auth/login-throttle.js';
+import { enforceRouteGuards } from './modules/auth/authorize.js';
 import { resolveSession } from './modules/auth/session.middleware.js';
 import { RedisSessionStore, type SessionStore } from './modules/auth/session.store.js';
 import { config } from './shared/config.js';
@@ -152,7 +153,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   await app.register(cookie);
 
   // F-105: resolve the session cookie into request.user on every request.
-  // Routes that require a user add `requireAuth` (modules/auth/session.middleware.ts).
+  // Routes then opt into `requireAuth` / `requireRole(...)` (modules/auth/authorize.ts).
   app.addHook('onRequest', resolveSession);
   await app.register(cors, {
     origin: config.corsOrigin,
@@ -160,6 +161,12 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   });
 
   registerErrorHandler(app);
+
+  // F-106 default-deny: every /api/v1 route must carry requireAuth /
+  // requireRole(...) or be marked config: { access: 'public' }; anything else
+  // makes registration (and so boot) fail. Added before the routes so it
+  // sees all of them.
+  app.addHook('onRoute', enforceRouteGuards(API_PREFIX));
 
   for (const routes of moduleRoutes) {
     await app.register(routes, { prefix: API_PREFIX });
