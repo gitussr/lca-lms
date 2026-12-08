@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { JSX } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import AppBar from '@mui/material/AppBar';
@@ -30,6 +31,18 @@ export interface AppShellProps {
  */
 export function AppShell({ area, nav = [] }: AppShellProps): JSX.Element {
   const { user, logout } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+
+  // On success the auth state flips to unauthenticated and the route guard
+  // sends the browser to /login; this component unmounts.
+  const signOut = async (): Promise<void> => {
+    setSigningOut(true);
+    try {
+      await logout();
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -53,7 +66,7 @@ export function AppShell({ area, nav = [] }: AppShellProps): JSX.Element {
               <Typography variant="body2" color="text.secondary">
                 {user.displayName ?? user.email ?? user.id}
               </Typography>
-              <Button variant="outlined" onClick={() => void logout()}>
+              <Button variant="outlined" loading={signingOut} onClick={() => void signOut()}>
                 Sign out
               </Button>
             </Stack>

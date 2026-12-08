@@ -622,11 +622,22 @@ Master Prompt.
 - **User story:** As a logged-in user, I want to log out so that my session can no longer be
   used, especially on a shared computer.
 - **Acceptance criteria:**
-  - [ ] `POST /api/v1/auth/logout` destroys the server session and clears the cookie.
-  - [ ] A destroyed session is rejected by subsequent requests.
-  - [ ] Tests: session unusable after logout.
+  - [x] `POST /api/v1/auth/logout` destroys the server session and clears the cookie.
+  - [x] A destroyed session is rejected by subsequent requests.
+  - [x] Tests: session unusable after logout.
 - **Security:** logout works even if the cookie is stale; no CSRF-exploitable side effects
   (see F-1302).
+- **Status:** DONE 2026-12-08 (branch `feat/f-104-logout`). `POST /api/v1/auth/logout`: no
+  `requireAuth`, destroys whatever session the cookie names (idempotent), clears the cookie via
+  the shared `clearSessionCookie()` (also used by F-105's middleware), always 204 + `no-store`.
+  Ends only the current session. A store failure is a 500 but the cookie is still cleared.
+  Logged as `auth.logout` with `userId`/`hadSession`, never the session ID. SameSite=Lax blocks
+  cross-site logout; Origin checks are F-1302. Frontend: the Material 3 app bar's "Sign out"
+  button shows progress, then the route guard returns the user to `/login`; client state is
+  cleared even if the server is unreachable. Tests: 4 DB-less route tests (no cookie, forged
+  cookie, GET refused, store failure), 4 integration tests (session unusable after logout incl.
+  cookie replay, log line without the ID, other devices unaffected, idempotent), 3 frontend
+  tests (sign-out button, provider call, offline logout).
 
 #### F-105 — Authenticated session middleware
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** S · **Depends on:** F-103
@@ -1336,4 +1347,5 @@ infrastructure. Re-plan after each milestone using real feedback (§27, §42).
 | 1.7 | 2026-09-29 | F-009 completed (GitHub Actions CI: format/lint/typecheck/build/migrate/test against a throwaway Postgres, missing DB fails the run; advisory gitleaks + npm audit). Milestone 0 complete. |
 | 1.8 | 2026-09-29 | F-101 completed (users + student/teacher profiles schema with DB-enforced role/email/password invariants, safe serializer, `seedUser()` fixture). First feature delivered via branch + PR with green CI. |
 | 1.9 | 2026-09-29 | F-102 completed (argon2id hashing with config-driven OWASP-floor costs, fail-closed verify with tampered-hash DoS guard, NIST-style password policy; first-admin seed script now functional). |
+| 1.11 | 2026-12-08 | F-104 completed (logout: idempotent `POST /auth/logout`, destroys the current session, clears the cookie even with a stale cookie or a store failure; sign-out wired in the M3 app bar). |
 | 1.10 | 2026-12-08 | F-010 added and completed (change request): Material 3 is the project-wide design system (Polaris ruled out by licence). MUI themed with build-time-generated M3 colour roles, M3 type/shape scales, OS-driven light/dark; all existing screens migrated. |

@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 
 import { login, warmDummyHash } from './login.service.js';
-import { sessionCookieName, sessionCookieOptions } from './session.cookie.js';
+import { clearSessionCookie, sessionCookieName, sessionCookieOptions } from './session.cookie.js';
 
 /**
  * Authentication: login, logout, session, GET /me, change/set password (F-103–F-109).
@@ -74,5 +74,32 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
       .header('cache-control', 'no-store')
       .setCookie(cookieName, result.session.id, sessionCookieOptions());
     return { user: result.user };
+  });
+
+  /**
+   * F-104: end the caller's session. Deliberately not behind `requireAuth`, so
+   * it also works with a stale, expired or forged cookie: whatever the browser
+   * presents is destroyed (a no-op if it no longer exists) and the cookie is
+   * cleared either way. Always 204 — it never reveals whether a session existed.
+   *
+   * CSRF: the cookie is `SameSite=Lax`, so browsers don't attach it to a
+   * cross-site POST; a forged logout is also low-impact. Origin checks for all
+   * state-changing routes arrive with F-1302.
+   */
+  app.post('/auth/logout', async (request, reply) => {
+    const sessionId = request.cookies[sessionCookieName()];
+
+    // Clear first: even if destroying fails below (store down → 500), the
+    // browser still drops its copy of the cookie.
+    clearSessionCookie(reply);
+    void reply.header('cache-control', 'no-store');
+
+    if (sessionId) await app.services.sessions.destroy(sessionId);
+
+    request.log.info(
+      { event: 'auth.logout', userId: request.user?.id ?? null, hadSession: Boolean(sessionId) },
+      'logout',
+    );
+    return reply.code(204).send();
   });
 };

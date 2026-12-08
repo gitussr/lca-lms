@@ -7,6 +7,7 @@
  * plant or shadow it.
  */
 import type { CookieSerializeOptions } from '@fastify/cookie';
+import type { FastifyReply } from 'fastify';
 
 import { config } from '../../shared/config.js';
 import { SESSION_ABSOLUTE_LIFETIME_SECONDS } from './session.store.js';
@@ -27,4 +28,13 @@ export function sessionCookieOptions(
     // server-side idle timeout and absolute expiry are what actually end it.
     maxAge: SESSION_ABSOLUTE_LIFETIME_SECONDS,
   };
+}
+
+/**
+ * Tell the browser to drop the session cookie. Attributes must match the ones
+ * it was set with (minus `maxAge`), or the browser keeps the original.
+ */
+export function clearSessionCookie(reply: FastifyReply): void {
+  const { maxAge: _maxAge, ...clearOptions } = sessionCookieOptions();
+  void reply.clearCookie(sessionCookieName(), clearOptions);
 }
