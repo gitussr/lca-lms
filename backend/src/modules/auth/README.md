@@ -198,3 +198,21 @@ Body `{ currentPassword, newPassword }`, behind `requireAuth`. 204 + `no-store` 
 
 Logs `auth.password.changed`, `auth.password.change_failed` (`wrong_current` / `policy`) and
 `auth.password.change_throttled`, with `userId` only.
+
+## Rate limits (F-1301)
+
+Request limits live in `shared/rate-limit.ts` (all values in `RATE_LIMITS`); they count
+*requests*, on top of the login throttle above, which counts *failures*.
+
+| Rule | Limit | Key |
+|---|---|---|
+| Global (every `/api/v1` request) | 600/min | signed-in user |
+| Global | 300/min | client IP, when anonymous |
+| `POST /auth/login` | 100/min | client IP |
+| `POST /auth/login` | 10/min | account (SHA-256 of the normalized email) |
+| `POST /auth/change-password` | 10 / 15 min | signed-in user |
+| set-password (F-109) | 20 / 15 min | client IP |
+
+Over a limit → 429 `TOO_MANY_REQUESTS` + `Retry-After`, logged as `rate_limit.exceeded`.
+Limits run in `preValidation`, so malformed requests count. `GET /health` is exempt. A new
+route adds a stricter rule with `preValidation: rateLimit(RATE_LIMITS.x, byIp | byUser)`.

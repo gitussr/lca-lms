@@ -1019,10 +1019,25 @@ Master Prompt.
 - **User story:** As an operator, I want per-IP and per-account rate limits on auth and
   write endpoints so that brute force and scraping are slowed.
 - **Acceptance criteria:**
-  - [ ] Global sensible limit + stricter limits on `login`, `set-password`, `change-password`.
-  - [ ] Limit state in Redis; returns 429 with `Retry-After`.
-  - [ ] Tests: limit triggers and resets.
+  - [x] Global sensible limit + stricter limits on `login`, `set-password`, `change-password`.
+  - [x] Limit state in Redis; returns 429 with `Retry-After`.
+  - [x] Tests: limit triggers and resets.
 - **Security:** directly supports §19 Q7 (repeated requests).
+- **Status:** DONE 2026-12-08 (branch `feat/f-1301-rate-limiting`). `shared/rate-limit.ts`:
+  fixed-window counters in Redis (`RedisCounterStore`, moved to `shared/counter-store.ts` and
+  shared with the F-103 login throttle). Global limit on every `/api/v1` request: 600/min per
+  signed-in user, 300/min per IP when anonymous (keying signed-in traffic by user keeps a
+  classroom behind one NAT from sharing a budget); unmatched `/api/v1` paths count; `GET
+  /health` exempt (`config: { rateLimit: false }`). Stricter: login 100/min per IP + 10/min per
+  account (email hashed in the key), change-password 10 / 15 min per user; the set-password
+  rule (20 / 15 min per IP) is defined for F-109. All run in `preValidation` — after the
+  session is resolved, before schema validation, so malformed requests count. 429
+  `TOO_MANY_REQUESTS` + `Retry-After`; `rate_limit.exceeded` warn log. Fails closed (Redis down
+  → 500, as for sessions). The F-103 failure throttle still applies on top. Under
+  `NODE_ENV=test` the default store is in-memory per app. Tests: 8 (unit trigger + reset,
+  global per-IP with reset, per-user isolation behind one IP, 404s count / health exempt, login
+  per-IP with malformed bodies, login per-account across IPs with no email in keys,
+  change-password, log line).
 
 #### F-1302 — CSRF protection & cookie hardening
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** S · **Depends on:** F-103
@@ -1388,6 +1403,7 @@ infrastructure. Re-plan after each milestone using real feedback (§27, §42).
 | 1.7 | 2026-09-29 | F-009 completed (GitHub Actions CI: format/lint/typecheck/build/migrate/test against a throwaway Postgres, missing DB fails the run; advisory gitleaks + npm audit). Milestone 0 complete. |
 | 1.8 | 2026-09-29 | F-101 completed (users + student/teacher profiles schema with DB-enforced role/email/password invariants, safe serializer, `seedUser()` fixture). First feature delivered via branch + PR with green CI. |
 | 1.9 | 2026-09-29 | F-102 completed (argon2id hashing with config-driven OWASP-floor costs, fail-closed verify with tampered-hash DoS guard, NIST-style password policy; first-admin seed script now functional). |
+| 1.15 | 2026-12-08 | F-1301 completed (Redis rate limits: global per user / per anonymous IP, stricter login, change-password and set-password rules; 429 + Retry-After). |
 | 1.14 | 2026-12-08 | F-108 completed (change own password; decision: signs out every other session, keeps the current one; `users.password_changed_at`; M3 change-password page). |
 | 1.13 | 2026-12-08 | F-107 completed (`GET /api/v1/auth/me`: caller's own safe profile + role + profile record, no-store; frontend resolves the session through it). |
 | 1.12 | 2026-12-08 | F-106 completed (role guards: `requireRole(...)` → 401/403; default-deny enforced at route registration — unguarded `/api/v1` routes fail boot unless marked public). |

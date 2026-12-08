@@ -1418,6 +1418,10 @@ This section must be updated after every meaningful development session.
   of hash + new `users.password_changed_at`. Decision: every other session signed out — the
   middleware rejects sessions created before `password_changed_at` — and this one rotated. M3
   change-password page in each role area, linked from the app bar)
+- **F-1301 — Rate limiting** (`shared/rate-limit.ts`, Redis fixed windows: every `/api/v1`
+  request 600/min per user or 300/min per anonymous IP; login 100/min per IP + 10/min per
+  account; change-password 10/15 min per user; set-password rule ready for F-109; `preValidation`
+  so malformed requests count; 429 + `Retry-After`; health exempt; fails closed)
 
 ## Current Technology Direction
 
@@ -1442,7 +1446,7 @@ These remain provisional until the relevant technical decisions are formally mad
 
 ## Current Feature
 
-`F-108 — Change own password: DONE 2026-12-08. Next: F-1301 — Rate limiting (build order §Phase B). F-107 — Current user endpoint: DONE 2026-12-08. F-106 — Role authorization middleware: DONE 2026-12-08. F-104 — Logout: DONE 2026-12-08. F-010 — Material 3 design system: DONE 2026-12-08. F-105: DONE (merged 2026-12-08). F-103: DONE 2026-10-24. F-001 & F-002: DONE 2026-09-03. F-003 through F-006: DONE 2026-09-05. F-007: DONE 2026-09-07. F-008, F-009, F-101 & F-102: DONE 2026-09-29.`
+`F-1301 — Rate limiting: DONE 2026-12-08. Next: F-1302 — CSRF protection & cookie hardening. F-108 — Change own password: DONE 2026-12-08. F-107 — Current user endpoint: DONE 2026-12-08. F-106 — Role authorization middleware: DONE 2026-12-08. F-104 — Logout: DONE 2026-12-08. F-010 — Material 3 design system: DONE 2026-12-08. F-105: DONE (merged 2026-12-08). F-103: DONE 2026-10-24. F-001 & F-002: DONE 2026-09-03. F-003 through F-006: DONE 2026-09-05. F-007: DONE 2026-09-07. F-008, F-009, F-101 & F-102: DONE 2026-09-29.`
 
 ## Milestone 0 Progress
 
@@ -1474,8 +1478,8 @@ Recorded in the MVP Feature Backlog §1. Changing any of these requires the §36
 
 **Milestone 0 complete; Milestone 1 Phase B in progress** (F-101–F-108 done; F-010
 Material 3 design system done). The full sign-in loop works end to end (login →
-`/auth/me` → role home → change password → sign out). Next, per the build order: F-1301
-rate limiting, F-1302 CSRF & cookie hardening, F-1303 error/validation contract, F-1304
+`/auth/me` → role home → change password → sign out). F-1301 rate limiting done. Next, per
+the build order: F-1302 CSRF & cookie hardening, F-1303 error/validation contract, F-1304
 authorization test matrix, F-110 activation/deactivation. When F-109 (admin password reset)
 lands after F-201/F-202, it should set `password_changed_at` too so a reset signs the user
 out everywhere. Still open: `main` branch protection; gitleaks allowlist

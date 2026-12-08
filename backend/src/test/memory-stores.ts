@@ -4,7 +4,6 @@
  * production classes and reuse their ID/key/data helpers; the Redis versions
  * have their own integration test (`modules/auth/redis-stores.integration.test.ts`).
  */
-import type { CounterStore, CounterValue } from '../modules/auth/login-throttle.js';
 import {
   newSessionData,
   newSessionId,
@@ -69,33 +68,4 @@ export class MemorySessionStore implements SessionStore {
   }
 }
 
-export class MemoryCounterStore implements CounterStore {
-  private readonly counters = new Map<string, { count: number; expiresAt: number }>();
-
-  constructor(private readonly now: () => number = Date.now) {}
-
-  private live(key: string): { count: number; expiresAt: number } | undefined {
-    const entry = this.counters.get(key);
-    if (entry && entry.expiresAt <= this.now()) {
-      this.counters.delete(key);
-      return undefined;
-    }
-    return entry;
-  }
-
-  async increment(key: string, windowSeconds: number): Promise<CounterValue> {
-    const entry = this.live(key) ?? { count: 0, expiresAt: this.now() + windowSeconds * 1000 };
-    entry.count += 1;
-    this.counters.set(key, entry);
-    return { count: entry.count, ttlSeconds: Math.ceil((entry.expiresAt - this.now()) / 1000) };
-  }
-
-  async decrement(key: string): Promise<void> {
-    const entry = this.live(key);
-    if (entry && entry.count > 0) entry.count -= 1;
-  }
-
-  async delete(key: string): Promise<void> {
-    this.counters.delete(key);
-  }
-}
+export { MemoryCounterStore } from '../shared/counter-store.js';

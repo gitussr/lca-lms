@@ -6,12 +6,14 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import type { Pool } from 'pg';
 
 import { getPool } from './db/pool.js';
-import { LoginThrottle, RedisCounterStore } from './modules/auth/login-throttle.js';
+import { LoginThrottle } from './modules/auth/login-throttle.js';
 import { enforceRouteGuards } from './modules/auth/authorize.js';
 import { resolveSession } from './modules/auth/session.middleware.js';
 import { RedisSessionStore, type SessionStore } from './modules/auth/session.store.js';
 import { config } from './shared/config.js';
 import { getRedis } from './shared/redis.js';
+import { MemoryCounterStore, RedisCounterStore } from './shared/counter-store.js';
+import { globalRateLimit, RateLimiter } from './shared/rate-limit.js';
 import { registerErrorHandler } from './shared/error-handler.js';
 import { loggerOptions } from './shared/logger.js';
 
@@ -65,6 +67,8 @@ export interface AppServices {
   pool: Pool;
   sessions: SessionStore;
   loginThrottle: LoginThrottle;
+  /** F-1301 request rate limits (Redis; in-memory under NODE_ENV=test). */
+  rateLimiter: RateLimiter;
   /** Current time. Injectable so session-expiry tests don't have to wait. */
   clock: () => Date;
 }
@@ -79,6 +83,11 @@ function resolveServices(overrides: Partial<AppServices>): AppServices {
     pool: overrides.pool ?? getPool(),
     sessions: overrides.sessions ?? new RedisSessionStore(getRedis()),
     loginThrottle: overrides.loginThrottle ?? new LoginThrottle(new RedisCounterStore(getRedis())),
+    // Tests that don't inject a limiter get a fresh in-memory one per app, so
+    // they never need Redis and never share counters.
+    rateLimiter:
+      overrides.rateLimiter ??
+      new RateLimiter(config.isTest ? new MemoryCounterStore() : new RedisCounterStore(getRedis())),
     clock: overrides.clock ?? (() => new Date()),
   };
 }
@@ -167,6 +176,10 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   // makes registration (and so boot) fail. Added before the routes so it
   // sees all of them.
   app.addHook('onRoute', enforceRouteGuards(API_PREFIX));
+
+  // F-1301: global per-user / per-IP request limit, after the session is
+  // resolved and before validation (so malformed requests count too).
+  app.addHook('preValidation', globalRateLimit(API_PREFIX));
 
   for (const routes of moduleRoutes) {
     await app.register(routes, { prefix: API_PREFIX });

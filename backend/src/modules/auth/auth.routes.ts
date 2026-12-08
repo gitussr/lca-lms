@@ -1,6 +1,8 @@
 import type { FastifyPluginAsync } from 'fastify';
 
 import { UnauthorizedError } from '../../shared/errors.js';
+import { byIp, byUser, hashedKey, RATE_LIMITS, rateLimit } from '../../shared/rate-limit.js';
+import { normalizeEmail } from '../users/users.model.js';
 import { changePassword } from './change-password.service.js';
 import { login, warmDummyHash } from './login.service.js';
 import { getMe } from './me.service.js';
@@ -109,7 +111,18 @@ const changePasswordSchema = {
 } as const;
 
 // Login and logout are reachable without a session (F-106: explicitly public).
-const loginRouteOptions = { schema: loginSchema, config: { access: 'public' as const } };
+const loginRouteOptions = {
+  schema: loginSchema,
+  config: { access: 'public' as const },
+  // F-1301: per IP, and per account so one email can't be hammered from many IPs.
+  preValidation: [
+    rateLimit(RATE_LIMITS.loginIp, byIp),
+    rateLimit(RATE_LIMITS.loginAccount, (request) => {
+      const email = (request.body as { email?: unknown } | undefined)?.email;
+      return typeof email === 'string' ? `account:${hashedKey(normalizeEmail(email))}` : null;
+    }),
+  ],
+};
 
 export const authRoutes: FastifyPluginAsync = async (app) => {
   warmDummyHash();
@@ -188,7 +201,12 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
    */
   app.post<{ Body: ChangePasswordBody }>(
     '/auth/change-password',
-    { preHandler: requireAuth, schema: changePasswordSchema },
+    {
+      preHandler: requireAuth,
+      // Runs before requireAuth: anonymous calls skip it (byUser) and get the 401.
+      preValidation: rateLimit(RATE_LIMITS.changePassword, byUser),
+      schema: changePasswordSchema,
+    },
     async (request, reply) => {
       void reply.header('cache-control', 'no-store');
       const { pool, sessions, loginThrottle, clock } = app.services;
