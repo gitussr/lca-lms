@@ -1,4 +1,6 @@
 import type { JSX } from 'react';
+import Typography from '@mui/material/Typography';
+import { CenteredScreen } from './CenteredScreen.js';
 import { Spinner } from './Spinner.js';
 
 export interface LoadingScreenProps {
@@ -8,11 +10,11 @@ export interface LoadingScreenProps {
 /** Full-viewport loading state — used while the session resolves and for route-level suspense. */
 export function LoadingScreen({ message = 'Loading…' }: LoadingScreenProps): JSX.Element {
   return (
-    <div className="lca-centered-screen">
-      <Spinner size={32} />
-      <p className="lca-muted" aria-hidden="true">
+    <CenteredScreen>
+      <Spinner size={40} />
+      <Typography color="text.secondary" aria-hidden="true">
         {message}
-      </p>
-    </div>
+      </Typography>
+    </CenteredScreen>
   );
 }

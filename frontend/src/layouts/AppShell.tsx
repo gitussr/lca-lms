@@ -1,5 +1,12 @@
 import type { JSX } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import AppBar from '@mui/material/AppBar';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Container from '@mui/material/Container';
+import Stack from '@mui/material/Stack';
+import Toolbar from '@mui/material/Toolbar';
+import Typography from '@mui/material/Typography';
 import { useAuth } from '../auth/useAuth.js';
 
 export interface NavItem {
@@ -17,49 +24,74 @@ export interface AppShellProps {
 }
 
 /**
- * Common frame for every authenticated area: a header with the area name and
- * the signed-in user, a (currently empty) primary nav, and an <Outlet> for the
- * page. Individual features (dashboards, course lists, …) plug into `nav`.
+ * Common frame for every authenticated area: an M3 top app bar with the area
+ * name and the signed-in user, a (currently empty) primary nav, and an
+ * <Outlet> for the page. Individual features plug their links into `nav`.
  */
 export function AppShell({ area, nav = [] }: AppShellProps): JSX.Element {
   const { user, logout } = useAuth();
 
   return (
-    <div className="lca-shell">
-      <header className="lca-shell__header">
-        <div className="lca-shell__brand">
-          <strong>LCA LMS</strong>
-          <span className="lca-shell__area">{area}</span>
-        </div>
-        <div className="lca-shell__account">
+    <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <AppBar position="static">
+        <Toolbar sx={{ gap: 2 }}>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'baseline', flexGrow: 1 }}>
+            <Typography variant="h6" component="span">
+              LCA LMS
+            </Typography>
+            <Typography
+              variant="body2"
+              component="span"
+              color="text.secondary"
+              data-testid="shell-area"
+            >
+              {area}
+            </Typography>
+          </Stack>
           {user ? (
-            <>
-              <span className="lca-muted">{user.displayName ?? user.email ?? user.id}</span>
-              <button
-                type="button"
-                className="lca-button lca-button--ghost"
-                onClick={() => void logout()}
-              >
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+              <Typography variant="body2" color="text.secondary">
+                {user.displayName ?? user.email ?? user.id}
+              </Typography>
+              <Button variant="outlined" onClick={() => void logout()}>
                 Sign out
-              </button>
-            </>
+              </Button>
+            </Stack>
           ) : null}
-        </div>
-      </header>
+        </Toolbar>
 
-      {nav.length > 0 ? (
-        <nav className="lca-shell__nav" aria-label={`${area} navigation`}>
-          {nav.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className="lca-shell__navlink">
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
-      ) : null}
+        {nav.length > 0 ? (
+          <Stack
+            component="nav"
+            aria-label={`${area} navigation`}
+            direction="row"
+            spacing={1}
+            sx={{ px: 2, pb: 1 }}
+          >
+            {nav.map((item) => (
+              <Button
+                key={item.to}
+                component={NavLink}
+                to={item.to}
+                end={item.end}
+                sx={{
+                  color: 'text.secondary',
+                  '&.active': {
+                    bgcolor: 'm3.secondaryContainer',
+                    color: 'm3.onSecondaryContainer',
+                  },
+                }}
+              >
+                {item.label}
+              </Button>
+            ))}
+          </Stack>
+        ) : null}
+      </AppBar>
 
-      <main className="lca-shell__main">
+      <Container component="main" maxWidth="lg" sx={{ flex: 1, py: 3 }}>
         <Outlet />
-      </main>
-    </div>
+      </Container>
+    </Box>
   );
 }

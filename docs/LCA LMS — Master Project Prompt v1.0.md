@@ -1368,6 +1368,11 @@ This section must be updated after every meaningful development session.
   database is missing. Job `security` — gitleaks + `npm audit`, advisory. Not yet run on
   GitHub: the first run happens on the next push. `main` branch protection still needs to be
   enabled manually)
+- **F-010 — Design system foundation: Material 3** (change request 2026-12-08; Polaris ruled
+  out by its Shopify-only licence). Every UI uses Material 3 via MUI + an M3 theme:
+  colour roles generated at build time from one brand seed (`frontend/src/theme/brand.ts`,
+  provisional `#1F5FBF`), M3 type/shape scales, OS-driven light/dark, self-hosted Roboto.
+  Login, app shell, not-found and the loading/error primitives migrated; legacy CSS removed)
 - **F-101 — User & Role data model** (PR #1. `users`: case-insensitive unique email incl.
   soft-deleted rows, check-constrained role/status, `pending` default, `active` requires a
   password hash, soft delete. `student_profiles`/`teacher_profiles` 1:1 via composite FK
@@ -1404,6 +1409,10 @@ Object Storage
 CDN
 Docker
 ```
+
+**UI design system (binding since 2026-12-08):** Material 3, implemented with MUI
+(`@mui/material`) and the M3 theme in `frontend/src/theme/`. New screens use MUI components
+and theme roles (`palette.m3.*`) only — no hand-written colours, no other component library.
 
 These remain provisional until the relevant technical decisions are formally made.
 

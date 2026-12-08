@@ -1,10 +1,16 @@
 import type { JSX } from 'react';
+import Alert from '@mui/material/Alert';
+import AlertTitle from '@mui/material/AlertTitle';
+import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
 import { ApiError, NetworkError } from '../api/client.js';
 
 export interface ErrorStateProps {
   /** The caught error, or a ready-made message. */
   error?: unknown;
   title?: string;
+  /** Overrides the sentence derived from `error` (the request reference is still shown). */
+  message?: string;
   /** When provided, renders a "Try again" button. */
   onRetry?: () => void;
 }
@@ -24,23 +30,39 @@ export function messageForError(error: unknown): string {
   return 'Something went wrong.';
 }
 
-/** Inline error panel with an optional retry action and a correlation id for support. */
+/** Inline error panel (M3 error colours) with an optional retry action and a support reference. */
 export function ErrorState({
   error,
   title = 'Something went wrong',
+  message,
   onRetry,
 }: ErrorStateProps): JSX.Element {
   const requestId = error instanceof ApiError ? error.requestId : undefined;
   return (
-    <div className="lca-error-state" role="alert">
-      <h2 className="lca-error-state__title">{title}</h2>
-      <p className="lca-error-state__message">{messageForError(error)}</p>
-      {requestId ? <p className="lca-error-state__ref">Reference: {requestId}</p> : null}
-      {onRetry ? (
-        <button type="button" className="lca-button" onClick={onRetry}>
-          Try again
-        </button>
+    <Alert
+      severity="error"
+      role="alert"
+      sx={{
+        width: '100%',
+        maxWidth: 560,
+        bgcolor: 'm3.errorContainer',
+        color: 'm3.onErrorContainer',
+      }}
+      action={
+        onRetry ? (
+          <Button color="inherit" size="small" onClick={onRetry}>
+            Try again
+          </Button>
+        ) : undefined
+      }
+    >
+      <AlertTitle>{title}</AlertTitle>
+      {message ?? messageForError(error)}
+      {requestId ? (
+        <Typography variant="caption" component="p" sx={{ mt: 0.5, opacity: 0.8 }}>
+          Reference: {requestId}
+        </Typography>
       ) : null}
-    </div>
+    </Alert>
   );
 }

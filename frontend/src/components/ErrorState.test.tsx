@@ -43,4 +43,17 @@ describe('<ErrorState>', () => {
     screen.getByRole('button', { name: /try again/i }).click();
     expect(retried).toBe(1);
   });
+
+  it('lets the caller override the message while keeping the reference', () => {
+    render(
+      <ErrorState
+        error={new ApiError(401, 'UNAUTHORIZED', 'x', { requestId: 'req-1' })}
+        message="Incorrect email or password."
+      />,
+    );
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Incorrect email or password.');
+    expect(alert).not.toHaveTextContent(/session has expired/i);
+    expect(alert).toHaveTextContent('req-1');
+  });
 });
