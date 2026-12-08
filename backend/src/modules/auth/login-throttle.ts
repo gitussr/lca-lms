@@ -14,7 +14,13 @@
  * real users out.
  */
 import { createHash } from 'node:crypto';
-import type { Redis } from 'ioredis';
+import type { CounterStore } from '../../shared/counter-store.js';
+
+export {
+  RedisCounterStore,
+  type CounterStore,
+  type CounterValue,
+} from '../../shared/counter-store.js';
 
 export const LOGIN_THROTTLE_WINDOW_SECONDS = 15 * 60;
 /** Failed attempts allowed per account per window. */
@@ -23,20 +29,6 @@ export const LOGIN_MAX_FAILURES_PER_ACCOUNT = 5;
 export const LOGIN_MAX_FAILURES_PER_IP = 50;
 
 const KEY_PREFIX = 'login-throttle:';
-
-export interface CounterValue {
-  count: number;
-  /** Seconds until the window resets. */
-  ttlSeconds: number;
-}
-
-/** Minimal counter backend so the throttle logic is testable without Redis. */
-export interface CounterStore {
-  /** Increments `key`, starting a `windowSeconds` window on the first hit. */
-  increment(key: string, windowSeconds: number): Promise<CounterValue>;
-  decrement(key: string): Promise<void>;
-  delete(key: string): Promise<void>;
-}
 
 export type ThrottleResult = { allowed: true } | { allowed: false; retryAfterSeconds: number };
 
@@ -72,43 +64,5 @@ export class LoginThrottle {
       this.counters.delete(accountKey(normalizedEmail)),
       this.counters.decrement(ipKey(ip)),
     ]);
-  }
-}
-
-/**
- * INCR, set the window on the first hit, return [count, ttl]. One script so
- * the counter can't be left without an expiry if the process dies mid-way.
- */
-const INCREMENT_SCRIPT = `
-local count = redis.call('INCR', KEYS[1])
-if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
-return {count, redis.call('TTL', KEYS[1])}
-`;
-
-/** Decrement without going below zero or creating a key that has expired. */
-const DECREMENT_SCRIPT = `
-if redis.call('GET', KEYS[1]) and tonumber(redis.call('GET', KEYS[1])) > 0 then
-  redis.call('DECR', KEYS[1])
-end
-return 0
-`;
-
-export class RedisCounterStore implements CounterStore {
-  constructor(private readonly redis: Redis) {}
-
-  async increment(key: string, windowSeconds: number): Promise<CounterValue> {
-    const [count, ttl] = (await this.redis.eval(INCREMENT_SCRIPT, 1, key, windowSeconds)) as [
-      number,
-      number,
-    ];
-    return { count, ttlSeconds: ttl > 0 ? ttl : windowSeconds };
-  }
-
-  async decrement(key: string): Promise<void> {
-    await this.redis.eval(DECREMENT_SCRIPT, 1, key);
-  }
-
-  async delete(key: string): Promise<void> {
-    await this.redis.del(key);
   }
 }

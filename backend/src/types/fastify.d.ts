@@ -23,5 +23,7 @@ declare module 'fastify' {
      * `requireAuth` or `requireRole(...)` in its `preHandler`.
      */
     access?: 'public';
+    /** `false` exempts the route from the global rate limit (F-1301). Health checks only. */
+    rateLimit?: false;
   }
 }
