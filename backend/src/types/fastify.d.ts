@@ -15,4 +15,13 @@ declare module 'fastify' {
      */
     user: AuthenticatedUser | null;
   }
+
+  interface FastifyContextConfig {
+    /**
+     * `'public'` exempts a `/api/v1` route from the access-guard requirement
+     * (F-106 default-deny, `enforceRouteGuards`). Anything else must have
+     * `requireAuth` or `requireRole(...)` in its `preHandler`.
+     */
+    access?: 'public';
+  }
 }

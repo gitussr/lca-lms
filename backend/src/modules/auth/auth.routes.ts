@@ -50,10 +50,13 @@ const loginSchema = {
   },
 } as const;
 
+// Both auth routes are reachable without a session (F-106: explicitly public).
+const loginRouteOptions = { schema: loginSchema, config: { access: 'public' as const } };
+
 export const authRoutes: FastifyPluginAsync = async (app) => {
   warmDummyHash();
 
-  app.post<{ Body: LoginBody }>('/auth/login', { schema: loginSchema }, async (request, reply) => {
+  app.post<{ Body: LoginBody }>('/auth/login', loginRouteOptions, async (request, reply) => {
     const { pool, sessions, loginThrottle, clock } = app.services;
     const cookieName = sessionCookieName();
 
@@ -86,7 +89,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
    * cross-site POST; a forged logout is also low-impact. Origin checks for all
    * state-changing routes arrive with F-1302.
    */
-  app.post('/auth/logout', async (request, reply) => {
+  app.post('/auth/logout', { config: { access: 'public' } }, async (request, reply) => {
     const sessionId = request.cookies[sessionCookieName()];
 
     // Clear first: even if destroying fails below (store down → 500), the

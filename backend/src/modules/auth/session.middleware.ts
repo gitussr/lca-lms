@@ -24,6 +24,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import { UnauthorizedError } from '../../shared/errors.js';
 import type { UserRow } from '../users/users.model.js';
+import { markGuard } from './access-guard.js';
 import { clearSessionCookie, sessionCookieName } from './session.cookie.js';
 import { SESSION_TOUCH_INTERVAL_SECONDS } from './session.store.js';
 
@@ -71,8 +72,11 @@ export async function resolveSession(request: FastifyRequest, reply: FastifyRepl
 
 /**
  * Route guard: 401 unless `resolveSession` produced a user. Add it as a
- * `preHandler` on every route that needs an authenticated caller.
+ * `preHandler` on every route that needs an authenticated caller of any role;
+ * use `requireRole(...)` (authorize.ts, F-106) to restrict by role.
  */
-export async function requireAuth(request: FastifyRequest): Promise<void> {
+export const requireAuth = markGuard(async function requireAuth(
+  request: FastifyRequest,
+): Promise<void> {
   if (!request.user) throw new UnauthorizedError();
-}
+});
