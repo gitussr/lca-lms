@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from './AppRoutes.js';
+import { studentsApi } from './api/students.js';
 import { AuthContext } from './auth/auth-context.js';
 import { authedAs, fakeAuth } from './test/renderWithAuth.js';
 import type { AuthContextValue } from './auth/auth-context.js';
@@ -17,6 +18,10 @@ function renderRoute(path: string, auth: AuthContextValue) {
 }
 
 describe('AppRoutes', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('serves /login publicly', () => {
     renderRoute('/login', fakeAuth());
     expect(screen.getByRole('heading', { name: /sign in to lca lms/i })).toBeInTheDocument();
@@ -37,6 +42,23 @@ describe('AppRoutes', () => {
     renderRoute('/admin', authedAs({ role: 'student' }));
     expect(screen.queryByRole('heading', { name: /admin dashboard/i })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /student dashboard/i })).toBeInTheDocument();
+  });
+
+  it('serves the admin students page with the admin nav', async () => {
+    vi.spyOn(studentsApi, 'list').mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0 });
+    renderRoute('/admin/students', authedAs({ role: 'admin' }));
+    expect(screen.getByRole('heading', { name: 'Students' })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: /admin navigation/i });
+    expect(within(nav).getByRole('link', { name: 'Students' })).toHaveAttribute(
+      'href',
+      '/admin/students',
+    );
+    await screen.findByText(/no students yet/i);
+  });
+
+  it('keeps the students page out of reach for a teacher', () => {
+    renderRoute('/admin/students', authedAs({ role: 'teacher' }));
+    expect(screen.queryByRole('heading', { name: 'Students' })).not.toBeInTheDocument();
   });
 
   it('shows the not-found page for an unknown path', () => {

@@ -1,7 +1,13 @@
 import type { JSX } from 'react';
-import { AppShell } from './AppShell.js';
+import { AppShell, type NavItem } from './AppShell.js';
 
-/** Layout shell for the admin area. Nav is intentionally empty until features land. */
+/** Admin area navigation; features add their sections here. */
+const ADMIN_NAV: NavItem[] = [
+  { to: '/admin', label: 'Home', end: true },
+  { to: '/admin/students', label: 'Students' },
+];
+
+/** Layout shell for the admin area. */
 export function AdminLayout(): JSX.Element {
-  return <AppShell area="Admin" nav={[]} />;
+  return <AppShell area="Admin" nav={ADMIN_NAV} />;
 }

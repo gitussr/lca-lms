@@ -1439,6 +1439,11 @@ This section must be updated after every meaningful development session.
   the session middleware enforces like `password_changed_at`, so reactivation never revives old
   sessions; password-less accounts can't be activated (409); `admin.user.status_changed` log
   until F-1201. Backend only — UI with F-201/F-202)
+- **F-201 — Admin: manage students** (`/api/v1/admin/students`: create (pending + profile in one
+  transaction), list (paginated, name/email search, status filter, archived opt-in), view, edit,
+  archive (soft delete + sessions revoked); duplicate email → 409 `EMAIL_TAKEN`; role-generic
+  `users/accounts.service.ts` ready for F-202. M3 `/admin/students` page with search, filters,
+  pagination, add/edit dialog, activate/deactivate (F-110) and confirmed archive)
 
 ## Current Technology Direction
 
@@ -1463,7 +1468,7 @@ These remain provisional until the relevant technical decisions are formally mad
 
 ## Current Feature
 
-`F-110 — Account activation / deactivation: DONE 2026-12-09. Next: F-201 — Admin: manage students. F-1303 — Standard error & validation contract: DONE 2026-12-09. F-1302 — CSRF protection & cookie hardening: DONE 2026-12-09. F-1301 — Rate limiting: DONE 2026-12-08. F-108 — Change own password: DONE 2026-12-08. F-107 — Current user endpoint: DONE 2026-12-08. F-106 — Role authorization middleware: DONE 2026-12-08. F-104 — Logout: DONE 2026-12-08. F-010 — Material 3 design system: DONE 2026-12-08. F-105: DONE (merged 2026-12-08). F-103: DONE 2026-10-24. F-001 & F-002: DONE 2026-09-03. F-003 through F-006: DONE 2026-09-05. F-007: DONE 2026-09-07. F-008, F-009, F-101 & F-102: DONE 2026-09-29.`
+`F-201 — Admin: manage students: DONE 2026-12-09. Next: F-202 — Admin: manage teachers. F-110 — Account activation / deactivation: DONE 2026-12-09. F-1303 — Standard error & validation contract: DONE 2026-12-09. F-1302 — CSRF protection & cookie hardening: DONE 2026-12-09. F-1301 — Rate limiting: DONE 2026-12-08. F-108 — Change own password: DONE 2026-12-08. F-107 — Current user endpoint: DONE 2026-12-08. F-106 — Role authorization middleware: DONE 2026-12-08. F-104 — Logout: DONE 2026-12-08. F-010 — Material 3 design system: DONE 2026-12-08. F-105: DONE (merged 2026-12-08). F-103: DONE 2026-10-24. F-001 & F-002: DONE 2026-09-03. F-003 through F-006: DONE 2026-09-05. F-007: DONE 2026-09-07. F-008, F-009, F-101 & F-102: DONE 2026-09-29.`
 
 ## Milestone 0 Progress
 
@@ -1496,8 +1501,9 @@ Recorded in the MVP Feature Backlog §1. Changing any of these requires the §36
 **Milestone 0 complete; Milestone 1 Phase B in progress** (F-101–F-108 done; F-010
 Material 3 design system done). The full sign-in loop works end to end (login →
 `/auth/me` → role home → change password → sign out). F-1301 rate limiting, F-1302 CSRF
-Origin checks, F-1303 error contract and F-110 activation/deactivation done. Phase B's
-remaining identity work (F-109) needs F-201/F-202 first; F-1304 needs F-504. When F-109 (admin password reset)
+Origin checks, F-1303 error contract, F-110 activation/deactivation and F-201 student
+management done. Next: F-202 teachers (reuses the F-201 accounts service), then F-109;
+F-1304 needs F-504. When F-109 (admin password reset)
 lands after F-201/F-202, it should set `password_changed_at` too so a reset signs the user
 out everywhere. Still open: `main` branch protection; gitleaks allowlist
 for the `seed-admin.test.ts` fixture; the vitest moderate advisory (dev-only, needs vitest 5);
