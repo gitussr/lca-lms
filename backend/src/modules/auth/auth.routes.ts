@@ -156,9 +156,8 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
    * presents is destroyed (a no-op if it no longer exists) and the cookie is
    * cleared either way. Always 204 — it never reveals whether a session existed.
    *
-   * CSRF: the cookie is `SameSite=Lax`, so browsers don't attach it to a
-   * cross-site POST; a forged logout is also low-impact. Origin checks for all
-   * state-changing routes arrive with F-1302.
+   * CSRF: rejected up front by the F-1302 Origin check (shared/origin-check.ts);
+   * the `SameSite=Lax` cookie also stays off cross-site POSTs.
    */
   app.post('/auth/logout', { config: { access: 'public' } }, async (request, reply) => {
     const sessionId = request.cookies[sessionCookieName()];
@@ -196,8 +195,8 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
    * Signs out every other session; the caller's session is rotated (new id,
    * new cookie) so they stay signed in on this device.
    *
-   * CSRF: SameSite=Lax keeps the cookie off cross-site POSTs, and the request
-   * needs the current password anyway; Origin checks arrive with F-1302.
+   * CSRF: the F-1302 Origin check and SameSite=Lax both apply, and the request
+   * needs the current password anyway.
    */
   app.post<{ Body: ChangePasswordBody }>(
     '/auth/change-password',

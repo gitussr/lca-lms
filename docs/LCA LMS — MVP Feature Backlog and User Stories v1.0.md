@@ -615,7 +615,7 @@ Master Prompt.
   F-002 `trustProxy: true`, which would have let any client spoof `X-Forwarded-For` past the
   per-IP throttle. `buildApp({ services })` injects pool/session store/throttle for tests.
   CI gains a Redis service + `REQUIRE_TEST_REDIS`. Not done here: the frontend still can't
-  tell it is logged in until `/me` (F-107); login CSRF is F-1302.
+  tell it is logged in until `/me` (F-107); login CSRF is covered by F-1302's Origin check.
 
 #### F-104 — Logout & session invalidation
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** S · **Depends on:** F-103
@@ -632,7 +632,7 @@ Master Prompt.
   the shared `clearSessionCookie()` (also used by F-105's middleware), always 204 + `no-store`.
   Ends only the current session. A store failure is a 500 but the cookie is still cleared.
   Logged as `auth.logout` with `userId`/`hadSession`, never the session ID. SameSite=Lax blocks
-  cross-site logout; Origin checks are F-1302. Frontend: the Material 3 app bar's "Sign out"
+  cross-site logout; F-1302 adds the Origin check. Frontend: the Material 3 app bar's "Sign out"
   button shows progress, then the route guard returns the user to `/login`; client state is
   cleared even if the server is unreachable. Tests: 4 DB-less route tests (no cookie, forged
   cookie, GET refused, store failure), 4 integration tests (session unusable after logout incl.
@@ -1044,10 +1044,30 @@ Master Prompt.
 - **User story:** As a security reviewer, I need cookie-based sessions protected against CSRF
   so that a malicious site cannot act as a logged-in user.
 - **Acceptance criteria:**
-  - [ ] SameSite + Secure + httpOnly cookies; CSRF token pattern for state-changing requests (or strict SameSite + origin checks — decision).
-  - [ ] Cross-origin state-changing request without token/valid origin is rejected.
-  - [ ] Tests: forged cross-origin POST rejected; legitimate SPA request succeeds.
+  - [x] SameSite + Secure + httpOnly cookies; CSRF token pattern for state-changing requests (or strict SameSite + origin checks — decision).
+  - [x] Cross-origin state-changing request without token/valid origin is rejected.
+  - [x] Tests: forged cross-origin POST rejected; legitimate SPA request succeeds.
 - **Security:** covers §19 Q5.
+- **Status:** DONE 2026-12-09 (branch `feat/f-1302-csrf-origin-check`). **Decision (user,
+  2026-12-09): Origin check, no CSRF token.** `shared/origin-check.ts`: a global `onRequest`
+  hook registered *before* the F-105 session hook, so a forged request never reads or renews a
+  session, never counts against a rate limit and never reaches routing (unknown paths
+  included). Every method except GET/HEAD/OPTIONS must carry an `Origin` exactly equal to a
+  `CORS_ORIGIN` entry (`null`, suffix, subdomain, scheme and port look-alikes all fail); with
+  no `Origin` the `Referer`'s origin is checked; with neither the request is rejected (every
+  current browser sends `Origin` on a write; scripts must send one). Rejection: 403
+  `ORIGIN_NOT_ALLOWED` + `csrf.rejected` warn log (reason, method, path without query, claimed
+  origin, IP — never the Referer, which can carry tokens). Safe methods are exempt, so GET
+  routes must stay side-effect free. Hardening: `CORS_ORIGIN` is now also the CSRF allow-list,
+  so config rejects wildcards, paths, trailing slashes and non-http(s) entries, and requires
+  https in staging/production. The session cookie was already `__Host-` + HttpOnly + Secure +
+  `SameSite=Lax` (Lax kept: Strict would drop the session on links into the app, and the Origin
+  check is what blocks forged writes). Login CSRF is covered by the same check. Tests: 8 route
+  tests (forged POST with a live session → 403 with the session untouched; SPA requests
+  succeed; PUT/PATCH/DELETE checked, GET exempt; six look-alike origins; Referer fallback; no
+  headers → 403 incl. unknown routes; CORS preflight grants only the SPA; log line without the
+  Referer) + 2 config tests; every existing write test now sends the SPA `Origin`
+  (`test/http.ts` `fromSpa`).
 
 #### F-1303 — Standard error & validation contract
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** S · **Depends on:** F-002
@@ -1403,6 +1423,7 @@ infrastructure. Re-plan after each milestone using real feedback (§27, §42).
 | 1.7 | 2026-09-29 | F-009 completed (GitHub Actions CI: format/lint/typecheck/build/migrate/test against a throwaway Postgres, missing DB fails the run; advisory gitleaks + npm audit). Milestone 0 complete. |
 | 1.8 | 2026-09-29 | F-101 completed (users + student/teacher profiles schema with DB-enforced role/email/password invariants, safe serializer, `seedUser()` fixture). First feature delivered via branch + PR with green CI. |
 | 1.9 | 2026-09-29 | F-102 completed (argon2id hashing with config-driven OWASP-floor costs, fail-closed verify with tampered-hash DoS guard, NIST-style password policy; first-admin seed script now functional). |
+| 1.16 | 2026-12-09 | F-1302 completed (CSRF: strict Origin/Referer check on every state-changing request against `CORS_ORIGIN`, before the session is resolved; 403 `ORIGIN_NOT_ALLOWED`; `CORS_ORIGIN` validated as bare origins, https outside dev/test). |
 | 1.15 | 2026-12-08 | F-1301 completed (Redis rate limits: global per user / per anonymous IP, stricter login, change-password and set-password rules; 429 + Retry-After). |
 | 1.14 | 2026-12-08 | F-108 completed (change own password; decision: signs out every other session, keeps the current one; `users.password_changed_at`; M3 change-password page). |
 | 1.13 | 2026-12-08 | F-107 completed (`GET /api/v1/auth/me`: caller's own safe profile + role + profile record, no-store; frontend resolves the session through it). |

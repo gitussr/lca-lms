@@ -11,6 +11,7 @@ import { seedUser } from '../../test/seed.js';
 import { LoginThrottle } from './login-throttle.js';
 import { requireAuth } from './session.middleware.js';
 import { sessionKey } from './session.store.js';
+import { fromSpa } from '../../test/http.js';
 
 /**
  * F-104: real login → logout → the session is gone server-side and can no
@@ -56,6 +57,7 @@ test(
       const res = await app.inject({
         method: 'POST',
         url: '/api/v1/auth/login',
+        headers: fromSpa,
         payload: { email, password: PASSWORD },
       });
       assert.equal(res.statusCode, 200);
@@ -64,7 +66,7 @@ test(
       return sid;
     }
 
-    const withCookie = (sid: string) => ({ cookie: `${COOKIE}=${sid}` });
+    const withCookie = (sid: string) => ({ ...fromSpa, cookie: `${COOKIE}=${sid}` });
 
     await t.test('logout destroys the session; the old cookie is then rejected', async () => {
       const { user } = await seedUser(db.pool, { password: PASSWORD });

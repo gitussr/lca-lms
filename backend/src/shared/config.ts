@@ -133,6 +133,32 @@ function validateRedisUrl(value: string, issues: string[]): void {
   }
 }
 
+/**
+ * Why `value` can't be an allowed origin, or `null` if it can. An origin is
+ * exactly what `new URL(value).origin` serializes to: scheme, host and a
+ * non-default port — no path, query, wildcard or trailing slash.
+ */
+function originProblem(value: string, strict: boolean): string | null {
+  // `new URL('https://*.example.com')` parses, so wildcards need their own check.
+  if (value.includes('*')) return 'must not contain a wildcard';
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return 'is not a valid origin (expected scheme://host[:port])';
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return 'must use http:// or https://';
+  }
+  if (parsed.origin !== value) {
+    return 'must be a bare origin: scheme://host[:port], no path, wildcard or trailing slash';
+  }
+  if (strict && parsed.protocol !== 'https:') {
+    return 'must use https:// outside development/test';
+  }
+  return null;
+}
+
 function parseTrustProxy(value: string, issues: string[]): AppConfig['trustProxy'] {
   const trimmed = value.trim();
   if (trimmed === '' || trimmed === 'false') return false;
@@ -241,6 +267,14 @@ export function buildConfig(env: NodeJS.ProcessEnv): AppConfig {
   if (corsOrigin.length === 0) {
     issues.push('CORS_ORIGIN: must list at least one allowed origin');
   }
+  // F-1302: this list is also the CSRF Origin allow-list, compared exactly
+  // against the browser's `Origin` header — so each entry must be a bare
+  // origin (no wildcard, path or trailing slash), and https outside dev/test.
+  // Entries are named by position, not echoed (config errors never print values).
+  corsOrigin.forEach((origin, index) => {
+    const problem = originProblem(origin, strict);
+    if (problem) issues.push(`CORS_ORIGIN: entry ${index + 1} ${problem}`);
+  });
 
   const passwordHash: PasswordHashConfig = {
     memoryCost: parsed.data.PASSWORD_HASH_MEMORY_KIB,

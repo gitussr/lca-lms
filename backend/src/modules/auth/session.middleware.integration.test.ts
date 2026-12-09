@@ -17,6 +17,7 @@ import {
   sessionKey,
   type SessionStore,
 } from './session.store.js';
+import { fromSpa } from '../../test/http.js';
 
 /**
  * F-105: the session cookie → `request.user` resolution and the `requireAuth`
@@ -88,6 +89,7 @@ test(
       const res = await h().app.inject({
         method: 'POST',
         url: '/api/v1/auth/login',
+        headers: fromSpa,
         payload: { email: user.email, password: PASSWORD },
       });
       assert.equal(res.statusCode, 200);

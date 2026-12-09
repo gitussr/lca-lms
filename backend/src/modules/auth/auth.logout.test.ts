@@ -5,6 +5,7 @@ import { buildApp } from '../../app.js';
 import { MemoryCounterStore, MemorySessionStore } from '../../test/memory-stores.js';
 import { LoginThrottle } from './login-throttle.js';
 import type { SessionStore } from './session.store.js';
+import { fromSpa } from '../../test/http.js';
 
 /**
  * F-104 paths that never reach Postgres: no cookie, an unknown cookie, and a
@@ -24,7 +25,7 @@ const logout = (app: Awaited<ReturnType<typeof makeApp>>, sid?: string) =>
   app.inject({
     method: 'POST',
     url: '/api/v1/auth/logout',
-    headers: sid ? { cookie: `${COOKIE}=${sid}` } : {},
+    headers: sid ? { ...fromSpa, cookie: `${COOKIE}=${sid}` } : fromSpa,
   });
 
 const clearedCookie = (res: Awaited<ReturnType<typeof logout>>) => {

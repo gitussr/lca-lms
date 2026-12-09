@@ -44,7 +44,35 @@ test('splits and trims CORS_ORIGIN into a list', () => {
   assert.deepEqual(config.corsOrigin, ['https://a.example', 'https://b.example']);
 });
 
+test('CORS_ORIGIN entries must be bare origins (F-1302: also the CSRF allow-list)', () => {
+  for (const bad of [
+    '*',
+    'https://*.example.com',
+    'https://app.example/',
+    'https://app.example/path',
+    'app.example',
+    'ftp://app.example',
+  ]) {
+    assert.throws(
+      () => buildConfig(env({ CORS_ORIGIN: `https://ok.example,${bad}` })),
+      (err: Error) => /CORS_ORIGIN: entry 2 /.test(err.message) && !err.message.includes(bad),
+      bad,
+    );
+  }
+  // http is fine for local development.
+  assert.deepEqual(buildConfig(env({ CORS_ORIGIN: 'http://localhost:5173' })).corsOrigin, [
+    'http://localhost:5173',
+  ]);
+});
+
 for (const nodeEnv of ['staging', 'production']) {
+  test(`${nodeEnv} requires an https CORS_ORIGIN`, () => {
+    assert.throws(
+      () => buildConfig(env({ NODE_ENV: nodeEnv, CORS_ORIGIN: 'http://app.example' })),
+      /CORS_ORIGIN: entry 1 must use https:\/\//,
+    );
+  });
+
   test(`${nodeEnv} requires an explicit DATABASE_URL`, () => {
     assert.throws(
       () => buildConfig(env({ NODE_ENV: nodeEnv, CORS_ORIGIN: 'https://app.example' })),

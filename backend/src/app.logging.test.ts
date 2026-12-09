@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import { buildApp } from './app.js';
 import { loggerOptions } from './shared/logger.js';
+import { fromSpa } from './test/http.js';
 
 /**
  * F-005: structured request logging + redaction, exercised through the real
@@ -82,6 +83,7 @@ test('a handler that logs the raw request body never leaks a password in plain t
   await app.inject({
     method: 'POST',
     url: '/__login',
+    headers: fromSpa,
     payload: { email: 'student@example.com', password: secretPassword },
   });
 
@@ -120,6 +122,7 @@ test('a validation error does not log the submitted password', async (t) => {
   const res = await app.inject({
     method: 'POST',
     url: '/__register',
+    headers: fromSpa,
     payload: { email: 'student@example.com', password: tooShortPassword },
   });
   assert.equal(res.statusCode, 400);
