@@ -12,7 +12,9 @@
  *      effect on the very next request). Role and status come from that row,
  *      never from the session. A session created before the user's
  *      `password_changed_at` is destroyed too (F-108: a password change signs
- *      out every other device).
+ *      out every other device), and so is one created before
+ *      `sessions_revoked_at` (F-110: a deactivated-then-reactivated account
+ *      doesn't get its old sessions back).
  *   5. Otherwise the idle timeout slides (at most one write per minute).
  *
  * A cookie that doesn't resolve is cleared from the browser. Public routes
@@ -32,11 +34,16 @@ import { SESSION_TOUCH_INTERVAL_SECONDS } from './session.store.js';
 
 type SessionUserRow = Pick<
   UserRow,
-  'id' | 'role' | 'status' | 'deleted_at' | 'password_changed_at'
+  'id' | 'role' | 'status' | 'deleted_at' | 'password_changed_at' | 'sessions_revoked_at'
 >;
 
 type Rejection =
-  'unknown_session' | 'absolute_expiry' | 'user_missing' | 'user_not_active' | 'password_changed';
+  | 'unknown_session'
+  | 'absolute_expiry'
+  | 'user_missing'
+  | 'user_not_active'
+  | 'password_changed'
+  | 'sessions_revoked';
 
 export async function resolveSession(request: FastifyRequest, reply: FastifyReply): Promise<void> {
   const cookieName = sessionCookieName();
@@ -60,7 +67,8 @@ export async function resolveSession(request: FastifyRequest, reply: FastifyRepl
   }
 
   const { rows } = await pool.query<SessionUserRow>(
-    'SELECT id, role, status, deleted_at, password_changed_at FROM users WHERE id = $1',
+    `SELECT id, role, status, deleted_at, password_changed_at, sessions_revoked_at
+       FROM users WHERE id = $1`,
     [session.userId],
   );
   const user = rows[0];
@@ -73,6 +81,12 @@ export async function resolveSession(request: FastifyRequest, reply: FastifyRepl
     Date.parse(session.createdAt) < user.password_changed_at.getTime()
   ) {
     return reject('password_changed', user.id);
+  }
+  if (
+    user.sessions_revoked_at !== null &&
+    Date.parse(session.createdAt) < user.sessions_revoked_at.getTime()
+  ) {
+    return reject('sessions_revoked', user.id);
   }
 
   if (now.getTime() - Date.parse(session.lastSeenAt) >= SESSION_TOUCH_INTERVAL_SECONDS * 1000) {

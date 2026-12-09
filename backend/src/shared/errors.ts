@@ -28,6 +28,7 @@ export const ERROR_CODES = {
   UNAUTHORIZED: 401,
   INVALID_CREDENTIALS: 401,
   FORBIDDEN: 403,
+  CANNOT_CHANGE_OWN_STATUS: 403,
   ORIGIN_NOT_ALLOWED: 403,
   NOT_FOUND: 404,
   METHOD_NOT_ALLOWED: 405,
@@ -146,5 +147,16 @@ export class TooManyRequestsError extends AppError {
   constructor(retryAfterSeconds: number, message = 'Too many attempts. Try again later.') {
     super(429, 'TOO_MANY_REQUESTS', message);
     this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+/**
+ * F-110 lockout guard: an admin can't change their own account status. With
+ * it, the admin doing a deactivation always stays active, so the last active
+ * admin can never be switched off.
+ */
+export class CannotChangeOwnStatusError extends AppError {
+  constructor() {
+    super(403, 'CANNOT_CHANGE_OWN_STATUS', 'You cannot change the status of your own account');
   }
 }
