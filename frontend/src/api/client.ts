@@ -29,6 +29,22 @@ export interface ApiErrorBody {
   requestId?: string;
 }
 
+/** One invalid input in a `VALIDATION_ERROR` (mirrors `FieldError` in the backend's `shared/errors.ts`). */
+export interface FieldError {
+  location: 'body' | 'querystring' | 'params' | 'headers';
+  /** Dotted field path within `location`, e.g. `"newPassword"`; `""` for the whole value. */
+  path: string;
+  message: string;
+}
+
+function isFieldError(value: unknown): value is FieldError {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.location === 'string' && typeof v.path === 'string' && typeof v.message === 'string'
+  );
+}
+
 /** The server responded, but with a non-2xx status. */
 export class ApiError extends Error {
   readonly status: number;
@@ -58,6 +74,19 @@ export class ApiError extends Error {
   /** Authenticated but not allowed — showing a "no access" state is appropriate. */
   get isForbidden(): boolean {
     return this.status === 403;
+  }
+
+  /**
+   * The field errors of a `VALIDATION_ERROR` (F-1303), optionally only those
+   * for one body field. Empty for any other error.
+   */
+  fieldErrors(path?: string): FieldError[] {
+    if (this.code !== 'VALIDATION_ERROR') return [];
+    const fields = (this.details as { fields?: unknown } | undefined)?.fields;
+    if (!Array.isArray(fields)) return [];
+    return fields
+      .filter(isFieldError)
+      .filter((f) => path === undefined || (f.location === 'body' && f.path === path));
   }
 }
 
