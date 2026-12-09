@@ -18,7 +18,9 @@ function Where(): JSX.Element {
 }
 
 function renderAt(entry: string) {
-  const user = userEvent.setup();
+  // No per-key delay: these tests type long passphrases, which crept up on the 5 s timeout
+  // on a loaded machine.
+  const user = userEvent.setup({ delay: null });
   render(
     <MemoryRouter initialEntries={[entry]}>
       <Routes>

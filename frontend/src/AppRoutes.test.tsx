@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from './AppRoutes.js';
 import { studentsApi } from './api/students.js';
 import { teachersApi } from './api/teachers.js';
+import { coursesApi } from './api/courses.js';
 import { profileApi } from './api/profile.js';
 import { AuthContext } from './auth/auth-context.js';
 import { authedAs, fakeAuth } from './test/renderWithAuth.js';
@@ -102,6 +103,23 @@ describe('AppRoutes', () => {
       '/admin/teachers',
     );
     await screen.findByText(/no teachers yet/i);
+  });
+
+  it('serves the admin courses page with the admin nav', async () => {
+    vi.spyOn(coursesApi, 'list').mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0 });
+    renderRoute('/admin/courses', authedAs({ role: 'admin' }));
+    expect(screen.getByRole('heading', { name: 'Courses' })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: /admin navigation/i });
+    expect(within(nav).getByRole('link', { name: 'Courses' })).toHaveAttribute(
+      'href',
+      '/admin/courses',
+    );
+    await screen.findByText(/no courses yet/i);
+  });
+
+  it('keeps the courses admin page out of reach for a teacher', () => {
+    renderRoute('/admin/courses', authedAs({ role: 'teacher' }));
+    expect(screen.queryByRole('heading', { name: 'Courses' })).not.toBeInTheDocument();
   });
 
   it('keeps the teachers page out of reach for a teacher', () => {

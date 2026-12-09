@@ -909,12 +909,26 @@ Master Prompt.
   - As an admin, I want to archive a course so that it is hidden without losing its content
     and history (invariant 9).
 - **Acceptance criteria:**
-  - [ ] `POST/GET/GET :id/PATCH /api/v1/admin/courses`; `POST :id/archive`.
-  - [ ] Course has `status`: `draft` / `published` / `archived`.
-  - [ ] Slug unique; validation on all fields.
-  - [ ] Listing paginated; filter by status.
-  - [ ] Tests: create, edit, archive, non-admin gets 403.
+  - [x] `POST/GET/GET :id/PATCH /api/v1/admin/courses`; `POST :id/archive`.
+  - [x] Course has `status`: `draft` / `published` / `archived`.
+  - [x] Slug unique; validation on all fields.
+  - [x] Listing paginated; filter by status.
+  - [x] Tests: create, edit, archive, non-admin gets 403.
 - **Security:** admin-only writes; archived/draft courses are invisible to students (enforced in Epic 5/6 reads).
+- **Status:** DONE 2026-12-09 (branch `feat/f-301-admin-courses`). Decision 2026-12-09: F-204
+  (teacher profile + assigned courses) moved after F-302 so its course list is real. Migration
+  `courses` (title 1–200 trimmed; slug `^[a-z0-9]+(-[a-z0-9]+)*$`, 3–80, UNIQUE incl.
+  archived; description ≤ 5000 or null; status CHECK; `archived_at` set iff `archived`;
+  `created_by` FK; `updated_at` trigger; no hard delete). New courses are always `draft` —
+  `status` in a create/edit body is stripped (publish/unpublish = F-303); an edit with only
+  non-editable fields → 400 "Nothing to update". List newest first, `q` over title/slug
+  (literal LIKE), `status` filter, archived hidden unless `status=archived`. Archive →
+  idempotent, archived course read-only (409). Slug clash → 409 `SLUG_TAKEN` with a field
+  error. Logs `admin.course.created/updated/archived` (ids + field names). `likePattern`,
+  `inTransaction` and `Page` moved to `shared/sql.ts`. Frontend: admin nav "Courses" →
+  `/admin/courses` (M3 table, search, status filter, add/edit dialog whose slug follows the
+  title until edited, confirmed archive). Tests: 4 DB-less route tests, 7 integration tests,
+  13 frontend tests.
 
 #### F-302 — Admin: assign teachers to a course
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** S · **Depends on:** F-301, F-202, D3
