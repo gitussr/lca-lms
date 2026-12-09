@@ -756,11 +756,29 @@ Master Prompt.
 - **User story:** As an admin, I want to deactivate and reactivate a user so that access can
   be revoked without deleting history (invariant 9).
 - **Acceptance criteria:**
-  - [ ] `PATCH /api/v1/admin/users/:id/status` toggles `active` / `inactive`.
-  - [ ] Deactivating invalidates the user's active sessions.
-  - [ ] An admin cannot deactivate their own account (lockout guard) — decision.
-  - [ ] Tests: deactivated user cannot log in and loses an active session.
+  - [x] `PATCH /api/v1/admin/users/:id/status` toggles `active` / `inactive`.
+  - [x] Deactivating invalidates the user's active sessions.
+  - [x] An admin cannot deactivate their own account (lockout guard) — decision.
+  - [x] Tests: deactivated user cannot log in and loses an active session.
 - **Security:** state-changing, admin-only, audited.
+- **Status:** DONE 2026-12-09 (branch `feat/f-110-account-activation`, stacked on F-1303).
+  `PATCH /api/v1/admin/users/:id/status` `{ status: 'active' | 'inactive' }` behind
+  `requireRole('admin')` → 200 `{ user }` (`toPublicUser`, response-schema allow-list,
+  `no-store`). `modules/users/account-status.service.ts`: one transaction, row locked
+  `FOR UPDATE`. **Decision: lockout guard as written** — an admin can't change their own status
+  (403 `CANNOT_CHANGE_OWN_STATUS`, compared with the row id so an upper-case UUID can't dodge
+  it); since the acting admin always stays active, the last active admin can't be switched
+  off. Deactivation sets the new `users.sessions_revoked_at` (migration
+  `1790710000000_users-sessions-revoked-at`): F-105 already rejects a non-active user on the
+  next request, and now also rejects any session created before that timestamp (reason
+  `sessions_revoked`), so reactivation never revives old sessions — no per-user session index
+  needed. Login refuses inactive users with the usual generic `INVALID_CREDENTIALS`.
+  `pending` can't be set; a password-less account can't be activated (409 `CONFLICT`, the DB
+  requires `active ⇒ password_hash`; it activates via F-109). Same status again → 200, nothing
+  written. Unknown or soft-deleted → 404. Audit: `admin.user.status_changed` structured log
+  (actor, target id + role, from/to, no email) until F-1201. No UI yet — the toggle lands with
+  the F-201/F-202 user lists. Tests: 4 DB-less route tests (401, 403 for student/teacher,
+  validation incl. `pending` and non-UUID id, cross-origin PATCH) + 8 integration tests.
 
 ---
 
@@ -1439,6 +1457,7 @@ infrastructure. Re-plan after each milestone using real feedback (§27, §42).
 | 1.7 | 2026-09-29 | F-009 completed (GitHub Actions CI: format/lint/typecheck/build/migrate/test against a throwaway Postgres, missing DB fails the run; advisory gitleaks + npm audit). Milestone 0 complete. |
 | 1.8 | 2026-09-29 | F-101 completed (users + student/teacher profiles schema with DB-enforced role/email/password invariants, safe serializer, `seedUser()` fixture). First feature delivered via branch + PR with green CI. |
 | 1.9 | 2026-09-29 | F-102 completed (argon2id hashing with config-driven OWASP-floor costs, fail-closed verify with tampered-hash DoS guard, NIST-style password policy; first-admin seed script now functional). |
+| 1.18 | 2026-12-09 | F-110 completed (admin activate/deactivate: `PATCH /admin/users/:id/status`, self-change refused, deactivation revokes sessions via `users.sessions_revoked_at`, structured audit log). |
 | 1.17 | 2026-12-09 | F-1303 completed (error contract: `ERROR_CODES` catalogue with fixed statuses, `details.fields` for every validation error, Fastify 4xx mapped to our codes, generic 5xx, no-echo 404, `no-store` on errors). |
 | 1.16 | 2026-12-09 | F-1302 completed (CSRF: strict Origin/Referer check on every state-changing request against `CORS_ORIGIN`, before the session is resolved; 403 `ORIGIN_NOT_ALLOWED`; `CORS_ORIGIN` validated as bare origins, https outside dev/test). |
 | 1.15 | 2026-12-08 | F-1301 completed (Redis rate limits: global per user / per anonymous IP, stricter login, change-password and set-password rules; 429 + Retry-After). |

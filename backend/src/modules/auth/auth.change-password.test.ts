@@ -33,6 +33,7 @@ interface UserState {
   deleted_at: null;
   password_hash: string;
   password_changed_at: Date | null;
+  sessions_revoked_at: null;
 }
 
 interface Harness {
@@ -58,6 +59,7 @@ async function harness(options: { raceLost?: boolean } = {}): Promise<Harness> {
     deleted_at: null,
     password_hash: await currentHash,
     password_changed_at: null,
+    sessions_revoked_at: null,
   };
   let updateCount = 0;
   const pool = {
