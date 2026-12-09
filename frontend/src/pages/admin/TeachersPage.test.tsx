@@ -92,6 +92,36 @@ describe('TeachersPage', () => {
     expect(await screen.findByText(/teacher added/i)).toBeInTheDocument();
   });
 
+  it('issues a set-password link and shows it once', async () => {
+    vi.spyOn(teachersApi, 'list').mockResolvedValue({
+      items: [
+        teacher({ status: 'pending' }),
+        teacher({ id: 't-2', fullName: 'Off', status: 'inactive' }),
+      ],
+      page: 1,
+      pageSize: 20,
+      total: 2,
+    });
+    const issue = vi
+      .spyOn(teachersApi, 'issuePasswordLink')
+      .mockResolvedValue({ token: 'tok_123', expiresAt: '2026-12-12T10:00:00.000Z' });
+    const user = userEvent.setup();
+    renderWithAuth(<TeachersPage />, { auth: authedAs({ role: 'admin' }) });
+
+    await user.click(await screen.findByRole('button', { name: 'Password link for Meera Sen' }));
+    expect(issue).toHaveBeenCalledWith('t-1');
+    const dialog = await screen.findByRole('dialog', { name: 'Set-password link' });
+    expect(within(dialog).getByLabelText('Link')).toHaveValue(
+      `${window.location.origin}/set-password#token=tok_123`,
+    );
+    expect(
+      within(dialog).getByText(/becomes active once they choose a password/i),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/won.t be shown again/i)).toBeInTheDocument();
+    // A deactivated account has to be reactivated first.
+    expect(screen.queryByRole('button', { name: 'Password link for Off' })).not.toBeInTheDocument();
+  });
+
   it('shows a load error naming teachers', async () => {
     vi.spyOn(teachersApi, 'list').mockRejectedValue(new Error('offline'));
     renderWithAuth(<TeachersPage />, { auth: authedAs({ role: 'admin' }) });

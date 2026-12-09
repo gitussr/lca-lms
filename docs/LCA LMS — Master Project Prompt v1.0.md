@@ -1450,6 +1450,11 @@ This section must be updated after every meaningful development session.
   teacher + `teacher_profiles` row in one transaction; rosters are separate (a student id is
   404 under teachers and vice versa). Frontend: the F-201 page became the role-generic
   `AccountsPage`; `/admin/teachers` + admin nav "Teachers")
+- **F-109 — Admin-issued set-password links** (`POST /admin/users/:id/password-link` → one-time
+  256-bit token, SHA-256 stored, 72 h, newest link revokes older; `POST /auth/set-password`
+  public + rate-limited, generic `INVALID_SET_PASSWORD_LINK` for any bad link, policy-checked,
+  activates `pending` accounts and signs out every session. Token travels in the URL fragment.
+  Admin copies the link from a show-once dialog; public `/set-password` page)
 
 ## Current Technology Direction
 
@@ -1474,7 +1479,7 @@ These remain provisional until the relevant technical decisions are formally mad
 
 ## Current Feature
 
-`F-202 — Admin: manage teachers: DONE 2026-12-09. Next: F-109 — Admin password reset / set-password. F-201 — Admin: manage students: DONE 2026-12-09. F-110 — Account activation / deactivation: DONE 2026-12-09. F-1303 — Standard error & validation contract: DONE 2026-12-09. F-1302 — CSRF protection & cookie hardening: DONE 2026-12-09. F-1301 — Rate limiting: DONE 2026-12-08. F-108 — Change own password: DONE 2026-12-08. F-107 — Current user endpoint: DONE 2026-12-08. F-106 — Role authorization middleware: DONE 2026-12-08. F-104 — Logout: DONE 2026-12-08. F-010 — Material 3 design system: DONE 2026-12-08. F-105: DONE (merged 2026-12-08). F-103: DONE 2026-10-24. F-001 & F-002: DONE 2026-09-03. F-003 through F-006: DONE 2026-09-05. F-007: DONE 2026-09-07. F-008, F-009, F-101 & F-102: DONE 2026-09-29.`
+`F-109 — Admin-triggered password reset / credential issue: DONE 2026-12-09. Next: F-203 — Student: view & edit own profile. F-202 — Admin: manage teachers: DONE 2026-12-09. F-201 — Admin: manage students: DONE 2026-12-09. F-110 — Account activation / deactivation: DONE 2026-12-09. F-1303 — Standard error & validation contract: DONE 2026-12-09. F-1302 — CSRF protection & cookie hardening: DONE 2026-12-09. F-1301 — Rate limiting: DONE 2026-12-08. F-108 — Change own password: DONE 2026-12-08. F-107 — Current user endpoint: DONE 2026-12-08. F-106 — Role authorization middleware: DONE 2026-12-08. F-104 — Logout: DONE 2026-12-08. F-010 — Material 3 design system: DONE 2026-12-08. F-105: DONE (merged 2026-12-08). F-103: DONE 2026-10-24. F-001 & F-002: DONE 2026-09-03. F-003 through F-006: DONE 2026-09-05. F-007: DONE 2026-09-07. F-008, F-009, F-101 & F-102: DONE 2026-09-29.`
 
 ## Milestone 0 Progress
 
@@ -1508,9 +1513,10 @@ Recorded in the MVP Feature Backlog §1. Changing any of these requires the §36
 Material 3 design system done). The full sign-in loop works end to end (login →
 `/auth/me` → role home → change password → sign out). F-1301 rate limiting, F-1302 CSRF
 Origin checks, F-1303 error contract, F-110 activation/deactivation, F-201 student and
-F-202 teacher management done. Next: F-109; F-1304 needs F-504. F-109 (admin password
-reset / set-password) should set `password_changed_at` too so a reset signs the user out
-everywhere; it is also what moves a `pending` account (F-201/F-202) to usable. Still open: `main` branch protection; gitleaks allowlist
+F-202 teacher management and F-109 set-password links done — an admin can now create an
+account and hand over a link to activate it, so the account lifecycle works end to end.
+Next: F-203 student profile, then F-204 teacher profile, then F-301 courses.
+Email delivery of links waits on an email-provider decision (F-1101). F-1304 needs F-504. Still open: `main` branch protection; gitleaks allowlist
 for the `seed-admin.test.ts` fixture; the vitest moderate advisory (dev-only, needs vitest 5);
 production deployments must set `TRUST_PROXY` to match their reverse proxy.
 

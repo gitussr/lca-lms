@@ -24,11 +24,12 @@ import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import type { AccountPage, AccountsApi, ManagedAccount } from '../../api/accounts.js';
+import type { AccountPage, AccountsApi, ManagedAccount, PasswordLink } from '../../api/accounts.js';
 import type { UserStatus } from '../../auth/types.js';
 import { ErrorState, messageForError } from '../../components/ErrorState.js';
 import { Spinner } from '../../components/Spinner.js';
 import { AccountFormDialog } from './AccountFormDialog.js';
+import { PasswordLinkDialog } from './PasswordLinkDialog.js';
 
 const PAGE_SIZES = [10, 20, 50];
 const SEARCH_DELAY_MS = 300;
@@ -83,6 +84,9 @@ export function AccountsPage({ kind }: { kind: AccountKind }): JSX.Element {
   const [dialog, setDialog] = useState<Dialogs>({ kind: 'none' });
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
+  const [issued, setIssued] = useState<{ account: ManagedAccount; link: PasswordLink } | null>(
+    null,
+  );
 
   // Debounce typing into the search box; a new search starts on page 1.
   useEffect(() => {
@@ -109,6 +113,18 @@ export function AccountsPage({ kind }: { kind: AccountKind }): JSX.Element {
   }, [api, q, status, includeArchived, page, pageSize, reload]);
 
   const refresh = useCallback(() => setReload((n) => n + 1), []);
+
+  // F-109: the link is shown once, in a dialog; nothing in the list changes.
+  async function issueLink(account: ManagedAccount): Promise<void> {
+    setBusyId(`link:${account.id}`);
+    try {
+      setIssued({ account, link: await api.issuePasswordLink(account.id) });
+    } catch (err) {
+      setNotice({ text: messageForError(err), error: true });
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   async function act(
     account: ManagedAccount,
@@ -262,6 +278,16 @@ export function AccountsPage({ kind }: { kind: AccountKind }): JSX.Element {
                                 Activate
                               </Button>
                             ) : null}
+                            {s.status !== 'inactive' ? (
+                              <Button
+                                size="small"
+                                loading={busyId === `link:${s.id}`}
+                                aria-label={`Password link for ${s.fullName}`}
+                                onClick={() => void issueLink(s)}
+                              >
+                                Password link
+                              </Button>
+                            ) : null}
                             <Button
                               size="small"
                               color="error"
@@ -340,6 +366,8 @@ export function AccountsPage({ kind }: { kind: AccountKind }): JSX.Element {
           </Button>
         </DialogActions>
       </Dialog>
+
+      <PasswordLinkDialog issued={issued} onClose={() => setIssued(null)} />
 
       <Snackbar
         open={notice !== null}

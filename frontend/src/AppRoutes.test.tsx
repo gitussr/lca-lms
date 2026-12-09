@@ -28,6 +28,11 @@ describe('AppRoutes', () => {
     expect(screen.getByRole('heading', { name: /sign in to lca lms/i })).toBeInTheDocument();
   });
 
+  it('serves /set-password publicly', () => {
+    renderRoute('/set-password#token=abc', fakeAuth());
+    expect(screen.getByRole('heading', { name: /choose your password/i })).toBeInTheDocument();
+  });
+
   it('gates the student area behind auth', () => {
     renderRoute('/', fakeAuth({ status: 'unauthenticated' }));
     expect(screen.getByRole('heading', { name: /sign in to lca lms/i })).toBeInTheDocument();

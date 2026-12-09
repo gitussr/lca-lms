@@ -1,7 +1,7 @@
 /**
  * Admin account management API calls, shared by students (F-201) and teachers
  * (F-202), plus account status (F-110). Shapes mirror the backend's
- * `users/accounts.service.ts` `ManagedAccount`.
+ * `users/accounts.service.ts` `ManagedAccount`. Also set-password links (F-109).
  */
 import { api } from './client.js';
 import type { UserStatus } from '../auth/types.js';
@@ -57,6 +57,22 @@ export interface AccountsApi {
   update: (id: string, changes: Partial<AccountInput>) => Promise<ManagedAccount>;
   archive: (id: string) => Promise<ManagedAccount>;
   setStatus: (id: string, status: 'active' | 'inactive') => Promise<{ status: UserStatus }>;
+  /** F-109: a one-time set-password token for the account. Shown once. */
+  issuePasswordLink: (id: string) => Promise<PasswordLink>;
+}
+
+export interface PasswordLink {
+  token: string;
+  expiresAt: string;
+}
+
+/**
+ * The link the user opens. The token rides in the URL fragment, which
+ * browsers never send to a server — so it stays out of access logs and
+ * `Referer` headers.
+ */
+export function setPasswordUrl(token: string, origin = window.location.origin): string {
+  return `${origin}/set-password#token=${encodeURIComponent(token)}`;
 }
 
 /** The API for one role; the server wraps each account in a key named after it. */
@@ -71,5 +87,6 @@ export function createAccountsApi(role: ManagedRole): AccountsApi {
     setStatus: async (id, status) =>
       (await api.patch<{ user: { status: UserStatus } }>(`/admin/users/${id}/status`, { status }))
         .user,
+    issuePasswordLink: (id) => api.post<PasswordLink>(`/admin/users/${id}/password-link`),
   };
 }

@@ -740,13 +740,31 @@ Master Prompt.
 - **User story:** As an admin, I want to (re)issue access for a user who cannot log in so
   that account recovery does not require engineering.
 - **Acceptance criteria:**
-  - [ ] Admin can generate a one-time, time-limited set-password link/token for a user.
-  - [ ] Token is single-use, expires, and is stored hashed.
-  - [ ] `POST /api/v1/auth/set-password` consumes the token and sets a new password.
-  - [ ] Used/expired tokens are rejected.
-  - [ ] Tests: token happy path, reuse rejected, expiry rejected, token for wrong user rejected.
+  - [x] Admin can generate a one-time, time-limited set-password link/token for a user.
+  - [x] Token is single-use, expires, and is stored hashed.
+  - [x] `POST /api/v1/auth/set-password` consumes the token and sets a new password.
+  - [x] Used/expired tokens are rejected.
+  - [x] Tests: token happy path, reuse rejected, expiry rejected, token for wrong user rejected.
 - **Security:** token is high-entropy; delivery channel (email) noted as a dependency; no
   account enumeration in responses.
+- **Status:** DONE 2026-12-09 (branch `feat/f-109-set-password`). Decisions: the admin copies
+  the link and delivers it (no email provider — F-1101); links last 72 h; a new link revokes
+  the previous one; using a link activates a `pending` account and signs the user out
+  everywhere (`password_changed_at`); links are refused for the admin's own account (403
+  `CANNOT_RESET_OWN_PASSWORD`), archived (404) and deactivated (409) accounts. Migration
+  `password_set_tokens` (SHA-256 `token_hash` unique, `created_by`, `expires_at`, `used_at`,
+  `revoked_at`; one live link per user via a partial unique index). `POST
+  /admin/users/:id/password-link` → 201 `{ token, expiresAt }` (no-store); `POST
+  /auth/set-password` (public, Origin-checked, 20 / 15 min per IP) → 204, or one generic 400
+  `INVALID_SET_PASSWORD_LINK` for every bad-link case; a policy failure (400
+  `VALIDATION_ERROR`) doesn't use the link up. Token in the URL fragment
+  (`/set-password#token=…`), so never sent to a server, and stripped from the address bar on
+  load. Frontend: "Password link" row action on the students/teachers rosters (hidden for
+  inactive accounts) opening a show-once dialog with copy button; public M3
+  `/set-password` page. Details in `modules/auth/README.md`. Tests: 5 DB-less (auth matrix,
+  validation, malformed token never queried, cross-origin, rate limit), 10 integration,
+  7 frontend. Also: the F-101 schema test now accepts SQLSTATE 23001 as well as 23503 for a
+  RESTRICT FK (Postgres 18+ reports `restrict_violation`).
 
 > Self-service "forgot password" (email-initiated) is **P1** (`F-1101`) pending an email
 > provider decision.
