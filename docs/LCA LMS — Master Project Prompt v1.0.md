@@ -1428,6 +1428,11 @@ This section must be updated after every meaningful development session.
   is exactly in `CORS_ORIGIN`; neither header → rejected. 403 `ORIGIN_NOT_ALLOWED` +
   `csrf.rejected` log. `CORS_ORIGIN` entries validated as bare origins, https in
   staging/production. Session cookie unchanged: `__Host-`, HttpOnly, Secure, Lax)
+- **F-1303 — Error & validation contract** (`shared/errors.ts`: `ERROR_CODES` catalogue —
+  every code with its fixed status — and `FieldError { location, path, message }`; every
+  `VALIDATION_ERROR` has `details.fields` (schema and service rules alike); Fastify's own 4xx
+  mapped to our codes and messages; every 5xx is the generic `INTERNAL`; 404 doesn't echo the
+  path; errors are `no-store`. Frontend: `ApiError.fieldErrors(path)`)
 
 ## Current Technology Direction
 
@@ -1452,7 +1457,7 @@ These remain provisional until the relevant technical decisions are formally mad
 
 ## Current Feature
 
-`F-1302 — CSRF protection & cookie hardening: DONE 2026-12-09. Next: F-1303 — Standard error & validation contract. F-1301 — Rate limiting: DONE 2026-12-08. F-108 — Change own password: DONE 2026-12-08. F-107 — Current user endpoint: DONE 2026-12-08. F-106 — Role authorization middleware: DONE 2026-12-08. F-104 — Logout: DONE 2026-12-08. F-010 — Material 3 design system: DONE 2026-12-08. F-105: DONE (merged 2026-12-08). F-103: DONE 2026-10-24. F-001 & F-002: DONE 2026-09-03. F-003 through F-006: DONE 2026-09-05. F-007: DONE 2026-09-07. F-008, F-009, F-101 & F-102: DONE 2026-09-29.`
+`F-1303 — Standard error & validation contract: DONE 2026-12-09. Next: F-110 — Account activation / deactivation (F-1304 waits on F-504). F-1302 — CSRF protection & cookie hardening: DONE 2026-12-09. F-1301 — Rate limiting: DONE 2026-12-08. F-108 — Change own password: DONE 2026-12-08. F-107 — Current user endpoint: DONE 2026-12-08. F-106 — Role authorization middleware: DONE 2026-12-08. F-104 — Logout: DONE 2026-12-08. F-010 — Material 3 design system: DONE 2026-12-08. F-105: DONE (merged 2026-12-08). F-103: DONE 2026-10-24. F-001 & F-002: DONE 2026-09-03. F-003 through F-006: DONE 2026-09-05. F-007: DONE 2026-09-07. F-008, F-009, F-101 & F-102: DONE 2026-09-29.`
 
 ## Milestone 0 Progress
 
@@ -1484,9 +1489,9 @@ Recorded in the MVP Feature Backlog §1. Changing any of these requires the §36
 
 **Milestone 0 complete; Milestone 1 Phase B in progress** (F-101–F-108 done; F-010
 Material 3 design system done). The full sign-in loop works end to end (login →
-`/auth/me` → role home → change password → sign out). F-1301 rate limiting and F-1302 CSRF
-Origin checks done. Next, per the build order: F-1303 error/validation contract, F-1304
-authorization test matrix, F-110 activation/deactivation. When F-109 (admin password reset)
+`/auth/me` → role home → change password → sign out). F-1301 rate limiting, F-1302 CSRF
+Origin checks and F-1303 error contract done. Next: F-110 activation/deactivation;
+F-1304 authorization test matrix needs F-504 (enrollment authorization) first. When F-109 (admin password reset)
 lands after F-201/F-202, it should set `password_changed_at` too so a reset signs the user
 out everywhere. Still open: `main` branch protection; gitleaks allowlist
 for the `seed-admin.test.ts` fixture; the vitest moderate advisory (dev-only, needs vitest 5);

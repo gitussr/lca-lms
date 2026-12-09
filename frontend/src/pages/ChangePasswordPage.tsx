@@ -14,9 +14,8 @@ import { PasswordField } from '../components/PasswordField.js';
 const MIN_LENGTH = 12;
 
 function policyIssues(error: unknown): string[] {
-  if (!(error instanceof ApiError) || error.code !== 'VALIDATION_ERROR') return [];
-  const issues = (error.details as { issues?: unknown } | undefined)?.issues;
-  return Array.isArray(issues) ? issues.filter((i): i is string => typeof i === 'string') : [];
+  if (!(error instanceof ApiError)) return [];
+  return error.fieldErrors('newPassword').map((f) => f.message);
 }
 
 /**

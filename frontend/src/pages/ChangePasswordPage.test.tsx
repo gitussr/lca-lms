@@ -83,7 +83,9 @@ describe('<ChangePasswordPage> (F-108)', () => {
   it("shows the server's policy issues under the new password", async () => {
     vi.spyOn(api, 'post').mockRejectedValue(
       new ApiError(400, 'VALIDATION_ERROR', 'New password does not meet the password policy', {
-        details: { issues: ['password is too common'] },
+        details: {
+          fields: [{ location: 'body', path: 'newPassword', message: 'password is too common' }],
+        },
       }),
     );
     const { fill } = setup();

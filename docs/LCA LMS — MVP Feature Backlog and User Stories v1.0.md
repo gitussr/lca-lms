@@ -1074,11 +1074,27 @@ Master Prompt.
 - **User story:** As a frontend developer, I want every error to follow one shape with a
   stable code so that the UI handles failures consistently (§17).
 - **Acceptance criteria:**
-  - [ ] `{ error: { code, message, details? } }`; validation errors list field paths.
-  - [ ] 4xx for client faults, 5xx for server faults; 401 vs 403 used correctly.
-  - [ ] No internal identifiers, SQL, or stack traces in responses.
-  - [ ] Tests: representative errors across auth, validation, not-found, forbidden.
+  - [x] `{ error: { code, message, details? } }`; validation errors list field paths.
+  - [x] 4xx for client faults, 5xx for server faults; 401 vs 403 used correctly.
+  - [x] No internal identifiers, SQL, or stack traces in responses.
+  - [x] Tests: representative errors across auth, validation, not-found, forbidden.
 - **Security:** §19 Q10 — error payloads reviewed for leakage.
+- **Status:** DONE 2026-12-09 (branch `feat/f-1303-error-contract`, stacked on F-1302).
+  `shared/errors.ts` now holds the contract: `ERROR_CODES`, the catalogue of every code the API
+  can send with its fixed HTTP status (`AppError` throws at construction on a mismatch), and
+  `FieldError { location, path, message }`. Every `VALIDATION_ERROR` carries
+  `details: { fields: FieldError[] }` — schema failures (location from Fastify's validation
+  context, dotted path from Ajv's instance path, `required`/`additionalProperties` resolved to
+  the property itself, no `schemaPath`) and service rules alike (the F-108 password-policy
+  issues moved from `details.issues` to `fields` on `newPassword`; the frontend reads them via
+  `ApiError.fieldErrors(path)`). Fastify's own 4xx (malformed JSON, 413, 415, …) get our code
+  and a fixed message — the framework's message and `FST_` code are logged, never sent; an
+  uncatalogued 4xx becomes 400 `BAD_REQUEST`. Every 5xx, `AppError` ones included, is the
+  generic `INTERNAL` body with no details. The 404 no longer echoes the method/path/query.
+  Every error response is `Cache-Control: no-store`. Tests: 8 backend (validation paths for
+  body/nested/array/querystring/whole-body, a shipped route, 401 vs 403, 404 without echo,
+  500s with SQL/IDs/stack not leaked, Fastify 400/413/415, AppError 4xx + Retry-After, catalogue
+  consistency) + 1 frontend client test.
 
 #### F-1304 — Security & data-integrity test suite (authorization matrix)
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** M · **Depends on:** F-106, F-504
@@ -1423,6 +1439,7 @@ infrastructure. Re-plan after each milestone using real feedback (§27, §42).
 | 1.7 | 2026-09-29 | F-009 completed (GitHub Actions CI: format/lint/typecheck/build/migrate/test against a throwaway Postgres, missing DB fails the run; advisory gitleaks + npm audit). Milestone 0 complete. |
 | 1.8 | 2026-09-29 | F-101 completed (users + student/teacher profiles schema with DB-enforced role/email/password invariants, safe serializer, `seedUser()` fixture). First feature delivered via branch + PR with green CI. |
 | 1.9 | 2026-09-29 | F-102 completed (argon2id hashing with config-driven OWASP-floor costs, fail-closed verify with tampered-hash DoS guard, NIST-style password policy; first-admin seed script now functional). |
+| 1.17 | 2026-12-09 | F-1303 completed (error contract: `ERROR_CODES` catalogue with fixed statuses, `details.fields` for every validation error, Fastify 4xx mapped to our codes, generic 5xx, no-echo 404, `no-store` on errors). |
 | 1.16 | 2026-12-09 | F-1302 completed (CSRF: strict Origin/Referer check on every state-changing request against `CORS_ORIGIN`, before the session is resolved; 403 `ORIGIN_NOT_ALLOWED`; `CORS_ORIGIN` validated as bare origins, https outside dev/test). |
 | 1.15 | 2026-12-08 | F-1301 completed (Redis rate limits: global per user / per anonymous IP, stricter login, change-password and set-password rules; 429 + Retry-After). |
 | 1.14 | 2026-12-08 | F-108 completed (change own password; decision: signs out every other session, keeps the current one; `users.password_changed_at`; M3 change-password page). |

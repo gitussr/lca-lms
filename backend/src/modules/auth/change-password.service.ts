@@ -98,7 +98,10 @@ export async function changePassword(
       { event: 'auth.password.change_failed', reason: 'policy', userId: user.id },
       'password change failed',
     );
-    throw new ValidationError('New password does not meet the password policy', { issues });
+    throw new ValidationError(
+      issues.map((message) => ({ location: 'body', path: 'newPassword', message })),
+      'New password does not meet the password policy',
+    );
   }
 
   const newHash = await hashPassword(input.newPassword);

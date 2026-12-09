@@ -10,6 +10,7 @@ import { MemoryCounterStore, MemorySessionStore } from '../../test/memory-stores
 import { LoginThrottle } from './login-throttle.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { fromSpa } from '../../test/http.js';
+import type { FieldError } from '../../shared/errors.js';
 
 /**
  * F-108 without a database: the real session middleware and route run against
@@ -165,10 +166,12 @@ test('weak new password: 400 VALIDATION_ERROR listing the issues, nothing change
   t.after(() => h.app.close());
 
   const res = await h.change({ currentPassword: CURRENT, newPassword: 'short' });
-  const body = res.json() as { error: { code: string; details: { issues: string[] } } };
+  const body = res.json() as { error: { code: string; details: { fields: FieldError[] } } };
   assert.equal(res.statusCode, 400);
   assert.equal(body.error.code, 'VALIDATION_ERROR');
-  assert.ok(body.error.details.issues.some((i) => /at least 12 characters/.test(i)));
+  const { fields } = body.error.details;
+  assert.ok(fields.every((f) => f.location === 'body' && f.path === 'newPassword'));
+  assert.ok(fields.some((f) => /at least 12 characters/.test(f.message)));
   assert.equal(h.updates(), 0);
 });
 

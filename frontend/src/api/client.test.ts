@@ -136,4 +136,23 @@ describe('api client', () => {
     expect(err).toBeInstanceOf(DOMException);
     expect((err as DOMException).name).toBe('AbortError');
   });
+
+  it('exposes the field errors of a VALIDATION_ERROR (F-1303)', () => {
+    const err = new ApiError(400, 'VALIDATION_ERROR', 'Request validation failed', {
+      details: {
+        fields: [
+          { location: 'body', path: 'email', message: 'is required' },
+          { location: 'querystring', path: 'email', message: 'ignored for body lookups' },
+          { location: 'body', path: 'newPassword', message: 'too short' },
+          { nonsense: true },
+        ],
+      },
+    });
+    expect(err.fieldErrors()).toHaveLength(3);
+    expect(err.fieldErrors('email').map((f) => f.message)).toEqual(['is required']);
+
+    const other = new ApiError(400, 'BAD_REQUEST', 'x', { details: { fields: [] } });
+    expect(other.fieldErrors()).toEqual([]);
+    expect(new ApiError(400, 'VALIDATION_ERROR', 'x').fieldErrors()).toEqual([]);
+  });
 });
