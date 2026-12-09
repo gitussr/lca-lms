@@ -10,6 +10,7 @@ import { NotFoundPage } from './pages/NotFoundPage.js';
 import { PlaceholderDashboard } from './pages/PlaceholderDashboard.js';
 import { ProfilePage } from './pages/ProfilePage.js';
 import { SetPasswordPage } from './pages/SetPasswordPage.js';
+import { CoursesPage } from './pages/admin/CoursesPage.js';
 import { StudentsPage } from './pages/admin/StudentsPage.js';
 import { TeachersPage } from './pages/admin/TeachersPage.js';
 
@@ -48,6 +49,7 @@ export function AppRoutes(): JSX.Element {
           <Route index element={<PlaceholderDashboard area="Admin" />} />
           <Route path="students" element={<StudentsPage />} />
           <Route path="teachers" element={<TeachersPage />} />
+          <Route path="courses" element={<CoursesPage />} />
           <Route path="account/password" element={<ChangePasswordPage />} />
         </Route>
       </Route>
