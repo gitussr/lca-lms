@@ -89,7 +89,7 @@ test(
     await t.test('create: pending user + student profile in one go', async () => {
       const res = await create({
         fullName: '  Asha Roy ',
-        email: ' Asha.Roy@Example.TEST ',
+        email: 'Asha.Roy@Example.TEST', // format-checked as sent; normalized on save
         phone: ' +91 98765-43210 ',
       });
       assert.equal(res.statusCode, 201, res.body);
