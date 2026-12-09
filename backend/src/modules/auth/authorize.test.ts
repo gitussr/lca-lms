@@ -10,6 +10,7 @@ import { loggerOptions } from '../../shared/logger.js';
 import { actAs, fakeAuthenticatedUser } from '../../test/auth.js';
 import { requireRole } from './authorize.js';
 import { requireAuth } from './session.middleware.js';
+import { fromSpa } from '../../test/http.js';
 
 /**
  * F-106: role guards and default-deny route registration. No database or
@@ -177,7 +178,11 @@ test('the shipped routes declare their access: health, login and logout are publ
   t.after(() => app.close());
 
   const health = await app.inject({ method: 'GET', url: '/api/v1/health' });
-  const logout = await app.inject({ method: 'POST', url: '/api/v1/auth/logout' });
+  const logout = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/logout',
+    headers: fromSpa,
+  });
   assert.equal(health.statusCode, 200);
   assert.equal(logout.statusCode, 204);
 });

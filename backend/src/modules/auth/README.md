@@ -134,8 +134,9 @@ same clock, so idle and absolute expiry can be stepped through without waiting.
   until its idle timeout.
 - Logs `auth.logout` with `userId` (when the session was valid) and `hadSession`; never the
   session ID.
-- CSRF: the cookie is `SameSite=Lax`, so browsers don't send it on cross-site POSTs; forced
-  logout is low impact anyway. Origin checks for every state-changing route come in F-1302.
+- CSRF: the cookie is `SameSite=Lax`, so browsers don't send it on cross-site POSTs, and
+  F-1302's Origin check (`shared/origin-check.ts`) rejects any state-changing request whose
+  `Origin`/`Referer` isn't in `CORS_ORIGIN` before the session is even read.
 
 ## Authorization (`authorize.ts`, F-106)
 

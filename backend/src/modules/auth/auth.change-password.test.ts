@@ -9,6 +9,7 @@ import { loggerOptions } from '../../shared/logger.js';
 import { MemoryCounterStore, MemorySessionStore } from '../../test/memory-stores.js';
 import { LoginThrottle } from './login-throttle.js';
 import { hashPassword, verifyPassword } from './password.js';
+import { fromSpa } from '../../test/http.js';
 
 /**
  * F-108 without a database: the real session middleware and route run against
@@ -98,7 +99,7 @@ async function harness(options: { raceLost?: boolean } = {}): Promise<Harness> {
         method: 'POST',
         url: URL,
         payload: body as Record<string, unknown>,
-        headers: { cookie: `${COOKIE}=${cookieSid}` },
+        headers: { ...fromSpa, cookie: `${COOKIE}=${cookieSid}` },
       }),
   };
 }
@@ -111,6 +112,7 @@ test('401 without a session', async (t) => {
   const res = await app.inject({
     method: 'POST',
     url: URL,
+    headers: fromSpa,
     payload: { currentPassword: CURRENT, newPassword: NEW },
   });
   assert.equal(res.statusCode, 401);

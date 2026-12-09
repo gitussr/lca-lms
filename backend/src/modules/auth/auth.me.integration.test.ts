@@ -8,6 +8,7 @@ import { createTestDatabase, isServerReachable, maintenanceUrl, redactUrl } from
 import { MemoryCounterStore, MemorySessionStore } from '../../test/memory-stores.js';
 import { seedUser } from '../../test/seed.js';
 import { LoginThrottle } from './login-throttle.js';
+import { fromSpa } from '../../test/http.js';
 
 /**
  * F-107 end to end: real login → `GET /api/v1/auth/me` against real rows.
@@ -46,6 +47,7 @@ test(
       const res = await app.inject({
         method: 'POST',
         url: '/api/v1/auth/login',
+        headers: fromSpa,
         payload: { email, password: PASSWORD },
       });
       assert.equal(res.statusCode, 200);

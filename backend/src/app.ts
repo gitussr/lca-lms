@@ -13,6 +13,7 @@ import { RedisSessionStore, type SessionStore } from './modules/auth/session.sto
 import { config } from './shared/config.js';
 import { getRedis } from './shared/redis.js';
 import { MemoryCounterStore, RedisCounterStore } from './shared/counter-store.js';
+import { originCheck } from './shared/origin-check.js';
 import { globalRateLimit, RateLimiter } from './shared/rate-limit.js';
 import { registerErrorHandler } from './shared/error-handler.js';
 import { loggerOptions } from './shared/logger.js';
@@ -160,6 +161,11 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   await app.register(helmet);
   await app.register(cookie);
+
+  // F-1302 CSRF: reject state-changing requests whose Origin/Referer isn't in
+  // CORS_ORIGIN. Before the session hook, so a forged request never touches
+  // the session store (not even sliding renewal).
+  app.addHook('onRequest', originCheck(config.corsOrigin));
 
   // F-105: resolve the session cookie into request.user on every request.
   // Routes then opt into `requireAuth` / `requireRole(...)` (modules/auth/authorize.ts).

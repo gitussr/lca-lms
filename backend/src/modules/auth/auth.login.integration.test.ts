@@ -15,6 +15,7 @@ import {
 } from './login-throttle.js';
 import { hashPassword, needsRehash, verifyPassword } from './password.js';
 import { sessionKey } from './session.store.js';
+import { fromSpa } from '../../test/http.js';
 
 /**
  * F-103: `POST /api/v1/auth/login` end to end — real Postgres users, real
@@ -81,7 +82,7 @@ test(
         url: '/api/v1/auth/login',
         payload: body,
         remoteAddress: options.ip ?? '198.51.100.1',
-        headers: options.headers,
+        headers: { ...fromSpa, ...options.headers },
       });
 
     await t.test('valid credentials: 200, safe profile, hardened session cookie', async () => {

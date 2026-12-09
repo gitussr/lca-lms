@@ -9,6 +9,7 @@ import { actAs, fakeAuthenticatedUser } from '../test/auth.js';
 import { MemoryCounterStore } from './counter-store.js';
 import { loggerOptions } from './logger.js';
 import { RATE_LIMITS, RateLimiter } from './rate-limit.js';
+import { fromSpa } from '../test/http.js';
 
 /**
  * F-1301. Every limit is exercised through the real app with an in-memory
@@ -136,6 +137,7 @@ test('login: limited per IP, and malformed bodies count', async (t) => {
   const login = {
     method: 'POST' as const,
     url: '/api/v1/auth/login',
+    headers: fromSpa,
     payload: {},
     remoteAddress: '192.0.2.10',
   };
@@ -161,6 +163,7 @@ test('login: limited per account across IPs; the email is never stored in the cl
     app.inject({
       method: 'POST',
       url: '/api/v1/auth/login',
+      headers: fromSpa,
       payload: { email: 'Asha.Roy@Example.test', password: '' },
       remoteAddress: `192.0.2.${n}`,
     });
@@ -176,7 +179,12 @@ test('change-password: limited per signed-in user; anonymous callers still get 4
   const h = await harness();
   actAs(h.app, fakeAuthenticatedUser('teacher'));
   t.after(() => h.app.close());
-  const change = { method: 'POST' as const, url: '/api/v1/auth/change-password', payload: {} };
+  const change = {
+    method: 'POST' as const,
+    url: '/api/v1/auth/change-password',
+    headers: fromSpa,
+    payload: {},
+  };
   const { max } = RATE_LIMITS.changePassword;
 
   assert.equal((await send(h.app, max, change)).statusCode, 400);
@@ -192,7 +200,12 @@ test('change-password: limited per signed-in user; anonymous callers still get 4
 test('an exceeded limit logs rate_limit.exceeded with the rule name', async (t) => {
   const h = await harness({ logs: true });
   t.after(() => h.app.close());
-  const login = { method: 'POST' as const, url: '/api/v1/auth/login', payload: {} };
+  const login = {
+    method: 'POST' as const,
+    url: '/api/v1/auth/login',
+    headers: fromSpa,
+    payload: {},
+  };
 
   await send(h.app, RATE_LIMITS.loginIp.max + 1, login);
   assert.match(h.logs(), /"event":"rate_limit.exceeded"/);

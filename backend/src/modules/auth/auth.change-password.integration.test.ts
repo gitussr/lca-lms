@@ -8,6 +8,7 @@ import { createTestDatabase, isServerReachable, maintenanceUrl, redactUrl } from
 import { MemoryCounterStore, MemorySessionStore } from '../../test/memory-stores.js';
 import { seedUser } from '../../test/seed.js';
 import { LoginThrottle } from './login-throttle.js';
+import { fromSpa } from '../../test/http.js';
 
 /**
  * F-108 end to end against Postgres: real login on two devices, change the
@@ -44,7 +45,12 @@ test(
     });
 
     const login = (email: string, password: string) =>
-      app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email, password } });
+      app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/login',
+        headers: fromSpa,
+        payload: { email, password },
+      });
 
     async function sessionFor(email: string): Promise<string> {
       const res = await login(email, OLD);
@@ -60,7 +66,7 @@ test(
       app.inject({
         method: 'POST',
         url: '/api/v1/auth/change-password',
-        headers: { cookie: `${COOKIE}=${sid}` },
+        headers: { ...fromSpa, cookie: `${COOKIE}=${sid}` },
         payload: { currentPassword, newPassword },
       });
     const storedHash = async (id: string) =>
