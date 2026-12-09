@@ -314,3 +314,70 @@ export async function archiveAccount(
   }
   return toManagedAccount(account);
 }
+
+/**
+ * The caller's own profile (F-203 students; F-204 teachers): the admin view
+ * minus `archivedAt` — an archived account has no session to ask with.
+ */
+export type OwnProfile = Omit<ManagedAccount, 'archivedAt'>;
+
+/**
+ * What a user may change about themselves: an explicit allow-list. Email (the
+ * sign-in identity), role, status and enrollments stay admin-only.
+ */
+export interface OwnProfileChanges {
+  fullName?: string;
+  phone?: string | null;
+}
+
+function toOwnProfile(row: AccountRow): OwnProfile {
+  const { archivedAt: _archived, ...profile } = toManagedAccount(row);
+  return profile;
+}
+
+/**
+ * The caller's own account. `userId` always comes from the session, never
+ * from the request (object-level check, invariant 5). Missing or archived
+ * (the session raced an archive) → 404.
+ */
+export async function getOwnProfile(
+  role: ProfileRole,
+  userId: string,
+  { pool }: Pick<AccountDeps, 'pool'>,
+): Promise<OwnProfile> {
+  const row = await fetchAccount(pool, role, userId);
+  if (!row || row.deleted_at) throw new NotFoundError('Profile not found');
+  return toOwnProfile(row);
+}
+
+export async function updateOwnProfile(
+  role: ProfileRole,
+  userId: string,
+  changes: OwnProfileChanges,
+  { pool, log }: Pick<AccountDeps, 'pool' | 'log'>,
+): Promise<OwnProfile> {
+  const row = await inTransaction(pool, async (client) => {
+    const current = await fetchAccount(client, role, userId, true);
+    if (!current || current.deleted_at) throw new NotFoundError('Profile not found');
+    if (changes.fullName !== undefined) {
+      await client.query('UPDATE users SET full_name = $2 WHERE id = $1', [
+        userId,
+        changes.fullName.trim(),
+      ]);
+    }
+    const phone = cleanPhone(changes.phone);
+    if (phone !== undefined) {
+      await client.query(`UPDATE ${PROFILE_TABLE[role]} SET phone = $2 WHERE user_id = $1`, [
+        userId,
+        phone,
+      ]);
+    }
+    return (await fetchAccount(client, role, userId))!;
+  });
+  // Field names only — never the values (PII).
+  log.info(
+    { event: 'me.profile.updated', userId, role, fields: Object.keys(changes).sort() },
+    'own profile updated',
+  );
+  return toOwnProfile(row);
+}

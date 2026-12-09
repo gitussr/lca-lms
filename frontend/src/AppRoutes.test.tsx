@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from './AppRoutes.js';
 import { studentsApi } from './api/students.js';
 import { teachersApi } from './api/teachers.js';
+import { profileApi } from './api/profile.js';
 import { AuthContext } from './auth/auth-context.js';
 import { authedAs, fakeAuth } from './test/renderWithAuth.js';
 import type { AuthContextValue } from './auth/auth-context.js';
@@ -42,6 +43,30 @@ describe('AppRoutes', () => {
     renderRoute('/', authedAs({ role: 'student' }));
     expect(screen.getByTestId('shell-area')).toHaveTextContent('Student');
     expect(screen.getByRole('heading', { name: /student dashboard/i })).toBeInTheDocument();
+  });
+
+  it('serves the student profile page with the student nav', async () => {
+    vi.spyOn(profileApi, 'get').mockResolvedValue({
+      id: 'u-test',
+      email: 'u-test@example.test',
+      fullName: 'Test User',
+      phone: null,
+      status: 'active',
+      createdAt: '2026-12-09T09:00:00.000Z',
+      updatedAt: '2026-12-09T09:00:00.000Z',
+    });
+    renderRoute('/profile', authedAs({ role: 'student' }));
+    const nav = screen.getByRole('navigation', { name: /student navigation/i });
+    expect(within(nav).getByRole('link', { name: 'My profile' })).toHaveAttribute(
+      'href',
+      '/profile',
+    );
+    expect(await screen.findByRole('heading', { name: 'My profile' })).toBeInTheDocument();
+  });
+
+  it('keeps the student profile page out of reach for a teacher', () => {
+    renderRoute('/profile', authedAs({ role: 'teacher' }));
+    expect(screen.queryByRole('heading', { name: 'My profile' })).not.toBeInTheDocument();
   });
 
   it('keeps the admin area out of reach for a student', () => {
