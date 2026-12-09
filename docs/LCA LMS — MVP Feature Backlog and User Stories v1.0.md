@@ -792,13 +792,32 @@ Master Prompt.
   - As an admin, I want to list, search, and view students so that I can manage the roster.
   - As an admin, I want to edit a student's profile so that records stay accurate.
 - **Acceptance criteria:**
-  - [ ] `POST/GET/GET :id/PATCH /api/v1/admin/students`.
-  - [ ] Creating a student creates a `user` (role `student`, status `pending`) + `student_profile` atomically (transaction).
-  - [ ] Duplicate email rejected with a clear error.
-  - [ ] List is paginated and supports name/email search.
-  - [ ] Soft delete / archive (no hard delete).
-  - [ ] Tests: create, duplicate email, list pagination, teacher/student callers get 403.
+  - [x] `POST/GET/GET :id/PATCH /api/v1/admin/students`.
+  - [x] Creating a student creates a `user` (role `student`, status `pending`) + `student_profile` atomically (transaction).
+  - [x] Duplicate email rejected with a clear error.
+  - [x] List is paginated and supports name/email search.
+  - [x] Soft delete / archive (no hard delete).
+  - [x] Tests: create, duplicate email, list pagination, teacher/student callers get 403.
 - **Security:** admin-only; input validated; PII fields limited to what the MVP needs (§19 Q3).
+- **Status:** DONE 2026-12-09 (branch `feat/f-201-admin-students`, stacked on F-110). Shared
+  logic in `modules/users/accounts.service.ts` + `accounts.schemas.ts`, parameterized by role so
+  F-202 reuses it unchanged. Routes (`modules/students/students.routes.ts`, all
+  `requireRole('admin')`, `no-store`): `POST /admin/students` → 201 (pending, no password;
+  name trimmed, email trimmed + lower-cased, phone optional — digits/space/`+()-.`, ≤ 32, blank
+  = none); `GET /admin/students?q=&status=&includeArchived=&page=&pageSize=` → `{ items, page,
+  pageSize, total }` (newest first; `q` ILIKE over name and email with `%`/`_`/`\` escaped;
+  page size ≤ 100, default 20; archived hidden by default); `GET /admin/students/:id` (archived
+  included, `archivedAt` set); `PATCH /admin/students/:id` (name/email/phone, at least one;
+  archived → 409); `POST /admin/students/:id/archive` (soft delete: `deleted_at` +
+  `sessions_revoked_at`, idempotent, signs the student out). Public id = the user id. Duplicate
+  email in any case, incl. an archived or non-student account → 409 `EMAIL_TAKEN` with a field
+  error on `email`. Allow-list serializer + response schemas. Audit: `admin.account.created /
+  updated / archived` logs with ids and changed field names only (no PII) until F-1201.
+  Frontend: M3 `/admin/students` page (admin nav "Students"): debounced search, status filter,
+  "Show archived" switch, paginated table, add/edit dialog showing server field errors under
+  each input, activate/deactivate via F-110, archive behind a confirmation dialog, snackbar
+  results. Tests: 4 DB-less route tests (401/403 on all 5 endpoints, input validation, LIKE
+  escaping), 9 integration tests, 15 frontend tests.
 
 #### F-202 — Admin: manage teachers
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** M · **Depends on:** F-106
@@ -1457,6 +1476,7 @@ infrastructure. Re-plan after each milestone using real feedback (§27, §42).
 | 1.7 | 2026-09-29 | F-009 completed (GitHub Actions CI: format/lint/typecheck/build/migrate/test against a throwaway Postgres, missing DB fails the run; advisory gitleaks + npm audit). Milestone 0 complete. |
 | 1.8 | 2026-09-29 | F-101 completed (users + student/teacher profiles schema with DB-enforced role/email/password invariants, safe serializer, `seedUser()` fixture). First feature delivered via branch + PR with green CI. |
 | 1.9 | 2026-09-29 | F-102 completed (argon2id hashing with config-driven OWASP-floor costs, fail-closed verify with tampered-hash DoS guard, NIST-style password policy; first-admin seed script now functional). |
+| 1.19 | 2026-12-09 | F-201 completed (admin student management API — create pending account + profile atomically, paginated search, edit, archive; shared role-generic accounts service for F-202; M3 students page). |
 | 1.18 | 2026-12-09 | F-110 completed (admin activate/deactivate: `PATCH /admin/users/:id/status`, self-change refused, deactivation revokes sessions via `users.sessions_revoked_at`, structured audit log). |
 | 1.17 | 2026-12-09 | F-1303 completed (error contract: `ERROR_CODES` catalogue with fixed statuses, `details.fields` for every validation error, Fastify 4xx mapped to our codes, generic 5xx, no-echo 404, `no-store` on errors). |
 | 1.16 | 2026-12-09 | F-1302 completed (CSRF: strict Origin/Referer check on every state-changing request against `CORS_ORIGIN`, before the session is resolved; 403 `ORIGIN_NOT_ALLOWED`; `CORS_ORIGIN` validated as bare origins, https outside dev/test). |
