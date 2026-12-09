@@ -59,7 +59,9 @@ describe('m3ColorRoles', () => {
       expect(hex.slice(3, 5), role).toBe(hex.slice(5, 7));
     }
     // The accents still carry the brand.
-    expect(dark.primary).not.toMatch(/^#(..)$/);
+    expect(
+      new Set([dark.primary.slice(1, 3), dark.primary.slice(3, 5), dark.primary.slice(5, 7)]).size,
+    ).toBeGreaterThan(1);
   });
 
   it('rejects a malformed seed instead of producing a garbage palette', () => {
