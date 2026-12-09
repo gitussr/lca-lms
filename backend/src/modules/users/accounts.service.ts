@@ -25,7 +25,10 @@ import type { FastifyBaseLogger } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 
 import { ConflictError, EmailTakenError, NotFoundError } from '../../shared/errors.js';
+import { inTransaction, likePattern, type Page } from '../../shared/sql.js';
 import { normalizeEmail, type UserStatus } from './users.model.js';
+
+export { likePattern, type Page };
 
 export type ProfileRole = 'student' | 'teacher';
 
@@ -102,21 +105,6 @@ function isEmailConflict(err: unknown): boolean {
   return e.code === '23505' && e.constraint === 'users_email_lower_key';
 }
 
-async function inTransaction<T>(pool: Pool, work: (client: PoolClient) => Promise<T>): Promise<T> {
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const result = await work(client);
-    await client.query('COMMIT');
-    return result;
-  } catch (err) {
-    await client.query('ROLLBACK').catch(() => undefined);
-    throw err;
-  } finally {
-    client.release();
-  }
-}
-
 async function fetchAccount(
   db: Pool | PoolClient,
   role: ProfileRole,
@@ -170,18 +158,6 @@ export interface ListQuery {
   includeArchived?: boolean;
   page: number;
   pageSize: number;
-}
-
-export interface Page<T> {
-  items: T[];
-  page: number;
-  pageSize: number;
-  total: number;
-}
-
-/** Escape `%`, `_` and `\` so a search term matches literally. */
-export function likePattern(term: string): string {
-  return `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }
 
 export async function listAccounts(

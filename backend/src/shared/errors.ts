@@ -36,6 +36,7 @@ export const ERROR_CODES = {
   METHOD_NOT_ALLOWED: 405,
   CONFLICT: 409,
   EMAIL_TAKEN: 409,
+  SLUG_TAKEN: 409,
   PAYLOAD_TOO_LARGE: 413,
   UNSUPPORTED_MEDIA_TYPE: 415,
   TOO_MANY_REQUESTS: 429,
@@ -199,5 +200,17 @@ export class InvalidSetPasswordLinkError extends AppError {
 export class CannotResetOwnPasswordError extends AppError {
   constructor() {
     super(403, 'CANNOT_RESET_OWN_PASSWORD', 'Use "Change password" to change your own password');
+  }
+}
+
+/**
+ * F-301: another course — archived ones included — already uses this slug.
+ * Carries a field error so a form can show it under the slug input.
+ */
+export class SlugTakenError extends AppError {
+  constructor() {
+    super(409, 'SLUG_TAKEN', 'Another course already uses this slug', {
+      fields: [{ location: 'body', path: 'slug', message: 'is already in use' }],
+    });
   }
 }

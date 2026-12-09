@@ -1,10 +1,123 @@
-import type { FastifyPluginAsync } from 'fastify';
+import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
+
+import { ValidationError } from '../../shared/errors.js';
+import { requireRole } from '../auth/authorize.js';
+import {
+  courseIdParamsSchema,
+  courseListQuerySchema,
+  coursePageResponse,
+  createCourseBodySchema,
+  singleCourseResponse,
+  updateCourseBodySchema,
+} from './courses.schemas.js';
+import {
+  archiveCourse,
+  createCourse,
+  getCourse,
+  listCourses,
+  updateCourse,
+  type CourseInput,
+  type CourseListQuery,
+} from './courses.service.js';
 
 /**
- * Course CRUD (F-301), teacher assignment (F-302), publish/unpublish (F-303).
+ * Course CRUD (F-301); teacher assignment (F-302) and publish/unpublish
+ * (F-303) come next.
  *
- * Registered at the /api/v1 prefix by src/app.ts. No endpoints yet — this
- * module owns its own sub-paths (per architecture decision D9) once its
- * features are built.
+ * Registered at the /api/v1 prefix by src/app.ts (D9 route groups):
+ *
+ *   POST   /admin/courses              create (always a draft)
+ *   GET    /admin/courses              list: ?q=&status=&page=&pageSize=
+ *   GET    /admin/courses/:id          view (archived included)
+ *   PATCH  /admin/courses/:id          edit title / slug / description
+ *   POST   /admin/courses/:id/archive  archive (nothing is deleted)
+ *
+ * All admin-only. Student- and teacher-facing course reads (published only)
+ * arrive with Epics 5/6.
  */
-export const coursesRoutes: FastifyPluginAsync = async () => {};
+export const coursesRoutes: FastifyPluginAsync = async (app) => {
+  const adminOnly = requireRole('admin');
+  const deps = (request: FastifyRequest) => ({
+    pool: app.services.pool,
+    clock: app.services.clock,
+    log: request.log,
+  });
+  const actorId = (request: FastifyRequest): string => request.user!.id;
+
+  app.post<{ Body: CourseInput }>(
+    '/admin/courses',
+    {
+      preHandler: adminOnly,
+      schema: { body: createCourseBodySchema, response: { 201: singleCourseResponse } },
+    },
+    async (request, reply) => {
+      const course = await createCourse(request.body, actorId(request), deps(request));
+      return reply.code(201).send({ course });
+    },
+  );
+
+  app.get<{ Querystring: CourseListQuery }>(
+    '/admin/courses',
+    {
+      preHandler: adminOnly,
+      schema: { querystring: courseListQuerySchema, response: { 200: coursePageResponse } },
+    },
+    async (request) => listCourses(request.query, deps(request)),
+  );
+
+  app.get<{ Params: { id: string } }>(
+    '/admin/courses/:id',
+    {
+      preHandler: adminOnly,
+      schema: { params: courseIdParamsSchema, response: { 200: singleCourseResponse } },
+    },
+    async (request) => ({ course: await getCourse(request.params.id, deps(request)) }),
+  );
+
+  app.patch<{ Params: { id: string }; Body: Partial<CourseInput> }>(
+    '/admin/courses/:id',
+    {
+      preHandler: adminOnly,
+      schema: {
+        params: courseIdParamsSchema,
+        body: updateCourseBodySchema,
+        response: { 200: singleCourseResponse },
+      },
+    },
+    async (request) => {
+      // Non-editable fields (status, …) were stripped by the schema; a body
+      // that held only those has nothing left to change.
+      if (Object.keys(request.body).length === 0) {
+        throw new ValidationError(
+          [
+            {
+              location: 'body',
+              path: '',
+              message: 'only title, slug and description can be changed',
+            },
+          ],
+          'Nothing to update',
+        );
+      }
+      return {
+        course: await updateCourse(
+          request.params.id,
+          request.body,
+          actorId(request),
+          deps(request),
+        ),
+      };
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/admin/courses/:id/archive',
+    {
+      preHandler: adminOnly,
+      schema: { params: courseIdParamsSchema, response: { 200: singleCourseResponse } },
+    },
+    async (request) => ({
+      course: await archiveCourse(request.params.id, actorId(request), deps(request)),
+    }),
+  );
+};
