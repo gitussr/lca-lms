@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 
 import { requireRole } from '../auth/authorize.js';
 import { issueSetPasswordLink } from '../auth/set-password.service.js';
+import { registerOwnProfileRoutes } from './own-profile.routes.js';
 import {
   setAccountStatus,
   SETTABLE_STATUSES,
@@ -10,7 +11,8 @@ import {
 
 /**
  * Shared user + role concerns; admin account status changes (F-101, F-110)
- * and set-password links (F-109).
+ * and set-password links (F-109); the caller's own profile, `/me/profile`
+ * (F-203).
  *
  * Registered at the /api/v1 prefix by src/app.ts; owns `/admin/users/...`
  * (architecture decision D9).
@@ -32,6 +34,8 @@ const publicUserSchema = {
 } as const;
 
 export const usersRoutes: FastifyPluginAsync = async (app) => {
+  registerOwnProfileRoutes(app);
+
   /**
    * F-110: activate or deactivate an account. Admin only; an admin can't
    * change their own status. Deactivation signs the user out everywhere.

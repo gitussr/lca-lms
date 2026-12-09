@@ -85,3 +85,31 @@ export function accountPageResponse() {
     },
   } as const;
 }
+
+/**
+ * F-203/F-204 self-service edit: the allow-list. Anything else (`email`,
+ * `role`, `status`, …) is stripped by Fastify's `removeAdditional` before the
+ * handler runs, so it can never reach the database.
+ */
+export const ownProfileBodySchema = {
+  type: 'object',
+  minProperties: 1,
+  additionalProperties: false,
+  properties: { fullName: FULL_NAME, phone: PHONE },
+} as const;
+
+const { archivedAt: _archivedAt, ...ownProfileProperties } = accountSchema.properties;
+
+export const ownProfileResponse = {
+  type: 'object',
+  required: ['profile'],
+  additionalProperties: false,
+  properties: {
+    profile: {
+      type: 'object',
+      required: ['id', 'email', 'fullName', 'phone', 'status', 'createdAt', 'updatedAt'],
+      additionalProperties: false,
+      properties: ownProfileProperties,
+    },
+  },
+} as const;
