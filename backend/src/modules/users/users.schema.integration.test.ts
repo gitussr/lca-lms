@@ -15,6 +15,12 @@ import { FAKE_PASSWORD_HASH, seedUser } from '../../test/seed.js';
 const UNIQUE_VIOLATION = '23505';
 const CHECK_VIOLATION = '23514';
 const FK_VIOLATION = '23503';
+/**
+ * A RESTRICT foreign key blocking an UPDATE/DELETE of the referenced row:
+ * Postgres 16 (CI) reports 23503, newer versions report 23001
+ * (`restrict_violation`). Either way the row was protected.
+ */
+const FK_RESTRICTED = ['23503', '23001'];
 const NOT_NULL_VIOLATION = '23502';
 
 interface PgError {
@@ -22,9 +28,13 @@ interface PgError {
   constraint?: string;
 }
 
-function pgError(code: string, constraint?: string) {
+function pgError(code: string | string[], constraint?: string) {
+  const codes = Array.isArray(code) ? code : [code];
   return (err: PgError): boolean => {
-    assert.equal(err.code, code, `expected SQLSTATE ${code}, got ${String(err.code)}`);
+    assert.ok(
+      codes.includes(String(err.code)),
+      `expected SQLSTATE ${codes.join(' or ')}, got ${String(err.code)}`,
+    );
     if (constraint) assert.equal(err.constraint, constraint);
     return true;
   };
@@ -170,7 +180,7 @@ test(
       const { user } = await seedUser(db.pool, { role: 'student' });
       await assert.rejects(
         q(`UPDATE users SET role = 'admin' WHERE id = $1`, [user.id]),
-        pgError(FK_VIOLATION, 'student_profiles_user_fkey'),
+        pgError(FK_RESTRICTED, 'student_profiles_user_fkey'),
       );
     });
 
@@ -178,7 +188,7 @@ test(
       const { user } = await seedUser(db.pool, { role: 'teacher' });
       await assert.rejects(
         q('DELETE FROM users WHERE id = $1', [user.id]),
-        pgError(FK_VIOLATION, 'teacher_profiles_user_fkey'),
+        pgError(FK_RESTRICTED, 'teacher_profiles_user_fkey'),
       );
     });
 

@@ -25,10 +25,12 @@ export const ERROR_CODES = {
   BAD_REQUEST: 400,
   VALIDATION_ERROR: 400,
   INVALID_CURRENT_PASSWORD: 400,
+  INVALID_SET_PASSWORD_LINK: 400,
   UNAUTHORIZED: 401,
   INVALID_CREDENTIALS: 401,
   FORBIDDEN: 403,
   CANNOT_CHANGE_OWN_STATUS: 403,
+  CANNOT_RESET_OWN_PASSWORD: 403,
   ORIGIN_NOT_ALLOWED: 403,
   NOT_FOUND: 404,
   METHOD_NOT_ALLOWED: 405,
@@ -172,5 +174,30 @@ export class EmailTakenError extends AppError {
     super(409, 'EMAIL_TAKEN', 'An account with this email already exists', {
       fields: [{ location: 'body', path: 'email', message: 'is already in use' }],
     });
+  }
+}
+
+/**
+ * F-109: the set-password link is unknown, used, replaced by a newer one,
+ * expired, or its account can no longer use it. One message for every cause,
+ * so the response never tells a guesser anything about accounts or links.
+ */
+export class InvalidSetPasswordLinkError extends AppError {
+  constructor() {
+    super(
+      400,
+      'INVALID_SET_PASSWORD_LINK',
+      'This link is invalid or has expired. Ask your administrator for a new one.',
+    );
+  }
+}
+
+/**
+ * F-109: an admin can't issue a set-password link for their own account —
+ * change-password (F-108), which needs the current password, is the way.
+ */
+export class CannotResetOwnPasswordError extends AppError {
+  constructor() {
+    super(403, 'CANNOT_RESET_OWN_PASSWORD', 'Use "Change password" to change your own password');
   }
 }

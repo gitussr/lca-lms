@@ -200,6 +200,33 @@ Body `{ currentPassword, newPassword }`, behind `requireAuth`. 204 + `no-store` 
 Logs `auth.password.changed`, `auth.password.change_failed` (`wrong_current` / `policy`) and
 `auth.password.change_throttled`, with `userId` only.
 
+## Set-password links (F-109)
+
+No email provider yet (self-service reset is F-1101), so an admin issues a link and hands it
+over. One mechanism covers a new `pending` account's first password and a reset.
+
+- **Issue** — `POST /api/v1/admin/users/:id/password-link` (admin, `no-store`) → 201
+  `{ token, expiresAt }`. The token is 32 random bytes (base64url, 43 chars); only its
+  SHA-256 is stored, in `password_set_tokens`. Valid for 72 h (`SET_PASSWORD_LINK_TTL_HOURS`).
+  Issuing revokes any older live link for that user (`revoked_at`); a partial unique index
+  allows one live link per user. Refused for the caller's own account (403
+  `CANNOT_RESET_OWN_PASSWORD` — use change-password), an archived account (404) and a
+  deactivated one (409: reactivate first, so a link can't get round a deactivation).
+- **Link** — the SPA builds `<origin>/set-password#token=…`. The token is in the fragment,
+  which browsers never send to a server, so it stays out of access logs and `Referer`. The
+  page removes it from the address bar as soon as it has read it.
+- **Use** — `POST /api/v1/auth/set-password` `{ token, newPassword }`, public, 20 / 15 min per
+  IP. Unknown, used, revoked or expired token, or an account now archived or inactive → one
+  generic 400 `INVALID_SET_PASSWORD_LINK` (no enumeration; the log line carries the real
+  reason). A password failing the policy → 400 `VALIDATION_ERROR` and the link is **not**
+  used up. Otherwise, in one transaction with the token row locked: new hash,
+  `password_changed_at` (every existing session is signed out), `pending` → `active`, link
+  marked `used_at`. 204; the user then signs in — the link never creates a session.
+
+Logs `admin.user.password_link_issued` (actor, target, expiry, how many links it replaced),
+`auth.set_password.succeeded` and `auth.set_password.failed` (`reason`). Never the token or
+the password.
+
 ## Rate limits (F-1301)
 
 Request limits live in `shared/rate-limit.ts` (all values in `RATE_LIMITS`); they count
