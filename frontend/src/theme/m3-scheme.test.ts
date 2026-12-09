@@ -46,6 +46,22 @@ describe('m3ColorRoles', () => {
     expect(contrast(r.errorContainer, r.onErrorContainer)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('keeps dark surfaces neutral grey, not tinted by the seed', () => {
+    const dark = m3ColorRoles(BRAND_SEED_COLOR, 'dark');
+    for (const role of [
+      'surface',
+      'surfaceContainer',
+      'surfaceContainerHigh',
+      'outline',
+    ] as const) {
+      const hex = dark[role];
+      expect(hex.slice(1, 3), role).toBe(hex.slice(3, 5));
+      expect(hex.slice(3, 5), role).toBe(hex.slice(5, 7));
+    }
+    // The accents still carry the brand.
+    expect(dark.primary).not.toMatch(/^#(..)$/);
+  });
+
   it('rejects a malformed seed instead of producing a garbage palette', () => {
     expect(() => m3ColorRoles('blue', 'light')).toThrow(/#RRGGBB/);
   });
