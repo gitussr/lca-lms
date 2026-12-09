@@ -868,10 +868,23 @@ Master Prompt.
 - **User story:** As a student, I want to view my profile and update limited fields (e.g.
   display name, contact number) so that my information is current.
 - **Acceptance criteria:**
-  - [ ] `GET/PATCH /api/v1/me/profile` for the student's own record only.
-  - [ ] Editable fields are an explicit allow-list; role, email, status, enrollments are not editable here.
-  - [ ] Tests: student edits own; cannot change role/status; cannot fetch another student's profile by ID.
+  - [x] `GET/PATCH /api/v1/me/profile` for the student's own record only.
+  - [x] Editable fields are an explicit allow-list; role, email, status, enrollments are not editable here.
+  - [x] Tests: student edits own; cannot change role/status; cannot fetch another student's profile by ID.
 - **Security:** object-level check — the record is always the caller's (invariant 5, §19 Q6).
+- **Status:** DONE 2026-12-09 (branch `feat/f-203-student-profile`). Decision: editable =
+  `fullName` + `phone` (email is the sign-in identity, so it stays admin-only, F-201).
+  `modules/users/own-profile.routes.ts` registers `GET/PATCH /me/profile` once, for
+  `requireRole('student')` (F-204 adds `teacher`); id and role come from the session and the
+  routes take no id, so another user's record can't be named. Response `{ profile: { id,
+  email, fullName, phone, status, createdAt, updatedAt } }` (allow-list schema), `no-store`.
+  Other body fields (`email`, `role`, `status`, `id`) are stripped by the schema; a body with
+  only those → 400 "Nothing to update". Logic in `accounts.service.ts`
+  (`getOwnProfile` / `updateOwnProfile`, role-generic). Log `me.profile.updated` with field
+  names only. Admins get 403 (no profile). Frontend: student nav "My profile" → `/profile`
+  (M3 card: email read-only with a note, name + phone editable, only changed fields sent,
+  header name refreshed after a rename). Tests: 4 DB-less route tests, 4 integration tests,
+  7 frontend tests.
 
 #### F-204 — Teacher: view own profile
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** S · **Depends on:** F-107

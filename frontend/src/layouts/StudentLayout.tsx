@@ -1,7 +1,13 @@
 import type { JSX } from 'react';
-import { AppShell } from './AppShell.js';
+import { AppShell, type NavItem } from './AppShell.js';
 
-/** Layout shell for the student area. Nav is intentionally empty until features land. */
+/** Student area navigation; features add their sections here. */
+const STUDENT_NAV: NavItem[] = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/profile', label: 'My profile' },
+];
+
+/** Layout shell for the student area. */
 export function StudentLayout(): JSX.Element {
-  return <AppShell area="Student" nav={[]} />;
+  return <AppShell area="Student" nav={STUDENT_NAV} />;
 }
