@@ -33,6 +33,7 @@ export const ERROR_CODES = {
   NOT_FOUND: 404,
   METHOD_NOT_ALLOWED: 405,
   CONFLICT: 409,
+  EMAIL_TAKEN: 409,
   PAYLOAD_TOO_LARGE: 413,
   UNSUPPORTED_MEDIA_TYPE: 415,
   TOO_MANY_REQUESTS: 429,
@@ -158,5 +159,18 @@ export class TooManyRequestsError extends AppError {
 export class CannotChangeOwnStatusError extends AppError {
   constructor() {
     super(403, 'CANNOT_CHANGE_OWN_STATUS', 'You cannot change the status of your own account');
+  }
+}
+
+/**
+ * F-201/F-202: the email belongs to another account — including an archived
+ * one, whose address is never reused (F-101). Carries a field error so a form
+ * can show it under the email input.
+ */
+export class EmailTakenError extends AppError {
+  constructor() {
+    super(409, 'EMAIL_TAKEN', 'An account with this email already exists', {
+      fields: [{ location: 'body', path: 'email', message: 'is already in use' }],
+    });
   }
 }
