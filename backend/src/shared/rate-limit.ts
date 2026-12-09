@@ -8,7 +8,7 @@
  *   client IP when anonymous. Keying signed-in traffic by user means a
  *   classroom behind one NAT address doesn't share a single budget.
  * - **Per route** — stricter limits on credential endpoints (login,
- *   change-password, and set-password when F-109 lands), added with
+ *   change-password, set-password), added with
  *   `rateLimit(...)` in the route's `preValidation`.
  *
  * Both run in `preValidation`: after the session is resolved (so the user is
@@ -53,7 +53,7 @@ export const RATE_LIMITS = {
   loginAccount: { name: 'login-account', max: 10, windowSeconds: MINUTE },
   /** Change-password requests per signed-in user. */
   changePassword: { name: 'change-password', max: 10, windowSeconds: 15 * MINUTE },
-  /** Set-password (F-109 link) requests per client IP. Defined now; used when F-109 lands. */
+  /** Set-password (F-109 link) requests per client IP. */
   setPasswordIp: { name: 'set-password-ip', max: 20, windowSeconds: 15 * MINUTE },
 } as const satisfies Record<string, RateLimitRule>;
 

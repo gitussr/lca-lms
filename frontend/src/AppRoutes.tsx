@@ -8,13 +8,15 @@ import { ChangePasswordPage } from './pages/ChangePasswordPage.js';
 import { LoginPage } from './pages/LoginPage.js';
 import { NotFoundPage } from './pages/NotFoundPage.js';
 import { PlaceholderDashboard } from './pages/PlaceholderDashboard.js';
+import { SetPasswordPage } from './pages/SetPasswordPage.js';
 import { StudentsPage } from './pages/admin/StudentsPage.js';
 import { TeachersPage } from './pages/admin/TeachersPage.js';
 
 /**
  * Route table for the whole app.
  *
- * - `/login` is the only public route.
+ * - `/login` and `/set-password` (F-109, reached from an admin-issued link)
+ *   are the public routes.
  * - Each role area sits behind <ProtectedRoute> with an explicit `allow`
  *   list, then its layout shell, then the area's pages. Every area has its
  *   own `account/password` page (F-108).
@@ -23,6 +25,7 @@ export function AppRoutes(): JSX.Element {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/set-password" element={<SetPasswordPage />} />
 
       <Route element={<ProtectedRoute allow={['student']} />}>
         <Route path="/" element={<StudentLayout />}>

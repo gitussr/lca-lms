@@ -6,6 +6,7 @@ import { normalizeEmail } from '../users/users.model.js';
 import { changePassword } from './change-password.service.js';
 import { login, warmDummyHash } from './login.service.js';
 import { getMe } from './me.service.js';
+import { setPasswordWithLink } from './set-password.service.js';
 import { requireAuth } from './session.middleware.js';
 import { clearSessionCookie, sessionCookieName, sessionCookieOptions } from './session.cookie.js';
 
@@ -105,6 +106,24 @@ const changePasswordSchema = {
     properties: {
       // Same generous ceiling as login; the policy (≤128) is checked in the service.
       currentPassword: { type: 'string', minLength: 1, maxLength: 1024 },
+      newPassword: { type: 'string', minLength: 1, maxLength: 1024 },
+    },
+  },
+} as const;
+
+interface SetPasswordBody {
+  token: string;
+  newPassword: string;
+}
+
+const setPasswordSchema = {
+  body: {
+    type: 'object',
+    required: ['token', 'newPassword'],
+    // Anything else (a user id, an email) is stripped: the token alone says whose password this is.
+    additionalProperties: false,
+    properties: {
+      token: { type: 'string', minLength: 1, maxLength: 128 },
       newPassword: { type: 'string', minLength: 1, maxLength: 1024 },
     },
   },
@@ -220,6 +239,29 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
         },
       );
       void reply.setCookie(sessionCookieName(), session.id, sessionCookieOptions());
+      return reply.code(204).send();
+    },
+  );
+
+  /**
+   * F-109: set a password with an admin-issued link. Public — the token is
+   * the credential. Activates a pending account and signs out every existing
+   * session; it doesn't sign the caller in. A bad link of any kind gets the
+   * same 400, so nothing about accounts or links leaks.
+   */
+  app.post<{ Body: SetPasswordBody }>(
+    '/auth/set-password',
+    {
+      config: { access: 'public' },
+      preValidation: rateLimit(RATE_LIMITS.setPasswordIp, byIp),
+      schema: setPasswordSchema,
+    },
+    async (request, reply) => {
+      void reply.header('cache-control', 'no-store');
+      await setPasswordWithLink(
+        { token: request.body.token, newPassword: request.body.newPassword },
+        { pool: app.services.pool, clock: app.services.clock, log: request.log },
+      );
       return reply.code(204).send();
     },
   );
