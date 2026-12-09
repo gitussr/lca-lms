@@ -9,6 +9,7 @@ import { LoginPage } from './pages/LoginPage.js';
 import { NotFoundPage } from './pages/NotFoundPage.js';
 import { PlaceholderDashboard } from './pages/PlaceholderDashboard.js';
 import { StudentsPage } from './pages/admin/StudentsPage.js';
+import { TeachersPage } from './pages/admin/TeachersPage.js';
 
 /**
  * Route table for the whole app.
@@ -41,6 +42,7 @@ export function AppRoutes(): JSX.Element {
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<PlaceholderDashboard area="Admin" />} />
           <Route path="students" element={<StudentsPage />} />
+          <Route path="teachers" element={<TeachersPage />} />
           <Route path="account/password" element={<ChangePasswordPage />} />
         </Route>
       </Route>
