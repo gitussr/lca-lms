@@ -825,11 +825,25 @@ Master Prompt.
   - As an admin, I want to create a teacher account so that they can be assigned to courses.
   - As an admin, I want to list, view, and edit teachers.
 - **Acceptance criteria:**
-  - [ ] `POST/GET/GET :id/PATCH /api/v1/admin/teachers`.
-  - [ ] Creating a teacher creates `user` (role `teacher`) + `teacher_profile` atomically.
-  - [ ] Duplicate email rejected; list paginated + searchable; soft delete.
-  - [ ] Tests: create, duplicate, list, non-admin gets 403.
+  - [x] `POST/GET/GET :id/PATCH /api/v1/admin/teachers`.
+  - [x] Creating a teacher creates `user` (role `teacher`) + `teacher_profile` atomically.
+  - [x] Duplicate email rejected; list paginated + searchable; soft delete.
+  - [x] Tests: create, duplicate, list, non-admin gets 403.
 - **Security:** admin-only; creating a `teacher` never grants admin capability (invariant, §5.2).
+- **Status:** DONE 2026-12-09 (branch `feat/f-202-admin-teachers`, stacked on F-201). The five
+  admin routes moved into `modules/users/accounts.routes.ts` (`registerAccountRoutes(app,
+  role)`); `students.routes.ts` and `teachers.routes.ts` each make one call. Endpoints, rules,
+  errors and audit logs are exactly F-201's, with `/admin/teachers` and a `{ teacher }`
+  response key. The role comes from the route, never the request: unknown body fields
+  (`role`, `status`) are stripped by the schema, so a teacher can't be created or edited into
+  an admin. Rosters are separate — the service filters on `u.role` and joins
+  `teacher_profiles`, so a student's id is 404 here and a teacher's is 404 under students.
+  Frontend: the F-201 page and dialog became the role-generic `AccountsPage` /
+  `AccountFormDialog` + `api/accounts.ts` `createAccountsApi(role)`; `StudentsPage` and
+  `TeachersPage` are thin wrappers; `/admin/teachers` route + admin nav "Teachers". Tests: 3
+  DB-less route tests (401/403 on all 5 endpoints, cross-origin write, validation), 6
+  integration tests (profile row, body can't set role/status, cross-role duplicate email,
+  teacher-only list, separate rosters, archive signs the teacher out), 6 frontend tests.
 
 #### F-203 — Student: view & edit own profile
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** S · **Depends on:** F-107

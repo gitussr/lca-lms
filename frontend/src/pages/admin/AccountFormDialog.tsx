@@ -8,16 +8,18 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import { ApiError } from '../../api/client.js';
-import type { Student, StudentInput } from '../../api/students.js';
+import type { AccountInput, ManagedAccount } from '../../api/accounts.js';
 import { ErrorState } from '../../components/ErrorState.js';
 
-export interface StudentFormDialogProps {
+export interface AccountFormDialogProps {
+  /** Lower-case noun for the account, e.g. `student` or `teacher`. */
+  noun: string;
   open: boolean;
-  /** The student being edited, or `null` to create one. */
-  student: Student | null;
+  /** The account being edited, or `null` to create one. */
+  account: ManagedAccount | null;
   onClose: () => void;
   /** Sends the form; throws an `ApiError` to show server-side field errors. */
-  onSubmit: (input: StudentInput) => Promise<void>;
+  onSubmit: (input: AccountInput) => Promise<void>;
 }
 
 type Field = 'fullName' | 'email' | 'phone';
@@ -27,16 +29,17 @@ function sentence(message: string): string {
 }
 
 /**
- * Create / edit a student (F-201): name, email, optional phone. The server
+ * Create / edit a student (F-201) or teacher (F-202): name, email, optional phone. The server
  * validates everything; its field errors (including `EMAIL_TAKEN`) are shown
  * under the matching input, anything else in an error panel.
  */
-export function StudentFormDialog({
+export function AccountFormDialog({
+  noun,
   open,
-  student,
+  account,
   onClose,
   onSubmit,
-}: StudentFormDialogProps): JSX.Element {
+}: AccountFormDialogProps): JSX.Element {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -45,11 +48,11 @@ export function StudentFormDialog({
 
   useEffect(() => {
     if (!open) return;
-    setFullName(student?.fullName ?? '');
-    setEmail(student?.email ?? '');
-    setPhone(student?.phone ?? '');
+    setFullName(account?.fullName ?? '');
+    setEmail(account?.email ?? '');
+    setPhone(account?.phone ?? '');
     setError(null);
-  }, [open, student]);
+  }, [open, account]);
 
   const fieldError = (field: Field): string | undefined => {
     if (!(error instanceof ApiError)) return undefined;
@@ -77,7 +80,7 @@ export function StudentFormDialog({
     }
   }
 
-  const title = student ? 'Edit student' : 'Add student';
+  const title = account ? `Edit ${noun}` : `Add ${noun}`;
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} fullWidth maxWidth="sm">
       <form noValidate onSubmit={(e) => void handleSubmit(e)} aria-label={title}>
@@ -107,7 +110,7 @@ export function StudentFormDialog({
               error={Boolean(fieldError('email'))}
               helperText={
                 fieldError('email') ??
-                (student ? undefined : 'They will sign in with this address.')
+                (account ? undefined : 'They will sign in with this address.')
               }
               slotProps={{ htmlInput: { maxLength: 254 } }}
             />
@@ -123,7 +126,7 @@ export function StudentFormDialog({
               slotProps={{ htmlInput: { maxLength: 32 } }}
             />
             {error !== null && !anyFieldError ? (
-              <ErrorState error={error} title={`Could not save the student`} />
+              <ErrorState error={error} title={`Could not save the ${noun}`} />
             ) : null}
           </Stack>
         </DialogContent>
@@ -137,7 +140,7 @@ export function StudentFormDialog({
             loading={saving}
             disabled={!fullName.trim() || !email.trim()}
           >
-            {student ? 'Save' : 'Add student'}
+            {account ? 'Save' : `Add ${noun}`}
           </Button>
         </DialogActions>
       </form>

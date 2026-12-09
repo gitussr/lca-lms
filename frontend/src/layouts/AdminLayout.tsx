@@ -5,6 +5,7 @@ import { AppShell, type NavItem } from './AppShell.js';
 const ADMIN_NAV: NavItem[] = [
   { to: '/admin', label: 'Home', end: true },
   { to: '/admin/students', label: 'Students' },
+  { to: '/admin/teachers', label: 'Teachers' },
 ];
 
 /** Layout shell for the admin area. */
