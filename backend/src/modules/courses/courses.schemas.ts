@@ -1,5 +1,5 @@
 /**
- * JSON schemas for the admin course routes (F-301). Response schemas double
+ * JSON schemas for the admin course routes (F-301, F-302). Response schemas double
  * as allow-lists: Fastify's serializer drops anything not listed here.
  */
 import { COURSE_STATUSES } from './courses.service.js';
@@ -35,6 +35,24 @@ export const updateCourseBodySchema = {
   properties: { title: TITLE, slug: SLUG, description: DESCRIPTION },
 } as const;
 
+/** More than any real course needs; bounds the work one request can cause. */
+const MAX_COURSE_TEACHERS = 20;
+
+export const courseTeachersBodySchema = {
+  type: 'object',
+  required: ['teacherIds'],
+  additionalProperties: false,
+  properties: {
+    teacherIds: {
+      type: 'array',
+      maxItems: MAX_COURSE_TEACHERS,
+      items: { type: 'string', format: 'uuid' },
+    },
+    /** Must be one of `teacherIds`; omitted or null = the first of them. */
+    primaryTeacherId: { type: ['string', 'null'], format: 'uuid' },
+  },
+} as const;
+
 export const courseListQuerySchema = {
   type: 'object',
   additionalProperties: false,
@@ -57,6 +75,7 @@ export const courseSchema = {
     'createdAt',
     'updatedAt',
     'archivedAt',
+    'teachers',
   ],
   additionalProperties: false,
   properties: {
@@ -68,6 +87,21 @@ export const courseSchema = {
     createdAt: { type: 'string' },
     updatedAt: { type: 'string' },
     archivedAt: { type: ['string', 'null'] },
+    teachers: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['id', 'fullName', 'email', 'status', 'isPrimary'],
+        additionalProperties: false,
+        properties: {
+          id: { type: 'string' },
+          fullName: { type: 'string' },
+          email: { type: 'string' },
+          status: { type: 'string' },
+          isPrimary: { type: 'boolean' },
+        },
+      },
+    },
   },
 } as const;
 

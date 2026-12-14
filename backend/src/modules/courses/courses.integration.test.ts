@@ -117,6 +117,7 @@ test(
         'id',
         'slug',
         'status',
+        'teachers',
         'title',
         'updatedAt',
       ]);

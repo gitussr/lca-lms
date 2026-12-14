@@ -8,7 +8,9 @@ import {
   slugify,
   type Course,
   type CoursePage,
+  type CourseTeacher,
 } from '../../api/courses.js';
+import { teachersApi, type Teacher } from '../../api/teachers.js';
 import { authedAs, renderWithAuth } from '../../test/renderWithAuth.js';
 import { CoursesPage } from './CoursesPage.js';
 
@@ -26,8 +28,29 @@ function course(overrides: Partial<Course> = {}): Course {
     createdAt: '2026-12-09T09:00:00.000Z',
     updatedAt: '2026-12-09T09:00:00.000Z',
     archivedAt: null,
+    teachers: [],
     ...overrides,
   };
+}
+
+function assigned(id: string, fullName: string, isPrimary = true): CourseTeacher {
+  return { id, fullName, email: `${id}@example.test`, status: 'active', isPrimary };
+}
+
+function listTeachers(...names: [string, string][]) {
+  const items: Teacher[] = names.map(([id, fullName]) => ({
+    id,
+    fullName,
+    email: `${id}@example.test`,
+    phone: null,
+    status: 'active',
+    createdAt: '2026-12-09T09:00:00.000Z',
+    updatedAt: '2026-12-09T09:00:00.000Z',
+    archivedAt: null,
+  }));
+  return vi
+    .spyOn(teachersApi, 'list')
+    .mockResolvedValue({ items, page: 1, pageSize: 20, total: items.length });
 }
 
 function page(items: Course[], total = items.length): CoursePage {
@@ -154,6 +177,85 @@ describe('CoursesPage', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Archive' }));
     expect(archive).toHaveBeenCalledWith('c-1');
     expect(await screen.findByText(/was archived/i)).toBeInTheDocument();
+  });
+
+  it('shows the primary teacher and how many others', async () => {
+    setup(
+      page([
+        course({ teachers: [assigned('t-1', 'Meera Sen'), assigned('t-2', 'Amit Roy', false)] }),
+        course({ id: 'c-2', title: 'Web', slug: 'web', teachers: [assigned('t-2', 'Amit Roy')] }),
+      ]),
+    );
+    expect(await screen.findByText('Meera Sen +1')).toBeInTheDocument();
+    expect(screen.getByText('Amit Roy')).toBeInTheDocument();
+  });
+
+  it('assigns a teacher found by a server-side search', async () => {
+    const { list, user } = setup();
+    const teachers = listTeachers(['t-1', 'Meera Sen']);
+    const setTeachers = vi
+      .spyOn(coursesApi, 'setTeachers')
+      .mockResolvedValue(course({ teachers: [assigned('t-1', 'Meera Sen')] }));
+    await user.click(await screen.findByRole('button', { name: 'Set teacher for Python Basics' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Course teacher' });
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled();
+
+    await user.type(within(dialog).getByRole('combobox', { name: 'Teacher' }), 'meera');
+    await waitFor(() =>
+      expect(teachers).toHaveBeenLastCalledWith(
+        expect.objectContaining({ q: 'meera' }),
+        expect.anything(),
+      ),
+    );
+    await user.click(await screen.findByRole('option', { name: /Meera Sen/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    expect(setTeachers).toHaveBeenCalledWith('c-1', {
+      teacherIds: ['t-1'],
+      primaryTeacherId: 't-1',
+    });
+    expect(await screen.findByText('Meera Sen now teaches Python Basics.')).toBeInTheDocument();
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+  });
+
+  it('replaces the primary teacher and keeps co-teachers', async () => {
+    const { user } = setup(
+      page([
+        course({ teachers: [assigned('t-1', 'Meera Sen'), assigned('t-2', 'Amit Roy', false)] }),
+      ]),
+    );
+    listTeachers(['t-3', 'Zoe Das']);
+    const setTeachers = vi.spyOn(coursesApi, 'setTeachers').mockResolvedValue(course());
+    await user.click(await screen.findByRole('button', { name: 'Set teacher for Python Basics' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Course teacher' });
+    const input = within(dialog).getByRole('combobox', { name: 'Teacher' });
+    expect(input).toHaveValue('Meera Sen (t-1@example.test)');
+    expect(within(dialog).getByText(/also assigned: amit roy/i)).toBeInTheDocument();
+    await user.click(input);
+    await user.click(await screen.findByRole('option', { name: /Zoe Das/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(setTeachers).toHaveBeenCalledWith('c-1', {
+      teacherIds: ['t-3', 't-2'],
+      primaryTeacherId: 't-3',
+    });
+  });
+
+  it('removes the teacher; a refusal stays in the dialog', async () => {
+    const { user } = setup(page([course({ teachers: [assigned('t-1', 'Meera Sen')] })]));
+    listTeachers(['t-1', 'Meera Sen']);
+    const setTeachers = vi
+      .spyOn(coursesApi, 'setTeachers')
+      .mockRejectedValueOnce(new ApiError(409, 'CONFLICT', 'Archived courses cannot be edited'))
+      .mockResolvedValueOnce(course());
+    await user.click(await screen.findByRole('button', { name: 'Set teacher for Python Basics' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Course teacher' });
+    await user.clear(within(dialog).getByRole('combobox', { name: 'Teacher' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(setTeachers).toHaveBeenCalledWith('c-1', { teacherIds: [] });
+    expect(await within(dialog).findByText(/could not save the teacher/i)).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Python Basics has no teacher now.')).toBeInTheDocument();
   });
 
   it('filters by status from page 1', async () => {
