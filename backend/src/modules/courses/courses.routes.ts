@@ -2,10 +2,12 @@ import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 
 import { ValidationError } from '../../shared/errors.js';
 import { requireRole } from '../auth/authorize.js';
+import { setCourseTeachers, type CourseTeachersInput } from './course-teachers.service.js';
 import {
   courseIdParamsSchema,
   courseListQuerySchema,
   coursePageResponse,
+  courseTeachersBodySchema,
   createCourseBodySchema,
   singleCourseResponse,
   updateCourseBodySchema,
@@ -21,16 +23,17 @@ import {
 } from './courses.service.js';
 
 /**
- * Course CRUD (F-301); teacher assignment (F-302) and publish/unpublish
- * (F-303) come next.
+ * Course CRUD (F-301) and teacher assignment (F-302); publish/unpublish
+ * (F-303) comes next.
  *
  * Registered at the /api/v1 prefix by src/app.ts (D9 route groups):
  *
- *   POST   /admin/courses              create (always a draft)
- *   GET    /admin/courses              list: ?q=&status=&page=&pageSize=
- *   GET    /admin/courses/:id          view (archived included)
- *   PATCH  /admin/courses/:id          edit title / slug / description
- *   POST   /admin/courses/:id/archive  archive (nothing is deleted)
+ *   POST   /admin/courses               create (always a draft)
+ *   GET    /admin/courses               list: ?q=&status=&page=&pageSize=
+ *   GET    /admin/courses/:id           view (archived included)
+ *   PATCH  /admin/courses/:id           edit title / slug / description
+ *   POST   /admin/courses/:id/archive   archive (nothing is deleted)
+ *   PUT    /admin/courses/:id/teachers  replace the assigned teachers
  *
  * All admin-only. Student- and teacher-facing course reads (published only)
  * arrive with Epics 5/6.
@@ -118,6 +121,26 @@ export const coursesRoutes: FastifyPluginAsync = async (app) => {
     },
     async (request) => ({
       course: await archiveCourse(request.params.id, actorId(request), deps(request)),
+    }),
+  );
+
+  app.put<{ Params: { id: string }; Body: CourseTeachersInput }>(
+    '/admin/courses/:id/teachers',
+    {
+      preHandler: adminOnly,
+      schema: {
+        params: courseIdParamsSchema,
+        body: courseTeachersBodySchema,
+        response: { 200: singleCourseResponse },
+      },
+    },
+    async (request) => ({
+      course: await setCourseTeachers(
+        request.params.id,
+        request.body,
+        actorId(request),
+        deps(request),
+      ),
     }),
   );
 };

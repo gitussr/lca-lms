@@ -13,6 +13,9 @@
  * - Archive → `status = archived` + `archived_at`; idempotent; nothing is
  *   deleted (invariant 9).
  *
+ * Every course carries its assigned teachers, primary first (F-302; set by
+ * `course-teachers.service.ts`). Archived teachers are left out.
+ *
  * Every change is logged (`admin.course.*`) with ids and field names only,
  * until F-1201's audit table.
  */
@@ -21,9 +24,18 @@ import type { Pool, PoolClient } from 'pg';
 
 import { ConflictError, NotFoundError, SlugTakenError } from '../../shared/errors.js';
 import { inTransaction, likePattern, type Page } from '../../shared/sql.js';
+import type { UserStatus } from '../users/users.model.js';
 
 export const COURSE_STATUSES = ['draft', 'published', 'archived'] as const;
 export type CourseStatus = (typeof COURSE_STATUSES)[number];
+
+export interface CourseTeacher {
+  id: string;
+  fullName: string;
+  email: string;
+  status: UserStatus;
+  isPrimary: boolean;
+}
 
 export interface Course {
   id: string;
@@ -34,6 +46,7 @@ export interface Course {
   createdAt: string;
   updatedAt: string;
   archivedAt: string | null;
+  teachers: CourseTeacher[];
 }
 
 export interface CourseInput {
@@ -55,7 +68,7 @@ export interface CourseDeps {
   log: FastifyBaseLogger;
 }
 
-interface CourseRow {
+export interface CourseRow {
   id: string;
   title: string;
   slug: string;
@@ -64,12 +77,21 @@ interface CourseRow {
   created_at: Date;
   updated_at: Date;
   archived_at: Date | null;
+  teachers: CourseTeacher[];
 }
 
-const COLUMNS = 'id, title, slug, description, status, created_at, updated_at, archived_at';
+/** Columns for `CourseRow`, in any query whose only table is `courses`. */
+const COLUMNS = `id, title, slug, description, status, created_at, updated_at, archived_at,
+  (SELECT COALESCE(
+            json_agg(json_build_object('id', u.id, 'fullName', u.full_name, 'email', u.email,
+                                       'status', u.status, 'isPrimary', ct.is_primary)
+                     ORDER BY ct.is_primary DESC, u.full_name, u.id),
+            '[]'::json)
+     FROM course_teacher ct JOIN users u ON u.id = ct.teacher_id
+    WHERE ct.course_id = courses.id AND u.deleted_at IS NULL) AS teachers`;
 
 /** Allow-list serializer: nothing else from the row can leave. */
-function toCourse(row: CourseRow): Course {
+export function toCourse(row: CourseRow): Course {
   return {
     id: row.id,
     title: row.title,
@@ -79,6 +101,7 @@ function toCourse(row: CourseRow): Course {
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
     archivedAt: row.archived_at ? row.archived_at.toISOString() : null,
+    teachers: row.teachers,
   };
 }
 
@@ -100,7 +123,7 @@ function onlyRow(rows: CourseRow[]): CourseRow {
   return row;
 }
 
-async function fetchCourse(
+export async function fetchCourse(
   db: Pool | PoolClient,
   id: string,
   lock = false,

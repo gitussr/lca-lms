@@ -26,6 +26,7 @@ import { coursesApi, type Course, type CoursePage, type CourseStatus } from '../
 import { ErrorState, messageForError } from '../../components/ErrorState.js';
 import { Spinner } from '../../components/Spinner.js';
 import { CourseFormDialog } from './CourseFormDialog.js';
+import { CourseTeacherDialog } from './CourseTeacherDialog.js';
 
 const PAGE_SIZES = [10, 20, 50];
 const SEARCH_DELAY_MS = 300;
@@ -50,12 +51,22 @@ function StatusChip({ status }: { status: CourseStatus }): JSX.Element {
 const formatDate = (iso: string): string =>
   new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
 
+/** The primary teacher's name, "+n" for co-teachers, or a dash. */
+function teacherSummary({ teachers }: Course): string {
+  const [first, ...rest] = teachers;
+  if (!first) return '—';
+  return rest.length > 0 ? `${first.fullName} +${rest.length}` : first.fullName;
+}
+
 type Dialogs =
-  { kind: 'none' } | { kind: 'form'; course: Course | null } | { kind: 'archive'; course: Course };
+  | { kind: 'none' }
+  | { kind: 'form'; course: Course | null }
+  | { kind: 'teacher'; course: Course }
+  | { kind: 'archive'; course: Course };
 
 /**
  * Admin course catalogue (F-301): search, status filter, pagination; add /
- * edit in a dialog; archive with confirmation. New courses are drafts —
+ * edit in a dialog; set the teacher (F-302); archive with confirmation. New courses are drafts —
  * publishing arrives with F-303. The server enforces every rule.
  */
 export function CoursesPage(): JSX.Element {
@@ -164,6 +175,7 @@ export function CoursesPage(): JSX.Element {
                 <TableRow>
                   <TableCell>Title</TableCell>
                   <TableCell>Slug</TableCell>
+                  <TableCell>Teacher</TableCell>
                   <TableCell>Status</TableCell>
                   <TableCell>Updated</TableCell>
                   <TableCell align="right">Actions</TableCell>
@@ -172,7 +184,7 @@ export function CoursesPage(): JSX.Element {
               <TableBody>
                 {data.items.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5}>
+                    <TableCell colSpan={6}>
                       <Typography color="text.secondary" sx={{ py: 3, textAlign: 'center' }}>
                         {q || status
                           ? 'No courses match these filters.'
@@ -185,6 +197,7 @@ export function CoursesPage(): JSX.Element {
                     <TableRow key={c.id} hover>
                       <TableCell>{c.title}</TableCell>
                       <TableCell sx={{ fontFamily: 'monospace' }}>{c.slug}</TableCell>
+                      <TableCell>{teacherSummary(c)}</TableCell>
                       <TableCell>
                         <StatusChip status={c.status} />
                       </TableCell>
@@ -198,6 +211,13 @@ export function CoursesPage(): JSX.Element {
                               onClick={() => setDialog({ kind: 'form', course: c })}
                             >
                               Edit
+                            </Button>
+                            <Button
+                              size="small"
+                              aria-label={`Set teacher for ${c.title}`}
+                              onClick={() => setDialog({ kind: 'teacher', course: c })}
+                            >
+                              Teacher
                             </Button>
                             <Button
                               size="small"
@@ -244,6 +264,21 @@ export function CoursesPage(): JSX.Element {
             await coursesApi.create(input);
             setNotice({ text: 'Course added as a draft. Students can’t see it yet.' });
           }
+          closeDialog();
+          refresh();
+        }}
+      />
+
+      <CourseTeacherDialog
+        course={dialog.kind === 'teacher' ? dialog.course : null}
+        onClose={closeDialog}
+        onSubmit={async (course, input) => {
+          const [teacher] = (await coursesApi.setTeachers(course.id, input)).teachers;
+          setNotice({
+            text: teacher
+              ? `${teacher.fullName} now teaches ${course.title}.`
+              : `${course.title} has no teacher now.`,
+          });
           closeDialog();
           refresh();
         }}

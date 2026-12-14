@@ -9,6 +9,8 @@ Database foundation (F-003): connection pool + migration conventions.
 | `users` | F-101 | One row per person, exactly one `role` (`admin`/`teacher`/`student`), `status` (`pending` default/`active`/`inactive`), soft delete. Email unique case-insensitively via `lower(email)` index — including soft-deleted rows. `password_hash` nullable only while not `active`. |
 | `student_profiles` | F-101 | 1:1 with a `student` user. Composite FK `(user_id, role) → users (id, role)` makes a mismatched role impossible and blocks role changes while the profile exists. |
 | `teacher_profiles` | F-101 | Same shape, for `teacher` users. |
+| `courses` | F-301 | `draft`/`published`/`archived`; unique slug, archived ones included. Archived through `status` + `archived_at`, never deleted. |
+| `course_teacher` | F-302 | Teachers assigned to a course (D3), at most one `is_primary`. Keyed by `(course_id, teacher_id)`; composite FK admits only `teacher` users. No soft delete: the row *is* the permission, so unassigning deletes it. |
 
 `role`/`status` are check-constrained `text`, not Postgres enums (adding a value
 later is a plain constraint swap). Profiles have no `deleted_at` — they follow

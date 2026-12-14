@@ -935,11 +935,24 @@ Master Prompt.
 - **User story:** As an admin, I want to assign one or more teachers to a course so that
   those teachers can manage its content.
 - **Acceptance criteria:**
-  - [ ] `course_teacher` join table; `PUT /api/v1/admin/courses/:id/teachers` sets the list.
-  - [ ] Only users with role `teacher` can be assigned.
-  - [ ] Removing a teacher revokes their content-management access immediately.
-  - [ ] Tests: assign, unassign, assigning a non-teacher fails, unassigned teacher loses course access.
+  - [x] `course_teacher` join table; `PUT /api/v1/admin/courses/:id/teachers` sets the list.
+  - [x] Only users with role `teacher` can be assigned.
+  - [x] Removing a teacher revokes their content-management access immediately.
+  - [x] Tests: assign, unassign, assigning a non-teacher fails, unassigned teacher loses course access.
 - **Security:** this assignment is the sole basis for teacher content permissions (§5.2, invariant 4).
+- **Status:** DONE 2026-12-14 (branch `feat/f-302-course-teachers`). Migration
+  `course_teacher` (PK `(course_id, teacher_id)`; composite FK admits only `teacher` users;
+  partial unique index = one primary per course; no soft delete — the row is the permission).
+  `PUT /admin/courses/:id/teachers` `{ teacherIds (≤ 20, unique), primaryTeacherId? }`
+  replaces the list under a course row lock; primary defaults to the first. Non-teacher,
+  unknown or archived ids → 400 on `teacherIds.N`; archived course → 409. `pending` and
+  `inactive` teachers may be assigned. Every course response now carries `teachers` (primary
+  first, archived ones left out). Logs `admin.course.teachers_changed` (ids only).
+  `isTeacherAssigned()` is the uncached check teacher routes must use: no teacher content
+  route exists yet, so "loses access" is tested on that check and has to be wired in by
+  F-601+. Frontend: "Teacher" column and dialog on the Courses page (searches teachers;
+  sets the primary only, per D3, and keeps co-teachers). Tests: 1 new DB-less route test,
+  8 integration tests, 4 frontend tests.
 
 #### F-303 — Course publish / unpublish
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** S · **Depends on:** F-301

@@ -1,10 +1,19 @@
 /**
- * Admin course management (F-301). Shapes mirror the backend's
+ * Admin course management (F-301) and teacher assignment (F-302). Shapes mirror the backend's
  * `courses/courses.service.ts` `Course`.
  */
 import { api } from './client.js';
+import type { UserStatus } from '../auth/types.js';
 
 export type CourseStatus = 'draft' | 'published' | 'archived';
+
+export interface CourseTeacher {
+  id: string;
+  fullName: string;
+  email: string;
+  status: UserStatus;
+  isPrimary: boolean;
+}
 
 export interface Course {
   id: string;
@@ -15,6 +24,15 @@ export interface Course {
   createdAt: string;
   updatedAt: string;
   archivedAt: string | null;
+  /** Primary teacher first. */
+  teachers: CourseTeacher[];
+}
+
+/** The whole new list; anyone left out is unassigned. */
+export interface CourseTeachersInput {
+  teacherIds: string[];
+  /** One of `teacherIds`; omitted = the first. */
+  primaryTeacherId?: string;
 }
 
 export interface CourseInput {
@@ -72,4 +90,6 @@ export const coursesApi = {
     (await api.patch<{ course: Course }>(`/admin/courses/${id}`, changes)).course,
   archive: async (id: string) =>
     (await api.post<{ course: Course }>(`/admin/courses/${id}/archive`)).course,
+  setTeachers: async (id: string, input: CourseTeachersInput) =>
+    (await api.put<{ course: Course }>(`/admin/courses/${id}/teachers`, input)).course,
 };
