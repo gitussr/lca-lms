@@ -33,6 +33,8 @@ const ENDPOINTS: InjectOptions[] = [
   { method: 'GET', url: BASE },
   { method: 'GET', url: `${BASE}/${ID}` },
   { method: 'PATCH', url: `${BASE}/${ID}`, payload: { title: 'B' } },
+  { method: 'POST', url: `${BASE}/${ID}/publish` },
+  { method: 'POST', url: `${BASE}/${ID}/unpublish` },
   { method: 'POST', url: `${BASE}/${ID}/archive` },
   { method: 'PUT', url: `${BASE}/${ID}/teachers`, payload: { teacherIds: [] } },
 ];

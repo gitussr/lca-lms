@@ -17,14 +17,15 @@ import {
   createCourse,
   getCourse,
   listCourses,
+  setPublishState,
   updateCourse,
   type CourseInput,
   type CourseListQuery,
 } from './courses.service.js';
 
 /**
- * Course CRUD (F-301) and teacher assignment (F-302); publish/unpublish
- * (F-303) comes next.
+ * Course CRUD (F-301), teacher assignment (F-302) and publish/unpublish
+ * (F-303).
  *
  * Registered at the /api/v1 prefix by src/app.ts (D9 route groups):
  *
@@ -32,6 +33,8 @@ import {
  *   GET    /admin/courses               list: ?q=&status=&page=&pageSize=
  *   GET    /admin/courses/:id           view (archived included)
  *   PATCH  /admin/courses/:id           edit title / slug / description
+ *   POST   /admin/courses/:id/publish   draft → published (idempotent)
+ *   POST   /admin/courses/:id/unpublish published → draft (idempotent)
  *   POST   /admin/courses/:id/archive   archive (nothing is deleted)
  *   PUT    /admin/courses/:id/teachers  replace the assigned teachers
  *
@@ -123,6 +126,22 @@ export const coursesRoutes: FastifyPluginAsync = async (app) => {
       course: await archiveCourse(request.params.id, actorId(request), deps(request)),
     }),
   );
+
+  for (const [action, to] of [
+    ['publish', 'published'],
+    ['unpublish', 'draft'],
+  ] as const) {
+    app.post<{ Params: { id: string } }>(
+      `/admin/courses/:id/${action}`,
+      {
+        preHandler: adminOnly,
+        schema: { params: courseIdParamsSchema, response: { 200: singleCourseResponse } },
+      },
+      async (request) => ({
+        course: await setPublishState(request.params.id, to, actorId(request), deps(request)),
+      }),
+    );
+  }
 
   app.put<{ Params: { id: string }; Body: CourseTeachersInput }>(
     '/admin/courses/:id/teachers',

@@ -1,15 +1,19 @@
 /**
  * Admin course management (F-301).
  *
- * - Create → always `draft` (publishing is F-303). Title trimmed; slug as
+ * - Create → always `draft`; publish it below. Title trimmed; slug as
  *   sent (the schema only admits lower-case slugs); description optional,
  *   blank = none. A slug in use — by any course, archived included — → 409
  *   `SLUG_TAKEN`.
  * - List → newest first, paginated; `q` matches title or slug literally;
  *   `status` filters; without one, archived courses are left out.
  * - Get → any course, archived included.
- * - Edit → title / slug / description. Status is not editable here (publish
- *   is F-303, archive below). An archived course is read-only → 409.
+ * - Edit → title / slug / description. Status is not editable here (publish,
+ *   unpublish and archive below). An archived course is read-only → 409.
+ * - Publish / unpublish (F-303) → `draft` ⇄ `published`; idempotent (the
+ *   same state again changes and logs nothing); an archived course → 409.
+ *   Only the status moves: teachers, and later enrollments and progress,
+ *   are untouched, so a course can be pulled back and republished.
  * - Archive → `status = archived` + `archived_at`; idempotent; nothing is
  *   deleted (invariant 9).
  *
@@ -263,6 +267,41 @@ export async function archiveCourse(
   });
   if (changed) {
     log.info({ event: 'admin.course.archived', actorId, courseId: id, from }, 'course archived');
+  }
+  return toCourse(row);
+}
+
+/** The states an admin can move a course between with publish / unpublish. */
+export type PublishState = Extract<CourseStatus, 'draft' | 'published'>;
+
+/**
+ * Publish (`published`) or unpublish (`draft`) a course (F-303). Logs
+ * `admin.course.published` / `admin.course.unpublished` on a real change.
+ */
+export async function setPublishState(
+  id: string,
+  to: PublishState,
+  actorId: string,
+  { pool, log }: CourseDeps,
+): Promise<Course> {
+  const { row, changed } = await inTransaction(pool, async (client) => {
+    const current = await fetchCourse(client, id, true);
+    if (!current) throw new NotFoundError('Course not found');
+    if (current.status === 'archived') {
+      throw new ConflictError(
+        `Archived courses cannot be ${to === 'published' ? 'published' : 'unpublished'}`,
+      );
+    }
+    if (current.status === to) return { row: current, changed: false };
+    const { rows } = await client.query<CourseRow>(
+      `UPDATE courses SET status = $2 WHERE id = $1 RETURNING ${COLUMNS}`,
+      [id, to],
+    );
+    return { row: onlyRow(rows), changed: true };
+  });
+  if (changed) {
+    const event = to === 'published' ? 'admin.course.published' : 'admin.course.unpublished';
+    log.info({ event, actorId, courseId: id }, `course ${event.slice('admin.course.'.length)}`);
   }
   return toCourse(row);
 }

@@ -972,11 +972,27 @@ Master Prompt.
 - **User story:** As an admin, I want to publish a course when its syllabus is ready so that
   enrolled students can see it, and unpublish it to pull it back.
 - **Acceptance criteria:**
-  - [ ] `POST /api/v1/admin/courses/:id/publish` and `/unpublish`.
-  - [ ] Only `published` courses appear in student-facing reads.
-  - [ ] Unpublishing does not delete enrollments or progress.
-  - [ ] Tests: student sees published only; unpublish hides it but keeps data.
+  - [x] `POST /api/v1/admin/courses/:id/publish` and `/unpublish`.
+  - [ ] Only `published` courses appear in student-facing reads. *(Deferred to F-504: no
+        student-facing course read exists yet; F-504's central check includes "course
+        published".)*
+  - [x] Unpublishing does not delete enrollments or progress.
+  - [~] Tests: student sees published only; unpublish hides it but keeps data. *("keeps
+        data" tested now; "student sees published only" lands with F-504/F-604.)*
 - **Security:** state transition is admin-only and audited.
+- **Status:** DONE 2026-12-16 (branch `feat/f-303-course-publish`), with one criterion
+  deferred and flagged rather than faked. `setPublishState()` in `courses.service.ts`:
+  `publish` = `draft → published`, `unpublish` = `published → draft`, under the course row
+  lock; the same state again is a no-op (200, nothing logged); archived → 409 `CONFLICT`
+  (archived stays terminal); unknown → 404. Only `status` changes — title, description,
+  teachers (and later enrollments/progress, which reference the course, never its status)
+  are untouched. No `published_at` column (not needed yet). Audit: `admin.course.published`
+  / `admin.course.unpublished` log lines with actor and course ids, until F-1201's audit
+  table. Frontend: Courses page rows get "Publish" (one click) on drafts and "Unpublish"
+  (confirmation dialog: students lose sight of it; data kept) on published courses.
+  Tests: 2 endpoints added to the DB-less 401/403 matrix; 3 new integration tests (lifecycle
+  + idempotence + log, unpublish keeps teachers/fields, archived 409) and 403 checks with real
+  teacher/student sessions; 3 frontend tests.
 
 ---
 

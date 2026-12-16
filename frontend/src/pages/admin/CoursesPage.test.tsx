@@ -179,6 +179,38 @@ describe('CoursesPage', () => {
     expect(await screen.findByText(/was archived/i)).toBeInTheDocument();
   });
 
+  it('publishes a draft in one click', async () => {
+    const { user } = setup();
+    const publish = vi
+      .spyOn(coursesApi, 'publish')
+      .mockResolvedValue(course({ status: 'published' }));
+    expect(screen.queryByRole('button', { name: /^unpublish/i })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Publish Python Basics' }));
+    expect(publish).toHaveBeenCalledWith('c-1');
+    expect(await screen.findByText('Python Basics is published.')).toBeInTheDocument();
+  });
+
+  it('unpublishes only after confirmation', async () => {
+    const { user } = setup(page([course({ status: 'published' })]));
+    const unpublish = vi.spyOn(coursesApi, 'unpublish').mockResolvedValue(course());
+    expect(screen.queryByRole('button', { name: 'Publish Python Basics' })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Unpublish Python Basics' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Unpublish course?' });
+    expect(unpublish).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: 'Unpublish' }));
+    expect(unpublish).toHaveBeenCalledWith('c-1');
+    expect(await screen.findByText(/back to draft/i)).toBeInTheDocument();
+  });
+
+  it('shows a refused publish as an error', async () => {
+    const { user } = setup();
+    vi.spyOn(coursesApi, 'publish').mockRejectedValue(
+      new ApiError(409, 'CONFLICT', 'Archived courses cannot be published'),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Publish Python Basics' }));
+    expect(await screen.findByText('Archived courses cannot be published')).toBeInTheDocument();
+  });
+
   it('shows the primary teacher and how many others', async () => {
     setup(
       page([

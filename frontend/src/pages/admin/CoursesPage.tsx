@@ -62,12 +62,14 @@ type Dialogs =
   | { kind: 'none' }
   | { kind: 'form'; course: Course | null }
   | { kind: 'teacher'; course: Course }
-  | { kind: 'archive'; course: Course };
+  | { kind: 'archive'; course: Course }
+  | { kind: 'unpublish'; course: Course };
 
 /**
  * Admin course catalogue (F-301): search, status filter, pagination; add /
- * edit in a dialog; set the teacher (F-302); archive with confirmation. New courses are drafts —
- * publishing arrives with F-303. The server enforces every rule.
+ * edit in a dialog; set the teacher (F-302); archive with confirmation. New
+ * courses are drafts: publish one in a click, unpublish after confirmation
+ * (F-303). The server enforces every rule.
  */
 export function CoursesPage(): JSX.Element {
   const [search, setSearch] = useState('');
@@ -105,6 +107,24 @@ export function CoursesPage(): JSX.Element {
 
   const refresh = useCallback(() => setReload((n) => n + 1), []);
   const closeDialog = (): void => setDialog({ kind: 'none' });
+
+  async function setPublished(course: Course, publish: boolean): Promise<void> {
+    setBusyId(course.id);
+    try {
+      await (publish ? coursesApi.publish(course.id) : coursesApi.unpublish(course.id));
+      setNotice({
+        text: publish
+          ? `${course.title} is published.`
+          : `${course.title} is back to draft. Students can’t see it now.`,
+      });
+      closeDialog();
+      refresh();
+    } catch (err) {
+      setNotice({ text: messageForError(err), error: true });
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   async function archive(course: Course): Promise<void> {
     setBusyId(course.id);
@@ -219,6 +239,24 @@ export function CoursesPage(): JSX.Element {
                             >
                               Teacher
                             </Button>
+                            {c.status === 'draft' ? (
+                              <Button
+                                size="small"
+                                aria-label={`Publish ${c.title}`}
+                                loading={busyId === c.id}
+                                onClick={() => void setPublished(c, true)}
+                              >
+                                Publish
+                              </Button>
+                            ) : (
+                              <Button
+                                size="small"
+                                aria-label={`Unpublish ${c.title}`}
+                                onClick={() => setDialog({ kind: 'unpublish', course: c })}
+                              >
+                                Unpublish
+                              </Button>
+                            )}
                             <Button
                               size="small"
                               color="error"
@@ -283,6 +321,29 @@ export function CoursesPage(): JSX.Element {
           refresh();
         }}
       />
+
+      <Dialog open={dialog.kind === 'unpublish'} onClose={closeDialog}>
+        <DialogTitle>Unpublish course?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {dialog.kind === 'unpublish' ? dialog.course.title : ''} will go back to draft and
+            students will no longer see it. Its content, teachers, enrollments and progress are
+            kept, and you can publish it again at any time.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={closeDialog}>Cancel</Button>
+          <Button
+            variant="contained"
+            loading={dialog.kind === 'unpublish' && busyId === dialog.course.id}
+            onClick={() => {
+              if (dialog.kind === 'unpublish') void setPublished(dialog.course, false);
+            }}
+          >
+            Unpublish
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Dialog open={dialog.kind === 'archive'} onClose={closeDialog}>
         <DialogTitle>Archive course?</DialogTitle>
