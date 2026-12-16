@@ -32,11 +32,10 @@ const ENDPOINTS: InjectOptions[] = [
   { method: 'PATCH', url: URL, payload: { fullName: 'A' } },
 ];
 
-test('401 anonymous; 403 for admins and (until F-204) teachers', async (t) => {
+test('401 anonymous; 403 for admins (no profile, F-204: no back door)', async (t) => {
   for (const [role, status] of [
     [null, 401],
     ['admin', 403],
-    ['teacher', 403],
   ] as const) {
     const app = await appAs(role);
     t.after(() => app.close());
@@ -47,26 +46,28 @@ test('401 anonymous; 403 for admins and (until F-204) teachers', async (t) => {
   }
 });
 
-test('an edit must name an allowed field, with a valid value', async (t) => {
-  const app = await appAs('student');
-  t.after(() => app.close());
-  const patch = (payload: object) =>
-    app.inject({ method: 'PATCH', url: URL, headers: fromSpa, payload });
+for (const role of ['student', 'teacher'] as const) {
+  test(`${role}: an edit must name an allowed field, with a valid value`, async (t) => {
+    const app = await appAs(role);
+    t.after(() => app.close());
+    const patch = (payload: object) =>
+      app.inject({ method: 'PATCH', url: URL, headers: fromSpa, payload });
 
-  for (const payload of [
-    {},
-    // Only non-editable fields: stripped, leaving nothing to change.
-    { email: 'new@example.test' },
-    { role: 'admin', status: 'active' },
-    { fullName: '   ' },
-    { fullName: 'x'.repeat(201) },
-    { phone: 'call me' },
-  ]) {
-    const res = await patch(payload);
-    assert.equal(res.statusCode, 400, JSON.stringify(payload));
-    assert.equal(res.json().error.code, 'VALIDATION_ERROR');
-  }
-});
+    for (const payload of [
+      {},
+      // Only non-editable fields: stripped, leaving nothing to change.
+      { email: 'new@example.test' },
+      { role: 'admin', status: 'active' },
+      { fullName: '   ' },
+      { fullName: 'x'.repeat(201) },
+      { phone: 'call me' },
+    ]) {
+      const res = await patch(payload);
+      assert.equal(res.statusCode, 400, JSON.stringify(payload));
+      assert.equal(res.json().error.code, 'VALIDATION_ERROR');
+    }
+  });
+}
 
 test('there is no way to name another user', async (t) => {
   const app = await appAs('student');

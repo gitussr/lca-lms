@@ -5,7 +5,7 @@ import { AppRoutes } from './AppRoutes.js';
 import { studentsApi } from './api/students.js';
 import { teachersApi } from './api/teachers.js';
 import { coursesApi } from './api/courses.js';
-import { profileApi } from './api/profile.js';
+import { profileApi, type AssignedCourse } from './api/profile.js';
 import { AuthContext } from './auth/auth-context.js';
 import { authedAs, fakeAuth } from './test/renderWithAuth.js';
 import type { AuthContextValue } from './auth/auth-context.js';
@@ -18,6 +18,21 @@ function renderRoute(path: string, auth: AuthContextValue) {
       </MemoryRouter>
     </AuthContext.Provider>,
   );
+}
+
+function mockProfile(courses?: AssignedCourse[]) {
+  vi.spyOn(profileApi, 'get').mockResolvedValue({
+    profile: {
+      id: 'u-test',
+      email: 'u-test@example.test',
+      fullName: 'Test User',
+      phone: null,
+      status: 'active',
+      createdAt: '2026-12-09T09:00:00.000Z',
+      updatedAt: '2026-12-09T09:00:00.000Z',
+    },
+    ...(courses ? { courses } : {}),
+  });
 }
 
 describe('AppRoutes', () => {
@@ -47,15 +62,7 @@ describe('AppRoutes', () => {
   });
 
   it('serves the student profile page with the student nav', async () => {
-    vi.spyOn(profileApi, 'get').mockResolvedValue({
-      id: 'u-test',
-      email: 'u-test@example.test',
-      fullName: 'Test User',
-      phone: null,
-      status: 'active',
-      createdAt: '2026-12-09T09:00:00.000Z',
-      updatedAt: '2026-12-09T09:00:00.000Z',
-    });
+    mockProfile();
     renderRoute('/profile', authedAs({ role: 'student' }));
     const nav = screen.getByRole('navigation', { name: /student navigation/i });
     expect(within(nav).getByRole('link', { name: 'My profile' })).toHaveAttribute(
@@ -68,6 +75,23 @@ describe('AppRoutes', () => {
   it('keeps the student profile page out of reach for a teacher', () => {
     renderRoute('/profile', authedAs({ role: 'teacher' }));
     expect(screen.queryByRole('heading', { name: 'My profile' })).not.toBeInTheDocument();
+  });
+
+  it('serves the teacher profile page with the teacher nav', async () => {
+    mockProfile([]);
+    renderRoute('/teacher/profile', authedAs({ role: 'teacher' }));
+    const nav = screen.getByRole('navigation', { name: /teacher navigation/i });
+    expect(within(nav).getByRole('link', { name: 'My profile' })).toHaveAttribute(
+      'href',
+      '/teacher/profile',
+    );
+    expect(await screen.findByRole('heading', { name: 'My profile' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'My courses' })).toBeInTheDocument();
+  });
+
+  it('keeps the teacher profile page out of reach for a student', () => {
+    renderRoute('/teacher/profile', authedAs({ role: 'student' }));
+    expect(screen.queryByRole('heading', { name: 'My courses' })).not.toBeInTheDocument();
   });
 
   it('keeps the admin area out of reach for a student', () => {

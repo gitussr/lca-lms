@@ -891,10 +891,23 @@ Master Prompt.
 - **User story:** As a teacher, I want to view my profile and assigned courses so that I know
   my responsibilities.
 - **Acceptance criteria:**
-  - [ ] `GET /api/v1/me/profile` returns teacher profile + list of assigned courses.
-  - [ ] Editable fields limited by allow-list (decision on which).
-  - [ ] Tests: teacher sees only own assignments.
+  - [x] `GET /api/v1/me/profile` returns teacher profile + list of assigned courses.
+  - [x] Editable fields limited by allow-list (decision on which).
+  - [x] Tests: teacher sees only own assignments.
 - **Security:** no access to admin user-management endpoints.
+- **Status:** DONE 2026-12-16 (branch `feat/f-204-teacher-profile`). `/me/profile` now admits
+  `student` and `teacher` (admins still 403). Decision 2026-12-09: teachers edit the same
+  allow-list as students — `fullName` + `phone`; email, role and status stay admin-only.
+  Teachers' GET and PATCH responses add `courses: [{ id, title, slug, status, isPrimary }]`
+  (allow-list schema): only the caller's own `course_teacher` rows, archived courses left out,
+  by title; read fresh on every request (`listAssignedCourses()` in
+  `courses/course-teachers.service.ts`), so an unassign or archive shows on the next load.
+  No co-teacher names or other teachers' courses are exposed. Students' response is
+  unchanged (`profile` only). Frontend: teacher nav "My profile" → `/teacher/profile` — the
+  shared `ProfilePage` plus a read-only "My courses" card (status chip, "Primary teacher"
+  chip, empty state). Tests: DB-less route tests now cover teachers, 6 integration tests
+  (own assignments only, unassign/archive, edit allow-list, no admin endpoints, students get
+  no list), 6 new frontend tests.
 
 ---
 
