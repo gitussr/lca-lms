@@ -11,6 +11,8 @@
  * - An archived course is read-only → 409.
  * - Sending the current list again changes (and logs) nothing.
  *
+ * `listAssignedCourses` is the teacher's own list for their profile (F-204).
+ *
  * `isTeacherAssigned` is the check that teacher content routes (F-601 on)
  * build on. It reads the table on every call — never cached, never stored in
  * the session — so unassigning takes effect on the teacher's next request.
@@ -19,7 +21,13 @@ import type { Pool, PoolClient } from 'pg';
 
 import { ConflictError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import { inTransaction } from '../../shared/sql.js';
-import { fetchCourse, toCourse, type Course, type CourseDeps } from './courses.service.js';
+import {
+  fetchCourse,
+  toCourse,
+  type Course,
+  type CourseDeps,
+  type CourseStatus,
+} from './courses.service.js';
 
 export interface CourseTeachersInput {
   teacherIds: string[];
@@ -142,4 +150,46 @@ export async function isTeacherAssigned(
     [courseId, teacherId],
   );
   return rowCount === 1;
+}
+
+/** A course as its assigned teacher sees it on their profile (F-204). */
+export interface AssignedCourse {
+  id: string;
+  title: string;
+  slug: string;
+  status: CourseStatus;
+  isPrimary: boolean;
+}
+
+/**
+ * The courses `teacherId` is assigned to, by title. Archived courses are left
+ * out: they are hidden and read-only (invariant 9), not a current
+ * responsibility. Only this teacher's own rows are read — co-teachers and
+ * other teachers' courses never appear.
+ */
+export async function listAssignedCourses(
+  db: Pool | PoolClient,
+  teacherId: string,
+): Promise<AssignedCourse[]> {
+  const { rows } = await db.query<{
+    id: string;
+    title: string;
+    slug: string;
+    status: CourseStatus;
+    is_primary: boolean;
+  }>(
+    `SELECT c.id, c.title, c.slug, c.status, ct.is_primary
+       FROM course_teacher ct
+       JOIN courses c ON c.id = ct.course_id
+      WHERE ct.teacher_id = $1 AND c.status <> 'archived'
+      ORDER BY lower(c.title), c.id`,
+    [teacherId],
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    slug: r.slug,
+    status: r.status,
+    isPrimary: r.is_primary,
+  }));
 }

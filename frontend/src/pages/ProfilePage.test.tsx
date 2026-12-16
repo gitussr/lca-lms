@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '../api/client.js';
-import { profileApi, type OwnProfile } from '../api/profile.js';
+import { profileApi, type AssignedCourse, type OwnProfile } from '../api/profile.js';
 import { authedAs, renderWithAuth } from '../test/renderWithAuth.js';
 import { ProfilePage } from './ProfilePage.js';
 
@@ -24,7 +24,7 @@ function profile(overrides: Partial<OwnProfile> = {}): OwnProfile {
 }
 
 function setup(initial = profile()) {
-  vi.spyOn(profileApi, 'get').mockResolvedValue(initial);
+  vi.spyOn(profileApi, 'get').mockResolvedValue({ profile: initial });
   const auth = authedAs({ role: 'student' });
   const refresh = vi.spyOn(auth, 'refresh');
   const user = userEvent.setup();
@@ -45,7 +45,7 @@ describe('ProfilePage', () => {
     const { user, refresh } = setup();
     const update = vi
       .spyOn(profileApi, 'update')
-      .mockResolvedValue(profile({ fullName: 'Asha R.' }));
+      .mockResolvedValue({ profile: profile({ fullName: 'Asha R.' }) });
     const name = await screen.findByLabelText(/full name/i);
     await user.clear(name);
     await user.type(name, 'Asha R.');
@@ -58,7 +58,9 @@ describe('ProfilePage', () => {
 
   it('clears the phone by sending null', async () => {
     const { user, refresh } = setup();
-    const update = vi.spyOn(profileApi, 'update').mockResolvedValue(profile({ phone: null }));
+    const update = vi
+      .spyOn(profileApi, 'update')
+      .mockResolvedValue({ profile: profile({ phone: null }) });
     await user.clear(await screen.findByLabelText(/phone/i));
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(update).toHaveBeenCalledWith({ phone: null });
@@ -87,5 +89,71 @@ describe('ProfilePage', () => {
     renderWithAuth(<ProfilePage />, { auth: authedAs({ role: 'student' }) });
     expect(await screen.findByText(/could not load your profile/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
+  });
+
+  it('shows no course list to a student', async () => {
+    setup();
+    await screen.findByLabelText(/full name/i);
+    expect(screen.queryByRole('heading', { name: 'My courses' })).not.toBeInTheDocument();
+  });
+});
+
+describe('ProfilePage (teacher, F-204)', () => {
+  const course = (overrides: Partial<AssignedCourse>): AssignedCourse => ({
+    id: 'c-1',
+    title: 'Web Design',
+    slug: 'web-design',
+    status: 'draft',
+    isPrimary: false,
+    ...overrides,
+  });
+
+  function setupTeacher(courses: AssignedCourse[]) {
+    vi.spyOn(profileApi, 'get').mockResolvedValue({
+      profile: profile({ fullName: 'Zoe Das' }),
+      courses,
+    });
+    const user = userEvent.setup();
+    renderWithAuth(<ProfilePage />, {
+      auth: authedAs({ role: 'teacher' }),
+      route: '/teacher/profile',
+    });
+    return { user };
+  }
+
+  it('lists the assigned courses with status and primary flag', async () => {
+    setupTeacher([
+      course({ id: 'c-1', title: 'Python', slug: 'python', status: 'published', isPrimary: true }),
+      course({ id: 'c-2' }),
+    ]);
+    const list = await screen.findByRole('list', { name: 'My courses' });
+    const items = within(list).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent('Python');
+    expect(within(items[0]!).getByText('Primary teacher')).toBeInTheDocument();
+    expect(within(items[0]!).getByText('Published')).toBeInTheDocument();
+    expect(items[1]).toHaveTextContent('Web Design');
+    expect(within(items[1]!).queryByText('Primary teacher')).not.toBeInTheDocument();
+    expect(within(items[1]!).getByText('Draft')).toBeInTheDocument();
+  });
+
+  it('says so when no course is assigned', async () => {
+    setupTeacher([]);
+    expect(await screen.findByText(/not assigned to any courses yet/i)).toBeInTheDocument();
+  });
+
+  it('edits name and phone like a student, and keeps the course list', async () => {
+    const { user } = setupTeacher([course({})]);
+    const update = vi.spyOn(profileApi, 'update').mockResolvedValue({
+      profile: profile({ fullName: 'Zoe D.' }),
+      courses: [course({})],
+    });
+    const name = await screen.findByLabelText(/full name/i);
+    await user.clear(name);
+    await user.type(name, 'Zoe D.');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(update).toHaveBeenCalledWith({ fullName: 'Zoe D.' });
+    expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
+    expect(screen.getByText('Web Design')).toBeInTheDocument();
   });
 });

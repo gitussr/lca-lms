@@ -40,6 +40,7 @@ export function AppRoutes(): JSX.Element {
       <Route element={<ProtectedRoute allow={['teacher']} />}>
         <Route path="/teacher" element={<TeacherLayout />}>
           <Route index element={<PlaceholderDashboard area="Teacher" />} />
+          <Route path="profile" element={<ProfilePage />} />
           <Route path="account/password" element={<ChangePasswordPage />} />
         </Route>
       </Route>

@@ -100,6 +100,21 @@ export const ownProfileBodySchema = {
 
 const { archivedAt: _archivedAt, ...ownProfileProperties } = accountSchema.properties;
 
+/** F-204: a teacher's assigned course, as their own profile shows it. */
+const assignedCourseSchema = {
+  type: 'object',
+  required: ['id', 'title', 'slug', 'status', 'isPrimary'],
+  additionalProperties: false,
+  properties: {
+    id: { type: 'string' },
+    title: { type: 'string' },
+    slug: { type: 'string' },
+    status: { type: 'string' },
+    isPrimary: { type: 'boolean' },
+  },
+} as const;
+
+/** `courses` is present for teachers only (F-204); students get `profile` alone. */
 export const ownProfileResponse = {
   type: 'object',
   required: ['profile'],
@@ -111,5 +126,6 @@ export const ownProfileResponse = {
       additionalProperties: false,
       properties: ownProfileProperties,
     },
+    courses: { type: 'array', items: assignedCourseSchema },
   },
 } as const;
