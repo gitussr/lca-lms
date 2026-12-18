@@ -1124,13 +1124,28 @@ Master Prompt.
 - **User story:** As an admin or an assigned teacher, I want to add, rename, reorder, and
   archive subjects under a course so that the syllabus has top-level structure (§7).
 - **Acceptance criteria:**
-  - [ ] `subjects` table: course_id, title, position, timestamps, `deleted_at`.
-  - [ ] `POST/GET/PATCH/DELETE /api/v1/courses/:courseId/subjects` (+ reorder endpoint).
-  - [ ] Writable by admin, or a teacher assigned to that course; else 403.
-  - [ ] Ordering is explicit (`position`), stable, and adjustable.
-  - [ ] Soft delete.
-  - [ ] Tests: assigned teacher can edit, unassigned teacher cannot, student cannot.
+  - [x] `subjects` table: course_id, title, position, timestamps, `deleted_at`.
+  - [x] `POST/GET/PATCH/DELETE /api/v1/courses/:courseId/subjects` (+ reorder endpoint).
+  - [x] Writable by admin, or a teacher assigned to that course; else 403.
+  - [x] Ordering is explicit (`position`), stable, and adjustable.
+  - [x] Soft delete.
+  - [x] Tests: assigned teacher can edit, unassigned teacher cannot, student cannot.
 - **Security:** object-level check ties every write to course assignment (invariant 6).
+- **Status:** DONE 2026-12-18 (branch `feat/f-601-subjects`). Migration `subjects` (unique
+  live `(course_id, position)` and `(course_id, lower(title))`, trimmed-title CHECK). Routes:
+  `GET/POST /courses/:courseId/subjects`, `PUT …/subjects/order` (`{ subjectIds }`: every
+  live subject exactly once, else 400), `PATCH/DELETE …/subjects/:subjectId` (a subject is
+  only reachable through its own course → 404 otherwise). `authorizeSyllabusCourse` (reused
+  by F-602/F-603): admin any course (unknown → 404, archived → read-only 409 on writes);
+  teacher only while assigned to a non-archived course, else 403 whether or not it exists,
+  logged `access.syllabus.denied`; students 403 by role. Every write locks the course row.
+  New subjects go last; delete closes the gap; positions rewritten in two passes. Max 100
+  subjects per course. Decisions (user, 2026-12-18): titles unique per course,
+  case-insensitive, among live subjects → 409 `SUBJECT_TITLE_TAKEN`; one shared "Content"
+  page — admin from Courses (`/admin/courses/:id/content`), teacher from My profile
+  (`/teacher/courses/:id/content`) — with Move up / Move down buttons (keyboard-friendly, no
+  drag-and-drop), Rename dialog and confirmed Delete. Tests: 3 DB-less route tests, 8
+  integration tests, 8 frontend tests.
 
 #### F-602 — Manage chapters within a subject
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** M · **Depends on:** F-601

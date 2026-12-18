@@ -73,8 +73,8 @@ type Dialogs =
  * Admin course catalogue (F-301): search, status filter, pagination; add /
  * edit in a dialog; set the teacher (F-302); archive with confirmation. New
  * courses are drafts: publish one in a click, unpublish after confirmation
- * (F-303). Enroll a student (F-501); open a course's students (F-503). The
- * server enforces every rule.
+ * (F-303). Enroll a student (F-501); open a course's students (F-503) or
+ * its content (F-601). The server enforces every rule.
  */
 export function CoursesPage(): JSX.Element {
   const [search, setSearch] = useState('');
@@ -243,6 +243,14 @@ export function CoursesPage(): JSX.Element {
                               onClick={() => setDialog({ kind: 'teacher', course: c })}
                             >
                               Teacher
+                            </Button>
+                            <Button
+                              size="small"
+                              component={RouterLink}
+                              to={`/admin/courses/${c.id}/content`}
+                              aria-label={`Content of ${c.title}`}
+                            >
+                              Content
                             </Button>
                             <Button
                               size="small"

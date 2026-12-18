@@ -38,6 +38,7 @@ export const ERROR_CODES = {
   EMAIL_TAKEN: 409,
   SLUG_TAKEN: 409,
   ENROLLMENT_EXISTS: 409,
+  SUBJECT_TITLE_TAKEN: 409,
   PAYLOAD_TOO_LARGE: 413,
   UNSUPPORTED_MEDIA_TYPE: 415,
   TOO_MANY_REQUESTS: 429,
@@ -227,6 +228,18 @@ export class EnrollmentExistsError extends AppError {
       fields: [
         { location: 'body', path: 'studentId', message: 'is already enrolled in this course' },
       ],
+    });
+  }
+}
+
+/**
+ * F-601: another live subject in the same course already has this title
+ * (case-insensitive). Carries a field error for the title input.
+ */
+export class SubjectTitleTakenError extends AppError {
+  constructor() {
+    super(409, 'SUBJECT_TITLE_TAKEN', 'This course already has a subject with this title', {
+      fields: [{ location: 'body', path: 'title', message: 'is already used in this course' }],
     });
   }
 }
