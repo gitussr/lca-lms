@@ -65,14 +65,26 @@ function AssignedCourses({ courses }: { courses: AssignedCourse[] }): JSX.Elemen
                       color={c.status === 'published' ? 'success' : 'info'}
                     />
                   ) : null}
-                  <Button
-                    size="small"
-                    component={RouterLink}
-                    to={`/teacher/courses/${c.id}/students`}
-                    aria-label={`Students of ${c.title}`}
-                  >
-                    Students
-                  </Button>
+                  {c.status !== 'archived' ? (
+                    <>
+                      <Button
+                        size="small"
+                        component={RouterLink}
+                        to={`/teacher/courses/${c.id}/content`}
+                        aria-label={`Content of ${c.title}`}
+                      >
+                        Content
+                      </Button>
+                      <Button
+                        size="small"
+                        component={RouterLink}
+                        to={`/teacher/courses/${c.id}/students`}
+                        aria-label={`Students of ${c.title}`}
+                      >
+                        Students
+                      </Button>
+                    </>
+                  ) : null}
                 </Stack>
               </ListItem>
             ))}
