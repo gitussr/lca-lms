@@ -973,12 +973,11 @@ Master Prompt.
   enrolled students can see it, and unpublish it to pull it back.
 - **Acceptance criteria:**
   - [x] `POST /api/v1/admin/courses/:id/publish` and `/unpublish`.
-  - [ ] Only `published` courses appear in student-facing reads. *(Deferred to F-504: no
-        student-facing course read exists yet; F-504's central check includes "course
-        published".)*
+  - [x] Only `published` courses appear in student-facing reads. *(Closed by F-504
+        2026-12-18: the central check requires "course published"; `GET /me/courses` uses it.)*
   - [x] Unpublishing does not delete enrollments or progress.
-  - [~] Tests: student sees published only; unpublish hides it but keeps data. *("keeps
-        data" tested now; "student sees published only" lands with F-504/F-604.)*
+  - [x] Tests: student sees published only; unpublish hides it but keeps data. *("Published
+        only" tested in F-504's `access.integration.test.ts`.)*
 - **Security:** state transition is admin-only and audited.
 - **Status:** DONE 2026-12-16 (branch `feat/f-303-course-publish`), with one criterion
   deferred and flagged rather than faked. `setPublishState()` in `courses.service.ts`:
@@ -1034,13 +1033,12 @@ Master Prompt.
   be paused or ended without erasing progress.
 - **Acceptance criteria:**
   - [x] `PATCH /api/v1/admin/enrollments/:id` sets status.
-  - [~] `suspended` / `withdrawn` immediately removes course + content access. *(The status
-        is written at once and only `active` will grant access; the read side is F-504's
-        central check — no student-facing course read exists yet.)*
+  - [x] `suspended` / `withdrawn` immediately removes course + content access. *(Closed by
+        F-504 2026-12-18: the central check reads the status on every request.)*
   - [x] Progress records are retained. *(No status change deletes or re-creates the row, so
         progress — F-901, keyed to it or to student + course — survives.)*
-  - [~] Tests: suspend blocks access, reactivate restores it, progress survives. *("row
-        survives every transition" tested now; "blocks / restores access" lands with F-504.)*
+  - [x] Tests: suspend blocks access, reactivate restores it, progress survives. *("Blocks /
+        restores access" tested in F-504's `access.integration.test.ts`.)*
 - **Security:** state-changing, admin-only, audited.
 - **Status:** DONE 2026-12-18 (branch `feat/f-502-enrollment-status`), with the access
   criteria deferred to F-504 and flagged rather than faked. `setEnrollmentStatus()` in
@@ -1073,12 +1071,32 @@ Master Prompt.
   / `canStudentAccessLesson(...)` service so that every student-facing read enforces
   enrollment identically (invariant 3, §13).
 - **Acceptance criteria:**
-  - [ ] Central service checks: user active → role student → active enrollment → course published.
-  - [ ] Used by all student syllabus/lesson/video/live-class reads.
-  - [ ] Returns a structured allow/deny with reason (for logging, not for the client).
-  - [ ] Exhaustive unit tests covering every deny branch.
+  - [x] Central service checks: user active → role student → active enrollment → course published.
+  - [~] Used by all student syllabus/lesson/video/live-class reads. *(Those reads don't exist
+        yet. The only student course read so far, `GET /me/courses`, uses it; F-604 on must
+        call `requireStudentCourseAccess`, and `canStudentAccessLesson` lands with lessons.)*
+  - [x] Returns a structured allow/deny with reason (for logging, not for the client).
+  - [x] Exhaustive unit tests covering every deny branch.
 - **Security:** this is the enforcement point for the §13 authorization chain; reviewed as a
   security-critical component.
+- **Status:** DONE 2026-12-18 (branch `feat/f-504-enrollment-access`).
+  `enrollment/access.service.ts`: `decideCourseAccess(facts)` (pure rule) →
+  `canStudentAccessCourse(db, studentId, courseId)` (one LEFT-JOIN query, never cached) →
+  `{ allowed: true } | { allowed: false, reason }` with reasons `USER_NOT_FOUND`,
+  `USER_NOT_ACTIVE`, `NOT_A_STUDENT`, `NOT_ENROLLED`, `ENROLLMENT_NOT_ACTIVE`,
+  `COURSE_NOT_FOUND`, `COURSE_NOT_PUBLISHED` (first broken link wins).
+  `requireStudentCourseAccess()` is what routes call: a deny is logged
+  (`access.course.denied`, ids + reason) and answered with the same 404 as a missing course,
+  so ids reveal nothing. Decisions (user, 2026-12-18): only `active` enrollments grant access
+  (`completed` does not); add a first use — `GET /api/v1/me/courses` (student-only) lists
+  exactly the allowed courses (title, slug, description, enrolledAt, primary teacher's name),
+  filtered with the same two constants as the rule, and the student home now shows them as
+  "My courses" (a slice of F-1101). Closes the access criteria F-303 and F-502 deferred.
+  Tests: 6 unit tests (every reason, an exhaustive 380-combination check against an
+  independent reference, the 404-and-log helper); 5 integration tests (each admin change —
+  suspend/reactivate/withdraw/complete, unpublish/republish/archive, deactivate/reactivate —
+  takes effect on the next check; ids alone grant nothing; `/me/courses` equals the allowed
+  set over every course × enrollment status); 1 DB-less route test; 3 frontend tests.
 
 ---
 
