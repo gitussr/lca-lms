@@ -37,6 +37,7 @@ export const ERROR_CODES = {
   CONFLICT: 409,
   EMAIL_TAKEN: 409,
   SLUG_TAKEN: 409,
+  ENROLLMENT_EXISTS: 409,
   PAYLOAD_TOO_LARGE: 413,
   UNSUPPORTED_MEDIA_TYPE: 415,
   TOO_MANY_REQUESTS: 429,
@@ -211,6 +212,21 @@ export class SlugTakenError extends AppError {
   constructor() {
     super(409, 'SLUG_TAKEN', 'Another course already uses this slug', {
       fields: [{ location: 'body', path: 'slug', message: 'is already in use' }],
+    });
+  }
+}
+
+/**
+ * F-501: the student already has an enrollment in this course, whatever its
+ * status. Changing that enrollment's status (F-502) is the way to re-enroll.
+ * Carries a field error so a form can show it under the student input.
+ */
+export class EnrollmentExistsError extends AppError {
+  constructor() {
+    super(409, 'ENROLLMENT_EXISTS', 'This student is already enrolled in this course', {
+      fields: [
+        { location: 'body', path: 'studentId', message: 'is already enrolled in this course' },
+      ],
     });
   }
 }
