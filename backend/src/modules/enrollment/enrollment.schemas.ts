@@ -1,5 +1,7 @@
+import { ENROLLMENT_STATUSES } from './enrollment.service.js';
+
 /**
- * JSON schemas for the admin enrollment routes (F-501). Response schemas
+ * JSON schemas for the admin enrollment routes (F-501, F-502). Response schemas
  * double as allow-lists: Fastify's serializer drops anything not listed here.
  */
 
@@ -13,6 +15,19 @@ export const enrollBodySchema = {
     studentId: { type: 'string', format: 'uuid' },
     courseId: { type: 'string', format: 'uuid' },
   },
+} as const;
+
+export const enrollmentIdParamsSchema = {
+  type: 'object',
+  required: ['id'],
+  properties: { id: { type: 'string', format: 'uuid' } },
+} as const;
+
+export const enrollmentStatusBodySchema = {
+  type: 'object',
+  required: ['status'],
+  additionalProperties: false,
+  properties: { status: { type: 'string', enum: [...ENROLLMENT_STATUSES] } },
 } as const;
 
 const summary = (props: readonly string[]) =>

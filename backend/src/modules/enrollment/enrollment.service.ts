@@ -1,5 +1,6 @@
 /**
- * Enrolling a student in a course (F-501). The enrollment row is the one
+ * Enrolling a student in a course (F-501) and changing an enrollment's
+ * status (F-502). The enrollment row is the one
  * authoritative grant of a student's access to a course (invariant 3);
  * F-504's `canStudentAccessCourse` is what reads it.
  *
@@ -15,11 +16,29 @@
  *   status change (F-502).
  * - New enrollments are `active`. Logged as `admin.enrollment.created`
  *   (ids only) until F-1201's audit table.
+ *
+ * Status changes (F-502):
+ * - Any status → any other. Only `active` grants access (F-504), so
+ *   suspending or withdrawing ends it on the student's next request.
+ *   "Unenroll" is `withdrawn`; there is no delete — the row, and with it the
+ *   student's progress, is kept (invariant 9), and setting `active` again
+ *   re-enrolls them.
+ * - Back to `active` follows the enroll rules: an inactive or archived
+ *   student → 400 on `status`. Taking access away is never blocked.
+ * - An archived course is read-only → 409. Unknown or soft-deleted
+ *   enrollment → 404.
+ * - The same status again changes and logs nothing. A change is logged as
+ *   `admin.enrollment.status_changed` with `from` / `to`.
  */
 import type { FastifyBaseLogger } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 
-import { ConflictError, EnrollmentExistsError, ValidationError } from '../../shared/errors.js';
+import {
+  ConflictError,
+  EnrollmentExistsError,
+  NotFoundError,
+  ValidationError,
+} from '../../shared/errors.js';
 import { inTransaction } from '../../shared/sql.js';
 import type { CourseStatus } from '../courses/courses.service.js';
 import type { UserStatus } from '../users/users.model.js';
@@ -96,11 +115,11 @@ async function fetchEnrollment(db: PoolClient, id: string): Promise<EnrollmentRo
        FROM enrollments e
        JOIN users u ON u.id = e.student_id
        JOIN courses c ON c.id = e.course_id
-      WHERE e.id = $1`,
+      WHERE e.id = $1 AND e.deleted_at IS NULL`,
     [id],
   );
   const row = rows[0];
-  if (!row) throw new Error('enrollments: inserted row not found');
+  if (!row) throw new NotFoundError('Enrollment not found');
   return row;
 }
 
@@ -179,5 +198,74 @@ export async function enrollStudent(
     },
     'student enrolled',
   );
+  return enrollment;
+}
+
+export async function setEnrollmentStatus(
+  id: string,
+  to: EnrollmentStatus,
+  actorId: string,
+  { pool, log }: EnrollmentDeps,
+): Promise<Enrollment> {
+  const { enrollment, from } = await inTransaction(pool, async (client) => {
+    // The enrollment row lock serializes concurrent changes; the course and
+    // student are held FOR SHARE so neither can be archived (or the student
+    // deactivated) between the checks and the update.
+    const { rows } = await client.query<{
+      status: EnrollmentStatus;
+      student_id: string;
+      course_status: CourseStatus;
+    }>(
+      `SELECT e.status, e.student_id, c.status AS course_status
+         FROM enrollments e
+         JOIN courses c ON c.id = e.course_id
+        WHERE e.id = $1 AND e.deleted_at IS NULL
+          FOR NO KEY UPDATE OF e
+          FOR SHARE OF c`,
+      [id],
+    );
+    const current = rows[0];
+    if (!current) throw new NotFoundError('Enrollment not found');
+    if (current.course_status === 'archived') {
+      throw new ConflictError('Enrollments in an archived course cannot be changed');
+    }
+    if (current.status === to) {
+      return { enrollment: toEnrollment(await fetchEnrollment(client, id)), from: null };
+    }
+
+    if (to === 'active') {
+      const { rows: students } = await client.query<{
+        status: UserStatus;
+        deleted_at: Date | null;
+      }>('SELECT status, deleted_at FROM users WHERE id = $1 FOR SHARE', [current.student_id]);
+      const student = students[0];
+      const reason =
+        !student || student.deleted_at !== null
+          ? "cannot be active: the student's account is archived"
+          : student.status === 'inactive'
+            ? "cannot be active: the student's account is inactive; reactivate it first"
+            : null;
+      if (reason)
+        throw new ValidationError([{ location: 'body', path: 'status', message: reason }]);
+    }
+
+    await client.query('UPDATE enrollments SET status = $2 WHERE id = $1', [id, to]);
+    return { enrollment: toEnrollment(await fetchEnrollment(client, id)), from: current.status };
+  });
+
+  if (from !== null) {
+    log.info(
+      {
+        event: 'admin.enrollment.status_changed',
+        actorId,
+        enrollmentId: enrollment.id,
+        studentId: enrollment.student.id,
+        courseId: enrollment.course.id,
+        from,
+        to,
+      },
+      'enrollment status changed',
+    );
+  }
   return enrollment;
 }
