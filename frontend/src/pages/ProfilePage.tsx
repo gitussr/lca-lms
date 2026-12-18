@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import type { FormEvent, JSX } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -55,7 +56,7 @@ function AssignedCourses({ courses }: { courses: AssignedCourse[] }): JSX.Elemen
             {courses.map((c) => (
               <ListItem key={c.id} disableGutters divider>
                 <ListItemText primary={c.title} secondary={c.slug} />
-                <Stack direction="row" spacing={1}>
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                   {c.isPrimary ? <Chip size="small" label="Primary teacher" /> : null}
                   {c.status !== 'archived' ? (
                     <Chip
@@ -64,6 +65,14 @@ function AssignedCourses({ courses }: { courses: AssignedCourse[] }): JSX.Elemen
                       color={c.status === 'published' ? 'success' : 'info'}
                     />
                   ) : null}
+                  <Button
+                    size="small"
+                    component={RouterLink}
+                    to={`/teacher/courses/${c.id}/students`}
+                    aria-label={`Students of ${c.title}`}
+                  >
+                    Students
+                  </Button>
                 </Stack>
               </ListItem>
             ))}

@@ -83,3 +83,69 @@ export const studentCoursesResponse = {
     },
   },
 } as const;
+
+const PAGING = {
+  page: { type: 'integer', minimum: 1, maximum: 10_000, default: 1 },
+  pageSize: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
+} as const;
+const STATUS = { type: 'string', enum: [...ENROLLMENT_STATUSES] } as const;
+
+export const enrollmentListQuerySchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    courseId: { type: 'string', format: 'uuid' },
+    studentId: { type: 'string', format: 'uuid' },
+    status: STATUS,
+    ...PAGING,
+  },
+} as const;
+
+const pageOf = (item: object) =>
+  ({
+    type: 'object',
+    required: ['items', 'page', 'pageSize', 'total'],
+    additionalProperties: false,
+    properties: {
+      items: { type: 'array', items: item },
+      page: { type: 'integer' },
+      pageSize: { type: 'integer' },
+      total: { type: 'integer' },
+    },
+  }) as const;
+
+export const enrollmentPageResponse = pageOf(enrollmentSchema);
+
+export const courseIdParamsSchema = enrollmentIdParamsSchema;
+
+export const rosterQuerySchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: { status: STATUS, ...PAGING },
+} as const;
+
+const rosterPage = pageOf({
+  type: 'object',
+  required: ['enrollmentId', 'fullName', 'status', 'enrolledAt'],
+  additionalProperties: false,
+  properties: {
+    enrollmentId: { type: 'string' },
+    fullName: { type: 'string' },
+    status: { type: 'string' },
+    enrolledAt: { type: 'string' },
+  },
+});
+
+export const rosterResponse = {
+  ...rosterPage,
+  required: [...rosterPage.required, 'course'],
+  properties: {
+    ...rosterPage.properties,
+    course: {
+      type: 'object',
+      required: ['id', 'title'],
+      additionalProperties: false,
+      properties: { id: { type: 'string' }, title: { type: 'string' } },
+    },
+  },
+} as const;

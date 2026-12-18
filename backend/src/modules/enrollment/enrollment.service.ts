@@ -1,6 +1,6 @@
 /**
- * Enrolling a student in a course (F-501) and changing an enrollment's
- * status (F-502). The enrollment row is the one
+ * Enrolling a student in a course (F-501), changing an enrollment's status
+ * (F-502) and listing enrollments (F-503). The enrollment row is the one
  * authoritative grant of a student's access to a course (invariant 3);
  * F-504's `canStudentAccessCourse` is what reads it.
  *
@@ -29,6 +29,15 @@
  *   enrollment → 404.
  * - The same status again changes and logs nothing. A change is logged as
  *   `admin.enrollment.status_changed` with `from` / `to`.
+ *
+ * Lists (F-503):
+ * - Admin: every live enrollment, filterable by course, student and status,
+ *   by student name, paginated.
+ * - Teacher roster: only for a course the teacher is assigned to and that
+ *   isn't archived — anything else is 403, whether or not the course exists
+ *   (invariant 6). Least privilege (decision 2026-12-18): name, status and
+ *   enrolled date only, no email or phone. Withdrawn students are left out
+ *   unless asked for with `status=withdrawn`.
  */
 import type { FastifyBaseLogger } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
@@ -36,10 +45,12 @@ import type { Pool, PoolClient } from 'pg';
 import {
   ConflictError,
   EnrollmentExistsError,
+  ForbiddenError,
   NotFoundError,
   ValidationError,
 } from '../../shared/errors.js';
-import { inTransaction } from '../../shared/sql.js';
+import { inTransaction, type Page } from '../../shared/sql.js';
+import { isTeacherAssigned } from '../courses/course-teachers.service.js';
 import type { CourseStatus } from '../courses/courses.service.js';
 import type { UserStatus } from '../users/users.model.js';
 
@@ -105,16 +116,18 @@ function toEnrollment(row: EnrollmentRow): Enrollment {
   };
 }
 
-async function fetchEnrollment(db: PoolClient, id: string): Promise<EnrollmentRow> {
-  const { rows } = await db.query<EnrollmentRow>(
-    `SELECT e.id, e.status, e.enrolled_at, e.created_at, e.updated_at,
+const ENROLLMENT_SELECT = `SELECT e.id, e.status, e.enrolled_at, e.created_at, e.updated_at,
             u.id AS student_id, u.full_name AS student_full_name, u.email AS student_email,
             u.status AS student_status,
             c.id AS course_id, c.title AS course_title, c.slug AS course_slug,
             c.status AS course_status
        FROM enrollments e
        JOIN users u ON u.id = e.student_id
-       JOIN courses c ON c.id = e.course_id
+       JOIN courses c ON c.id = e.course_id`;
+
+async function fetchEnrollment(db: PoolClient, id: string): Promise<EnrollmentRow> {
+  const { rows } = await db.query<EnrollmentRow>(
+    `${ENROLLMENT_SELECT}
       WHERE e.id = $1 AND e.deleted_at IS NULL`,
     [id],
   );
@@ -268,4 +281,116 @@ export async function setEnrollmentStatus(
     );
   }
   return enrollment;
+}
+
+export interface EnrollmentListQuery {
+  courseId?: string;
+  studentId?: string;
+  status?: EnrollmentStatus;
+  page: number;
+  pageSize: number;
+}
+
+/** Admin: live enrollments, any course, by student name then course title. */
+export async function listEnrollments(
+  query: EnrollmentListQuery,
+  { pool }: Pick<EnrollmentDeps, 'pool'>,
+): Promise<Page<Enrollment>> {
+  const where = ['e.deleted_at IS NULL'];
+  const params: unknown[] = [];
+  for (const [column, value] of [
+    ['e.course_id', query.courseId],
+    ['e.student_id', query.studentId],
+    ['e.status', query.status],
+  ] as const) {
+    if (value === undefined) continue;
+    params.push(value);
+    where.push(`${column} = $${params.length}`);
+  }
+  const filter = `WHERE ${where.join(' AND ')}`;
+  const [{ rows: countRows }, { rows }] = await Promise.all([
+    pool.query<{ total: string }>(`SELECT count(*) AS total FROM enrollments e ${filter}`, params),
+    pool.query<EnrollmentRow>(
+      `${ENROLLMENT_SELECT} ${filter}
+       ORDER BY lower(u.full_name), lower(c.title), e.id
+       LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+      [...params, query.pageSize, (query.page - 1) * query.pageSize],
+    ),
+  ]);
+  return {
+    items: rows.map(toEnrollment),
+    page: query.page,
+    pageSize: query.pageSize,
+    total: Number(countRows[0]?.total ?? 0),
+  };
+}
+
+/** One student on a teacher's roster: deliberately no email, phone or ids of the user. */
+export interface RosterEntry {
+  enrollmentId: string;
+  fullName: string;
+  status: EnrollmentStatus;
+  enrolledAt: string;
+}
+
+export interface CourseRoster extends Page<RosterEntry> {
+  course: { id: string; title: string };
+}
+
+export interface RosterQuery {
+  status?: EnrollmentStatus;
+  page: number;
+  pageSize: number;
+}
+
+/** Teacher: the students of a course they are assigned to (invariant 6). */
+export async function listCourseRoster(
+  courseId: string,
+  teacherId: string,
+  query: RosterQuery,
+  { pool, log }: EnrollmentDeps,
+): Promise<CourseRoster> {
+  const { rows: courses } = await pool.query<{ title: string; status: CourseStatus }>(
+    'SELECT title, status FROM courses WHERE id = $1',
+    [courseId],
+  );
+  const course = courses[0];
+  if (
+    !course ||
+    course.status === 'archived' ||
+    !(await isTeacherAssigned(pool, teacherId, courseId))
+  ) {
+    log.info({ event: 'access.roster.denied', teacherId, courseId }, 'course roster denied');
+    throw new ForbiddenError('You are not assigned to this course');
+  }
+
+  const params: unknown[] = [courseId];
+  let statusFilter = `AND e.status <> 'withdrawn'`;
+  if (query.status) {
+    params.push(query.status);
+    statusFilter = `AND e.status = $2`;
+  }
+  const from = `FROM enrollments e JOIN users u ON u.id = e.student_id
+     WHERE e.course_id = $1 AND e.deleted_at IS NULL AND u.deleted_at IS NULL ${statusFilter}`;
+  const [{ rows: countRows }, { rows }] = await Promise.all([
+    pool.query<{ total: string }>(`SELECT count(*) AS total ${from}`, params),
+    pool.query<{ id: string; full_name: string; status: EnrollmentStatus; enrolled_at: Date }>(
+      `SELECT e.id, u.full_name, e.status, e.enrolled_at ${from}
+       ORDER BY lower(u.full_name), e.id
+       LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+      [...params, query.pageSize, (query.page - 1) * query.pageSize],
+    ),
+  ]);
+  return {
+    course: { id: courseId, title: course.title },
+    items: rows.map((r) => ({
+      enrollmentId: r.id,
+      fullName: r.full_name,
+      status: r.status,
+      enrolledAt: r.enrolled_at.toISOString(),
+    })),
+    page: query.page,
+    pageSize: query.pageSize,
+    total: Number(countRows[0]?.total ?? 0),
+  };
 }

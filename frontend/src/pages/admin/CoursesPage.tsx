@@ -24,6 +24,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { coursesApi, type Course, type CoursePage, type CourseStatus } from '../../api/courses.js';
 import { enrollmentsApi } from '../../api/enrollments.js';
+import { Link as RouterLink } from 'react-router-dom';
 import { ErrorState, messageForError } from '../../components/ErrorState.js';
 import { Spinner } from '../../components/Spinner.js';
 import { CourseFormDialog } from './CourseFormDialog.js';
@@ -72,7 +73,8 @@ type Dialogs =
  * Admin course catalogue (F-301): search, status filter, pagination; add /
  * edit in a dialog; set the teacher (F-302); archive with confirmation. New
  * courses are drafts: publish one in a click, unpublish after confirmation
- * (F-303). Enroll a student (F-501). The server enforces every rule.
+ * (F-303). Enroll a student (F-501); open a course's students (F-503). The
+ * server enforces every rule.
  */
 export function CoursesPage(): JSX.Element {
   const [search, setSearch] = useState('');
@@ -241,6 +243,14 @@ export function CoursesPage(): JSX.Element {
                               onClick={() => setDialog({ kind: 'teacher', course: c })}
                             >
                               Teacher
+                            </Button>
+                            <Button
+                              size="small"
+                              component={RouterLink}
+                              to={`/admin/courses/${c.id}/students`}
+                              aria-label={`Students of ${c.title}`}
+                            >
+                              Students
                             </Button>
                             <Button
                               size="small"
