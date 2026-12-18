@@ -10,6 +10,7 @@ import { NotFoundPage } from './pages/NotFoundPage.js';
 import { PlaceholderDashboard } from './pages/PlaceholderDashboard.js';
 import { ProfilePage } from './pages/ProfilePage.js';
 import { SetPasswordPage } from './pages/SetPasswordPage.js';
+import { StudentHomePage } from './pages/StudentHomePage.js';
 import { CoursesPage } from './pages/admin/CoursesPage.js';
 import { StudentsPage } from './pages/admin/StudentsPage.js';
 import { TeachersPage } from './pages/admin/TeachersPage.js';
@@ -31,7 +32,7 @@ export function AppRoutes(): JSX.Element {
 
       <Route element={<ProtectedRoute allow={['student']} />}>
         <Route path="/" element={<StudentLayout />}>
-          <Route index element={<PlaceholderDashboard area="Student" />} />
+          <Route index element={<StudentHomePage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="account/password" element={<ChangePasswordPage />} />
         </Route>

@@ -27,3 +27,19 @@ export const enrollmentsApi = {
   enroll: async (input: EnrollInput) =>
     (await api.post<{ enrollment: Enrollment }>('/admin/enrollments', input)).enrollment,
 };
+
+/** A course the signed-in student can open now (F-504: active enrollment, published course). */
+export interface StudentCourse {
+  id: string;
+  title: string;
+  slug: string;
+  description: string | null;
+  enrolledAt: string;
+  /** The primary teacher's name, if the course has one. */
+  teacherName: string | null;
+}
+
+export const myCoursesApi = {
+  list: async (signal?: AbortSignal) =>
+    (await api.get<{ courses: StudentCourse[] }>('/me/courses', { signal })).courses,
+};

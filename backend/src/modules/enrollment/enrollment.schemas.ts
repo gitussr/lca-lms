@@ -59,3 +59,27 @@ export const singleEnrollmentResponse = {
   additionalProperties: false,
   properties: { enrollment: enrollmentSchema },
 } as const;
+
+export const studentCoursesResponse = {
+  type: 'object',
+  required: ['courses'],
+  additionalProperties: false,
+  properties: {
+    courses: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['id', 'title', 'slug', 'description', 'enrolledAt', 'teacherName'],
+        additionalProperties: false,
+        properties: {
+          id: { type: 'string' },
+          title: { type: 'string' },
+          slug: { type: 'string' },
+          description: { type: ['string', 'null'] },
+          enrolledAt: { type: 'string' },
+          teacherName: { type: ['string', 'null'] },
+        },
+      },
+    },
+  },
+} as const;

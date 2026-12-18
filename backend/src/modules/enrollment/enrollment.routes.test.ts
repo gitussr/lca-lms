@@ -104,3 +104,17 @@ test('writes are refused without the SPA origin (CSRF)', async (t) => {
     assert.equal(res.json().error.code, 'ORIGIN_NOT_ALLOWED');
   }
 });
+
+test('GET /me/courses: 401 anonymous, 403 for admins and teachers', async (t) => {
+  for (const [role, status, code] of [
+    [null, 401, 'UNAUTHORIZED'],
+    ['admin', 403, 'FORBIDDEN'],
+    ['teacher', 403, 'FORBIDDEN'],
+  ] as const) {
+    const app = await appAs(role);
+    t.after(() => app.close());
+    const res = await app.inject({ url: '/api/v1/me/courses' });
+    assert.equal(res.statusCode, status, String(role));
+    assert.equal(res.json().error.code, code);
+  }
+});

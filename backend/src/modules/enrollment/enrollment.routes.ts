@@ -1,11 +1,13 @@
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 
 import { requireRole } from '../auth/authorize.js';
+import { listStudentCourses } from './access.service.js';
 import {
   enrollBodySchema,
   enrollmentIdParamsSchema,
   enrollmentStatusBodySchema,
   singleEnrollmentResponse,
+  studentCoursesResponse,
 } from './enrollment.schemas.js';
 import {
   enrollStudent,
@@ -20,9 +22,10 @@ import {
  *
  *   POST  /admin/enrollments       enroll a student in a course (F-501)
  *   PATCH /admin/enrollments/:id   set its status; withdrawn = unenrolled (F-502)
+ *   GET   /me/courses              the signed-in student's courses (F-504)
  *
- * Admin-only. Lists (F-503) and the enrollment authorization service (F-504)
- * follow.
+ * Admin routes are admin-only. `/me/courses` is student-only and lists
+ * exactly what `access.service.ts` allows. Lists (F-503) follow.
  */
 export const enrollmentRoutes: FastifyPluginAsync = async (app) => {
   const adminOnly = requireRole('admin');
@@ -57,6 +60,17 @@ export const enrollmentRoutes: FastifyPluginAsync = async (app) => {
         request.user!.id,
         deps(request),
       ),
+    }),
+  );
+
+  app.get(
+    '/me/courses',
+    {
+      preHandler: requireRole('student'),
+      schema: { response: { 200: studentCoursesResponse } },
+    },
+    async (request) => ({
+      courses: await listStudentCourses(app.services.pool, request.user!.id),
     }),
   );
 };
