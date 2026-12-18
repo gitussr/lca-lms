@@ -88,6 +88,10 @@ export const coursesApi = {
     (await api.post<{ course: Course }>('/admin/courses', input)).course,
   update: async (id: string, changes: Partial<CourseInput>) =>
     (await api.patch<{ course: Course }>(`/admin/courses/${id}`, changes)).course,
+  publish: async (id: string) =>
+    (await api.post<{ course: Course }>(`/admin/courses/${id}/publish`)).course,
+  unpublish: async (id: string) =>
+    (await api.post<{ course: Course }>(`/admin/courses/${id}/unpublish`)).course,
   archive: async (id: string) =>
     (await api.post<{ course: Course }>(`/admin/courses/${id}/archive`)).course,
   setTeachers: async (id: string, input: CourseTeachersInput) =>

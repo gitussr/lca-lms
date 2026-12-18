@@ -28,6 +28,7 @@ interface Course {
   createdAt: string;
   updatedAt: string;
   archivedAt: string | null;
+  teachers: { id: string }[];
 }
 
 interface CoursePage {
@@ -94,6 +95,10 @@ test(
       app.inject({ method: 'PATCH', url: `${BASE}/${id}`, headers: headers(), payload });
     const archive = (id: string) =>
       app.inject({ method: 'POST', url: `${BASE}/${id}/archive`, headers: headers() });
+    const publish = (id: string, sid = adminSid) =>
+      app.inject({ method: 'POST', url: `${BASE}/${id}/publish`, headers: headers(sid) });
+    const unpublish = (id: string, sid = adminSid) =>
+      app.inject({ method: 'POST', url: `${BASE}/${id}/unpublish`, headers: headers(sid) });
 
     async function created(payload: object): Promise<Course> {
       const res = await create(payload);
@@ -267,6 +272,79 @@ test(
       assert.equal((await archive('00000000-0000-4000-a000-000000000999')).statusCode, 404);
     });
 
+    await t.test('publish / unpublish: draft ⇄ published, idempotent, logged', async () => {
+      const course = await created({ title: 'Python', slug: 'python' });
+      const res = await publish(course.id);
+      assert.equal(res.statusCode, 200, res.body);
+      const published = res.json().course as Course;
+      assert.equal(published.status, 'published');
+      assert.equal(published.archivedAt, null);
+      assert.equal((await list('?status=published')).total, 1);
+      assert.equal((await list('?status=draft')).total, 0);
+
+      // The same state again changes and logs nothing.
+      const again = await publish(course.id);
+      assert.equal(again.statusCode, 200);
+      assert.equal(again.json().course.updatedAt, published.updatedAt);
+
+      const back = await unpublish(course.id);
+      assert.equal(back.statusCode, 200, back.body);
+      assert.equal(back.json().course.status, 'draft');
+      assert.equal((await unpublish(course.id)).statusCode, 200);
+      assert.equal((await publish(course.id)).json().course.status, 'published');
+
+      const events = raw
+        .map((l) => JSON.parse(l) as Record<string, unknown>)
+        .filter((l) => String(l.event).match(/^admin\.course\.(un)?published$/));
+      assert.deepEqual(
+        events.map((e) => [e.event, e.courseId, e.actorId]),
+        [
+          ['admin.course.published', course.id, adminId],
+          ['admin.course.unpublished', course.id, adminId],
+          ['admin.course.published', course.id, adminId],
+        ],
+      );
+
+      for (const unknown of [publish, unpublish]) {
+        assert.equal((await unknown('00000000-0000-4000-a000-000000000999')).statusCode, 404);
+      }
+    });
+
+    await t.test('unpublish keeps everything but the status', async () => {
+      const course = await created({ title: 'Python', slug: 'python', description: 'Basics' });
+      const { user: teacher } = await seedUser(db.pool, { role: 'teacher' });
+      const assign = await app.inject({
+        method: 'PUT',
+        url: `${BASE}/${course.id}/teachers`,
+        headers: headers(),
+        payload: { teacherIds: [teacher.id] },
+      });
+      assert.equal(assign.statusCode, 200, assign.body);
+      await publish(course.id);
+
+      const after = (await unpublish(course.id)).json().course as Course;
+      assert.equal(after.status, 'draft');
+      assert.equal(after.title, 'Python');
+      assert.equal(after.description, 'Basics');
+      assert.deepEqual(
+        after.teachers.map((x) => x.id),
+        [teacher.id],
+        'the assignment survives',
+      );
+    });
+
+    await t.test('archived courses cannot be published or unpublished', async () => {
+      const course = await created({ title: 'Python', slug: 'python' });
+      await publish(course.id);
+      assert.equal((await archive(course.id)).statusCode, 200);
+      for (const action of [publish, unpublish]) {
+        const res = await action(course.id);
+        assert.equal(res.statusCode, 409);
+        assert.equal(res.json().error.code, 'CONFLICT');
+      }
+      assert.equal((await get(course.id)).json().course.status, 'archived');
+    });
+
     await t.test('teachers and students get 403 with a real session', async () => {
       const course = await created({ title: 'Python', slug: 'python' });
       for (const role of ['teacher', 'student'] as const) {
@@ -281,8 +359,11 @@ test(
           payload: { title: 'Mine', slug: `mine-${role}` },
         });
         assert.equal(write.statusCode, 403, role);
+        assert.equal((await publish(course.id, sid)).statusCode, 403, role);
+        assert.equal((await unpublish(course.id, sid)).statusCode, 403, role);
       }
       assert.equal((await list()).total, 1, 'nothing was created');
+      assert.equal((await get(course.id)).json().course.status, 'draft', 'still a draft');
     });
   },
 );
