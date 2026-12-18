@@ -10,6 +10,8 @@ import {
   type CoursePage,
   type CourseTeacher,
 } from '../../api/courses.js';
+import { enrollmentsApi, type Enrollment } from '../../api/enrollments.js';
+import { studentsApi, type Student } from '../../api/students.js';
 import { teachersApi, type Teacher } from '../../api/teachers.js';
 import { authedAs, renderWithAuth } from '../../test/renderWithAuth.js';
 import { CoursesPage } from './CoursesPage.js';
@@ -50,6 +52,22 @@ function listTeachers(...names: [string, string][]) {
   }));
   return vi
     .spyOn(teachersApi, 'list')
+    .mockResolvedValue({ items, page: 1, pageSize: 20, total: items.length });
+}
+
+function listStudents(...students: [string, string, Student['status']?][]) {
+  const items: Student[] = students.map(([id, fullName, status = 'active']) => ({
+    id,
+    fullName,
+    email: `${id}@example.test`,
+    phone: null,
+    status,
+    createdAt: '2026-12-09T09:00:00.000Z',
+    updatedAt: '2026-12-09T09:00:00.000Z',
+    archivedAt: null,
+  }));
+  return vi
+    .spyOn(studentsApi, 'list')
     .mockResolvedValue({ items, page: 1, pageSize: 20, total: items.length });
 }
 
@@ -288,6 +306,83 @@ describe('CoursesPage', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Python Basics has no teacher now.')).toBeInTheDocument();
+  });
+
+  it('enrolls a student found by a server-side search', async () => {
+    const { user } = setup();
+    const students = listStudents(['s-1', 'Riya Das'], ['s-2', 'Old Kid', 'inactive']);
+    const enroll = vi.spyOn(enrollmentsApi, 'enroll').mockResolvedValue({} as Enrollment);
+    await user.click(
+      await screen.findByRole('button', { name: 'Enroll a student in Python Basics' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Enroll student' });
+    expect(within(dialog).getByText(/once the course is published/i)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Enroll' })).toBeDisabled();
+
+    await user.type(within(dialog).getByRole('combobox', { name: 'Student' }), 'riya');
+    await waitFor(() =>
+      expect(students).toHaveBeenLastCalledWith(
+        expect.objectContaining({ q: 'riya' }),
+        expect.anything(),
+      ),
+    );
+    expect(await screen.findByRole('option', { name: /Old Kid/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await user.click(screen.getByRole('option', { name: /Riya Das/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Enroll' }));
+
+    expect(enroll).toHaveBeenCalledWith({ studentId: 's-1', courseId: 'c-1' });
+    expect(await screen.findByText('Riya Das is enrolled in Python Basics.')).toBeInTheDocument();
+  });
+
+  it('shows a duplicate enrollment under the student field', async () => {
+    const { user } = setup(page([course({ status: 'published' })]));
+    listStudents(['s-1', 'Riya Das']);
+    vi.spyOn(enrollmentsApi, 'enroll').mockRejectedValue(
+      new ApiError(409, 'ENROLLMENT_EXISTS', 'This student is already enrolled in this course', {
+        details: {
+          fields: [
+            { location: 'body', path: 'studentId', message: 'is already enrolled in this course' },
+          ],
+        },
+      }),
+    );
+    await user.click(
+      await screen.findByRole('button', { name: 'Enroll a student in Python Basics' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Enroll student' });
+    expect(within(dialog).queryByText(/once the course is published/i)).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('combobox', { name: 'Student' }));
+    await user.click(await screen.findByRole('option', { name: /Riya Das/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Enroll' }));
+
+    expect(
+      await within(dialog).findByText('This student is already enrolled in this course.'),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole('combobox', { name: 'Student' })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+  });
+
+  it('shows a refused enrollment (archived course) in the dialog', async () => {
+    const { user } = setup();
+    listStudents(['s-1', 'Riya Das']);
+    vi.spyOn(enrollmentsApi, 'enroll').mockRejectedValue(
+      new ApiError(409, 'CONFLICT', 'Archived courses cannot take new enrollments'),
+    );
+    await user.click(
+      await screen.findByRole('button', { name: 'Enroll a student in Python Basics' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Enroll student' });
+    await user.click(within(dialog).getByRole('combobox', { name: 'Student' }));
+    await user.click(await screen.findByRole('option', { name: /Riya Das/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Enroll' }));
+    expect(
+      await within(dialog).findByText('Archived courses cannot take new enrollments'),
+    ).toBeInTheDocument();
   });
 
   it('filters by status from page 1', async () => {

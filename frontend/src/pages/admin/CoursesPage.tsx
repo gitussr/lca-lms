@@ -23,10 +23,12 @@ import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { coursesApi, type Course, type CoursePage, type CourseStatus } from '../../api/courses.js';
+import { enrollmentsApi } from '../../api/enrollments.js';
 import { ErrorState, messageForError } from '../../components/ErrorState.js';
 import { Spinner } from '../../components/Spinner.js';
 import { CourseFormDialog } from './CourseFormDialog.js';
 import { CourseTeacherDialog } from './CourseTeacherDialog.js';
+import { EnrollStudentDialog } from './EnrollStudentDialog.js';
 
 const PAGE_SIZES = [10, 20, 50];
 const SEARCH_DELAY_MS = 300;
@@ -62,6 +64,7 @@ type Dialogs =
   | { kind: 'none' }
   | { kind: 'form'; course: Course | null }
   | { kind: 'teacher'; course: Course }
+  | { kind: 'enroll'; course: Course }
   | { kind: 'archive'; course: Course }
   | { kind: 'unpublish'; course: Course };
 
@@ -69,7 +72,7 @@ type Dialogs =
  * Admin course catalogue (F-301): search, status filter, pagination; add /
  * edit in a dialog; set the teacher (F-302); archive with confirmation. New
  * courses are drafts: publish one in a click, unpublish after confirmation
- * (F-303). The server enforces every rule.
+ * (F-303). Enroll a student (F-501). The server enforces every rule.
  */
 export function CoursesPage(): JSX.Element {
   const [search, setSearch] = useState('');
@@ -239,6 +242,13 @@ export function CoursesPage(): JSX.Element {
                             >
                               Teacher
                             </Button>
+                            <Button
+                              size="small"
+                              aria-label={`Enroll a student in ${c.title}`}
+                              onClick={() => setDialog({ kind: 'enroll', course: c })}
+                            >
+                              Enroll
+                            </Button>
                             {c.status === 'draft' ? (
                               <Button
                                 size="small"
@@ -319,6 +329,16 @@ export function CoursesPage(): JSX.Element {
           });
           closeDialog();
           refresh();
+        }}
+      />
+
+      <EnrollStudentDialog
+        course={dialog.kind === 'enroll' ? dialog.course : null}
+        onClose={closeDialog}
+        onSubmit={async (course, student) => {
+          await enrollmentsApi.enroll({ studentId: student.id, courseId: course.id });
+          setNotice({ text: `${student.fullName} is enrolled in ${course.title}.` });
+          closeDialog();
         }}
       />
 

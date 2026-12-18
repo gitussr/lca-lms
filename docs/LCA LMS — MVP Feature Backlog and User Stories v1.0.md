@@ -1003,13 +1003,30 @@ Master Prompt.
 - **User story:** As an admin, I want to enroll a student in a course so that they gain
   access to its syllabus and content.
 - **Acceptance criteria:**
-  - [ ] `enrollments` table: student_id, course_id, status (`active` / `suspended` /
+  - [x] `enrollments` table: student_id, course_id, status (`active` / `suspended` /
         `completed` / `withdrawn`), enrolled_at, timestamps, `deleted_at`.
-  - [ ] Unique constraint on (student_id, course_id) for non-deleted rows.
-  - [ ] `POST /api/v1/admin/enrollments` with student + course.
-  - [ ] Cannot enroll into an archived course; cannot enroll an inactive student.
-  - [ ] Tests: enroll, duplicate rejected, archived course rejected.
+  - [x] Unique constraint on (student_id, course_id) for non-deleted rows.
+  - [x] `POST /api/v1/admin/enrollments` with student + course.
+  - [x] Cannot enroll into an archived course; cannot enroll an inactive student.
+  - [x] Tests: enroll, duplicate rejected, archived course rejected.
 - **Security:** admin-only; the enrollment row is the authoritative access grant (invariant 3).
+- **Status:** DONE 2026-12-18 (branch `feat/f-501-enroll-student`). Migration
+  `1790750000000_enrollments`: `student_id` + constant `student_role` with a composite FK to
+  `users (id, role)` (only a student can be enrolled, enforced by the database), `course_id`
+  FK, status CHECK, `enrolled_by` (the admin), partial unique index on
+  `(student_id, course_id) WHERE deleted_at IS NULL`, no `batch_id` (D4). `enrollStudent()`
+  in `enrollment/enrollment.service.ts` locks the course and student rows `FOR SHARE` for the
+  checks and insert. Decisions (user, 2026-12-18): `pending` students may be enrolled (no
+  access until they set a password), `inactive`/archived/non-students → 400 on `studentId`;
+  draft courses may take enrollments (students see nothing until published — F-504), archived
+  → 409 `CONFLICT`, unknown course → 400 on `courseId`; any existing enrollment, whatever its
+  status → 409 `ENROLLMENT_EXISTS` (new catalogue code; re-enrolling is F-502's status
+  change). New enrollments are `active`. Response = allow-listed enrollment with student and
+  course summaries. Logged `admin.enrollment.created` (ids only) until F-1201. Frontend:
+  "Enroll" on each non-archived Courses row opens a dialog that searches students (inactive
+  listed but not pickable) and shows a duplicate under the field. Tests: 3 DB-less route
+  tests (401/403, id validation, CSRF), 7 integration tests incl. database-level constraint
+  checks, 3 frontend tests.
 
 #### F-502 — Admin: change enrollment status / unenroll
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** S · **Depends on:** F-501
