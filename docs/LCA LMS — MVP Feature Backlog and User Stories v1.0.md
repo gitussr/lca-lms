@@ -1033,11 +1033,27 @@ Master Prompt.
 - **User story:** As an admin, I want to suspend or withdraw an enrollment so that access can
   be paused or ended without erasing progress.
 - **Acceptance criteria:**
-  - [ ] `PATCH /api/v1/admin/enrollments/:id` sets status.
-  - [ ] `suspended` / `withdrawn` immediately removes course + content access.
-  - [ ] Progress records are retained.
-  - [ ] Tests: suspend blocks access, reactivate restores it, progress survives.
+  - [x] `PATCH /api/v1/admin/enrollments/:id` sets status.
+  - [~] `suspended` / `withdrawn` immediately removes course + content access. *(The status
+        is written at once and only `active` will grant access; the read side is F-504's
+        central check — no student-facing course read exists yet.)*
+  - [x] Progress records are retained. *(No status change deletes or re-creates the row, so
+        progress — F-901, keyed to it or to student + course — survives.)*
+  - [~] Tests: suspend blocks access, reactivate restores it, progress survives. *("row
+        survives every transition" tested now; "blocks / restores access" lands with F-504.)*
 - **Security:** state-changing, admin-only, audited.
+- **Status:** DONE 2026-12-18 (branch `feat/f-502-enrollment-status`), with the access
+  criteria deferred to F-504 and flagged rather than faked. `setEnrollmentStatus()` in
+  `enrollment/enrollment.service.ts` locks the enrollment (`FOR NO KEY UPDATE`) and its course
+  and student (`FOR SHARE`). Decisions (user, 2026-12-18): any status → any other; the same
+  status again is a no-op (200, nothing logged); "unenroll" = `withdrawn` — no delete
+  endpoint, and setting `active` again re-enrolls; moving to `active` follows F-501's rules
+  (inactive or archived student → 400 on `status`; pending allowed), while suspending,
+  completing or withdrawing is never blocked; archived course → 409 `CONFLICT`; unknown or
+  soft-deleted enrollment → 404. Logged `admin.enrollment.status_changed` with `from`/`to`
+  (ids only) until F-1201. No UI yet: the status menu lands on F-503's roster. Tests: the
+  PATCH added to the DB-less 401/403 and CSRF checks plus a validation test; 6 integration
+  tests.
 
 #### F-503 — List enrollments
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** S · **Depends on:** F-501

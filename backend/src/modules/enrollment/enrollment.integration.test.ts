@@ -12,7 +12,7 @@ import { seedUser, type SeedUserOptions } from '../../test/seed.js';
 import type { Enrollment } from './enrollment.service.js';
 
 /**
- * F-501 against a real database. Who may call the route is covered by
+ * F-501 / F-502 against a real database. Who may call the route is covered by
  * `enrollment.routes.test.ts`.
  */
 
@@ -23,7 +23,7 @@ const UNKNOWN = '00000000-0000-4000-a000-000000000999';
 const reachable = await isServerReachable();
 
 test(
-  'admin: enroll a student in a course (F-501)',
+  'admin: enroll a student, change enrollment status (F-501, F-502)',
   { skip: reachable ? false : `no Postgres reachable at ${redactUrl(maintenanceUrl())}` },
   async (t) => {
     const db = await createTestDatabase();
@@ -225,6 +225,132 @@ test(
       await assert.rejects(db.pool.query(`UPDATE enrollments SET status = 'paused'`), {
         code: '23514',
       });
+    });
+
+    // ---- F-502: status changes -------------------------------------------
+
+    const setStatus = (id: string, status: string) =>
+      app.inject({
+        method: 'PATCH',
+        url: `${URL}/${id}`,
+        headers: fromSpa,
+        payload: { status },
+      });
+    async function enrolled(studentId?: string): Promise<Enrollment> {
+      const res = await enroll(studentId ?? (await student()));
+      assert.equal(res.statusCode, 201, res.body);
+      return res.json().enrollment as Enrollment;
+    }
+    const statusChanges = () =>
+      raw
+        .map((l) => JSON.parse(l) as Record<string, unknown>)
+        .filter((l) => l.event === 'admin.enrollment.status_changed');
+
+    await t.test('status: any to any; the row (and its progress) is kept; logged', async () => {
+      const before = await enrolled();
+      const { rows: original } = await db.pool.query(
+        'SELECT id, student_id, course_id, enrolled_at, enrolled_by FROM enrollments',
+      );
+
+      const path = ['suspended', 'active', 'completed', 'withdrawn', 'suspended', 'active'];
+      let from = 'active';
+      for (const to of path) {
+        const res = await setStatus(before.id, to);
+        assert.equal(res.statusCode, 200, `${from} → ${to}: ${res.body}`);
+        const after = res.json().enrollment as Enrollment;
+        assert.equal(after.status, to);
+        assert.equal(after.id, before.id);
+        assert.equal(after.enrolledAt, before.enrolledAt);
+        from = to;
+      }
+
+      const { rows } = await db.pool.query(
+        'SELECT id, student_id, course_id, enrolled_at, enrolled_by FROM enrollments',
+      );
+      assert.deepEqual(rows, original, 'same single row, nothing deleted or re-created');
+
+      const logged = statusChanges();
+      assert.deepEqual(
+        logged.map((l) => [l.from, l.to]),
+        [
+          ['active', 'suspended'],
+          ['suspended', 'active'],
+          ['active', 'completed'],
+          ['completed', 'withdrawn'],
+          ['withdrawn', 'suspended'],
+          ['suspended', 'active'],
+        ],
+      );
+      const { actorId, enrollmentId, studentId, courseId: loggedCourse } = logged[0]!;
+      assert.deepEqual(
+        { actorId, enrollmentId, studentId, courseId: loggedCourse },
+        { actorId: adminId, enrollmentId: before.id, studentId: before.student.id, courseId },
+      );
+    });
+
+    await t.test('status: the same status again is a no-op, not logged', async () => {
+      const { id, updatedAt } = await enrolled();
+      const res = await setStatus(id, 'active');
+      assert.equal(res.statusCode, 200, res.body);
+      assert.equal((res.json().enrollment as Enrollment).updatedAt, updatedAt);
+      assert.equal(statusChanges().length, 0);
+    });
+
+    await t.test('withdrawn = unenrolled; re-enroll by setting active again', async () => {
+      const studentId = await student();
+      const { id } = await enrolled(studentId);
+      assert.equal((await setStatus(id, 'withdrawn')).statusCode, 200);
+      assert.equal((await enroll(studentId)).json().error.code, 'ENROLLMENT_EXISTS');
+      const res = await setStatus(id, 'active');
+      assert.equal(res.statusCode, 200, res.body);
+      assert.equal(await rowCount(), 1);
+    });
+
+    await t.test('status: back to active needs an enrollable student', async () => {
+      const studentId = await student();
+      const { id } = await enrolled(studentId);
+      assert.equal((await setStatus(id, 'suspended')).statusCode, 200);
+
+      await db.pool.query(`UPDATE users SET status = 'inactive' WHERE id = $1`, [studentId]);
+      const inactive = await setStatus(id, 'active');
+      assert.equal(inactive.statusCode, 400, inactive.body);
+      assert.equal(fieldOf(inactive)?.path, 'status');
+      assert.match(fieldOf(inactive)!.message, /inactive/);
+      // Taking access away is never blocked.
+      assert.equal((await setStatus(id, 'withdrawn')).statusCode, 200);
+
+      await db.pool.query(`UPDATE users SET status = 'active', deleted_at = now() WHERE id = $1`, [
+        studentId,
+      ]);
+      const archived = await setStatus(id, 'active');
+      assert.equal(archived.statusCode, 400);
+      assert.match(fieldOf(archived)!.message, /archived/);
+      assert.equal((await setStatus(id, 'completed')).statusCode, 200);
+
+      // A pending student may be active, as at enrollment.
+      const pending = await enrolled(await student({ status: 'pending' }));
+      assert.equal((await setStatus(pending.id, 'suspended')).statusCode, 200);
+      assert.equal((await setStatus(pending.id, 'active')).statusCode, 200);
+    });
+
+    await t.test('status: archived course → 409, nothing changes', async () => {
+      const { id } = await enrolled();
+      await courseAction(courseId, 'archive');
+      const res = await setStatus(id, 'withdrawn');
+      assert.equal(res.statusCode, 409, res.body);
+      assert.equal(res.json().error.code, 'CONFLICT');
+      const { rows } = await db.pool.query('SELECT status FROM enrollments');
+      assert.deepEqual(rows, [{ status: 'active' }]);
+    });
+
+    await t.test('status: unknown or soft-deleted enrollment → 404', async () => {
+      const unknown = await setStatus(UNKNOWN, 'suspended');
+      assert.equal(unknown.statusCode, 404);
+      assert.equal(unknown.json().error.code, 'NOT_FOUND');
+
+      const { id } = await enrolled();
+      await db.pool.query('UPDATE enrollments SET deleted_at = now()');
+      assert.equal((await setStatus(id, 'suspended')).statusCode, 404);
     });
   },
 );

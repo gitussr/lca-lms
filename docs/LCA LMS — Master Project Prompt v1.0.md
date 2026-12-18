@@ -1479,6 +1479,11 @@ This section must be updated after every meaningful development session.
   Pending students and draft courses allowed; inactive/archived students → 400, archived
   course → 409, existing enrollment → 409 `ENROLLMENT_EXISTS`. "Enroll" dialog on the admin
   Courses page)
+- **F-502 — Admin: change enrollment status / unenroll** (`PATCH /admin/enrollments/:id`
+  `{ status }`: any → any, same = no-op; unenroll = `withdrawn`, no delete, row and progress
+  kept; back to `active` needs an enrollable student; archived course → 409; logged with
+  from/to. API only — the status menu arrives with F-503's roster; "access ends" is read by
+  F-504)
 
 ## Current Technology Direction
 
@@ -1503,7 +1508,7 @@ These remain provisional until the relevant technical decisions are formally mad
 
 ## Current Feature
 
-`F-501 — Admin: enroll a student in a course: DONE 2026-12-18. F-303 — Course publish / unpublish: DONE 2026-12-16 (student-facing "published only" enforced in F-504). F-204 — Teacher: view own profile: DONE 2026-12-16. F-302 — Admin: assign teachers to a course: DONE 2026-12-14. F-301 — Admin: CRUD courses: DONE 2026-12-09. F-203 — Student: view & edit own profile: DONE 2026-12-09. F-109 — Admin-triggered password reset / credential issue: DONE 2026-12-09. F-202 — Admin: manage teachers: DONE 2026-12-09. F-201 — Admin: manage students: DONE 2026-12-09. F-110 — Account activation / deactivation: DONE 2026-12-09. F-1303 — Standard error & validation contract: DONE 2026-12-09. F-1302 — CSRF protection & cookie hardening: DONE 2026-12-09. F-1301 — Rate limiting: DONE 2026-12-08. F-108 — Change own password: DONE 2026-12-08. F-107 — Current user endpoint: DONE 2026-12-08. F-106 — Role authorization middleware: DONE 2026-12-08. F-104 — Logout: DONE 2026-12-08. F-010 — Material 3 design system: DONE 2026-12-08. F-105: DONE (merged 2026-12-08). F-103: DONE 2026-10-24. F-001 & F-002: DONE 2026-09-03. F-003 through F-006: DONE 2026-09-05. F-007: DONE 2026-09-07. F-008, F-009, F-101 & F-102: DONE 2026-09-29.`
+`F-502 — Admin: change enrollment status / unenroll: DONE 2026-12-18 (access read side in F-504; UI with F-503). F-501 — Admin: enroll a student in a course: DONE 2026-12-18. F-303 — Course publish / unpublish: DONE 2026-12-16 (student-facing "published only" enforced in F-504). F-204 — Teacher: view own profile: DONE 2026-12-16. F-302 — Admin: assign teachers to a course: DONE 2026-12-14. F-301 — Admin: CRUD courses: DONE 2026-12-09. F-203 — Student: view & edit own profile: DONE 2026-12-09. F-109 — Admin-triggered password reset / credential issue: DONE 2026-12-09. F-202 — Admin: manage teachers: DONE 2026-12-09. F-201 — Admin: manage students: DONE 2026-12-09. F-110 — Account activation / deactivation: DONE 2026-12-09. F-1303 — Standard error & validation contract: DONE 2026-12-09. F-1302 — CSRF protection & cookie hardening: DONE 2026-12-09. F-1301 — Rate limiting: DONE 2026-12-08. F-108 — Change own password: DONE 2026-12-08. F-107 — Current user endpoint: DONE 2026-12-08. F-106 — Role authorization middleware: DONE 2026-12-08. F-104 — Logout: DONE 2026-12-08. F-010 — Material 3 design system: DONE 2026-12-08. F-105: DONE (merged 2026-12-08). F-103: DONE 2026-10-24. F-001 & F-002: DONE 2026-09-03. F-003 through F-006: DONE 2026-09-05. F-007: DONE 2026-09-07. F-008, F-009, F-101 & F-102: DONE 2026-09-29.`
 
 ## Milestone 0 Progress
 
@@ -1541,8 +1546,8 @@ F-202 teacher management and F-109 set-password links done — an admin can now 
 account and hand over a link to activate it, so the account lifecycle works end to end.
 F-203 student profile, F-301 courses, F-302 teacher assignment, F-204 teacher profile and
 F-303 publish / unpublish done — Epic 3 complete. Epic 5 enrollment started: F-501 (admin
-enrolls a student) done. Next: F-502 (change enrollment status / unenroll), then F-504
-(enrollment authorization service), then F-503 (list enrollments).
+enrolls a student) and F-502 (status changes / unenroll) done. Next: F-504 (enrollment
+authorization service), then F-503 (list enrollments + roster UI with the status menu).
 Email delivery of links waits on an email-provider decision (F-1101). F-1304 needs F-504. Still open: `main` branch protection; gitleaks allowlist
 for the `seed-admin.test.ts` fixture; the vitest moderate advisory (dev-only, needs vitest 5);
 production deployments must set `TRUST_PROXY` to match their reverse proxy.
