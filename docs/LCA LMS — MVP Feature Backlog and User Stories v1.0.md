@@ -1059,11 +1059,28 @@ Master Prompt.
   - As an admin, I want to list enrollments by course or by student so that I can audit access.
   - As a teacher, I want to see the students enrolled in my assigned courses so that I know my class.
 - **Acceptance criteria:**
-  - [ ] `GET /api/v1/admin/enrollments?courseId=&studentId=` (admin, any course).
-  - [ ] `GET /api/v1/teacher/courses/:id/students` (teacher, only assigned courses → else 403).
-  - [ ] Paginated.
-  - [ ] Tests: teacher blocked from a non-assigned course's roster; student has no access to either endpoint.
+  - [x] `GET /api/v1/admin/enrollments?courseId=&studentId=` (admin, any course).
+  - [x] `GET /api/v1/teacher/courses/:id/students` (teacher, only assigned courses → else 403).
+  - [x] Paginated.
+  - [x] Tests: teacher blocked from a non-assigned course's roster; student has no access to either endpoint.
 - **Security:** teacher scoping enforced via `course_teacher` (§19 Q6, invariant 6).
+- **Status:** DONE 2026-12-18 (branch `feat/f-503-enrollment-lists`). Admin list
+  (`listEnrollments`): live enrollments filtered by `courseId` / `studentId` / `status`, by
+  student name then course title, paginated, full enrollment shape. Teacher roster
+  (`listCourseRoster`): 403 `FORBIDDEN` unless the teacher is assigned (`isTeacherAssigned`,
+  read live) to a non-archived course — the same 403 for unknown ids, logged
+  `access.roster.denied`. Decisions (user, 2026-12-18): least privilege — the roster carries
+  name, enrollment status and enrolled date only (no email, phone or user id); all statuses
+  shown and labelled, withdrawn left out unless `status=withdrawn`; archived students left
+  out. UI: admin "Students" button on each Courses row → `/admin/courses/:id/students`
+  (status filter, pagination, per-row status menu from F-502 — Reactivate / Suspend / Mark
+  completed / Withdraw…, withdrawing confirmed —, Enroll student; archived course
+  read-only); teacher "Students" link on each course in My profile → `/teacher/courses/:id/
+  students` (names + status chips, "show withdrawn" switch). Tests: 3 DB-less route tests
+  (401/403 both endpoints incl. students, query validation); 4 integration tests (filters,
+  order, pagination, soft-deleted hidden; roster fields and no email; co-teacher allowed;
+  403 for another teacher's / unknown course, after unassignment and after archiving);
+  8 frontend tests.
 
 #### F-504 — Enrollment authorization service
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** M · **Depends on:** F-501

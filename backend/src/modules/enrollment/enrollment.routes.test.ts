@@ -118,3 +118,59 @@ test('GET /me/courses: 401 anonymous, 403 for admins and teachers', async (t) =>
     assert.equal(res.json().error.code, code);
   }
 });
+
+test('GET /admin/enrollments: 401 anonymous, 403 for teachers and students', async (t) => {
+  for (const [role, status] of [
+    [null, 401],
+    ['teacher', 403],
+    ['student', 403],
+  ] as const) {
+    const app = await appAs(role);
+    t.after(() => app.close());
+    const res = await app.inject({ url: URL });
+    assert.equal(res.statusCode, status, String(role));
+  }
+});
+
+test('GET /teacher/courses/:id/students: 401 anonymous, 403 for admins and students', async (t) => {
+  for (const [role, status] of [
+    [null, 401],
+    ['admin', 403],
+    ['student', 403],
+  ] as const) {
+    const app = await appAs(role);
+    t.after(() => app.close());
+    const res = await app.inject({ url: `/api/v1/teacher/courses/${COURSE}/students` });
+    assert.equal(res.statusCode, status, String(role));
+  }
+});
+
+test('list and roster validate their query', async (t) => {
+  const admin = await appAs('admin');
+  t.after(() => admin.close());
+  for (const [query, path] of [
+    ['courseId=nope', 'courseId'],
+    ['studentId=1', 'studentId'],
+    ['status=paused', 'status'],
+    ['page=0', 'page'],
+    ['pageSize=101', 'pageSize'],
+  ] as const) {
+    const res = await admin.inject({ url: `${URL}?${query}` });
+    assert.equal(res.statusCode, 400, query);
+    const fields = res.json().error.details.fields as { path: string }[];
+    assert.ok(
+      fields.some((f) => f.path === path),
+      `${query} → ${JSON.stringify(fields)}`,
+    );
+  }
+
+  const teacher = await appAs('teacher');
+  t.after(() => teacher.close());
+  for (const url of [
+    '/api/v1/teacher/courses/not-a-uuid/students',
+    `/api/v1/teacher/courses/${COURSE}/students?status=gone`,
+  ]) {
+    const res = await teacher.inject({ url });
+    assert.equal(res.statusCode, 400, url);
+  }
+});

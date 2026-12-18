@@ -84,6 +84,8 @@ export function slugify(title: string): string {
 export const coursesApi = {
   list: (query: CourseQuery, signal?: AbortSignal) =>
     api.get<CoursePage>(courseListPath(query), { signal }),
+  get: async (id: string, signal?: AbortSignal) =>
+    (await api.get<{ course: Course }>(`/admin/courses/${id}`, { signal })).course,
   create: async (input: CourseInput) =>
     (await api.post<{ course: Course }>('/admin/courses', input)).course,
   update: async (id: string, changes: Partial<CourseInput>) =>
