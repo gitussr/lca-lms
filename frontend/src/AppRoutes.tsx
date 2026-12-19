@@ -16,6 +16,7 @@ import { CoursesPage } from './pages/admin/CoursesPage.js';
 import { StudentsPage } from './pages/admin/StudentsPage.js';
 import { TeachersPage } from './pages/admin/TeachersPage.js';
 import { CourseContentPage } from './pages/syllabus/CourseContentPage.js';
+import { SubjectChaptersPage } from './pages/syllabus/SubjectChaptersPage.js';
 import { CourseRosterPage } from './pages/teacher/CourseRosterPage.js';
 
 /**
@@ -47,6 +48,7 @@ export function AppRoutes(): JSX.Element {
           <Route path="profile" element={<ProfilePage />} />
           <Route path="courses/:id/students" element={<CourseRosterPage />} />
           <Route path="courses/:id/content" element={<CourseContentPage />} />
+          <Route path="subjects/:subjectId/chapters" element={<SubjectChaptersPage />} />
           <Route path="account/password" element={<ChangePasswordPage />} />
         </Route>
       </Route>
@@ -59,6 +61,7 @@ export function AppRoutes(): JSX.Element {
           <Route path="courses" element={<CoursesPage />} />
           <Route path="courses/:id/students" element={<CourseStudentsPage />} />
           <Route path="courses/:id/content" element={<CourseContentPage />} />
+          <Route path="subjects/:subjectId/chapters" element={<SubjectChaptersPage />} />
           <Route path="account/password" element={<ChangePasswordPage />} />
         </Route>
       </Route>
