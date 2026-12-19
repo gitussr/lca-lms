@@ -8,7 +8,7 @@
  * An admin gets 404 for an unknown course, and an archived course's syllabus
  * is read-only (409 on writes).
  *
- * - Order is explicit: `position` 1..n among live subjects. New subjects go
+ * - Order is explicit: `position` 1..n among live subjects (see positions.ts). New subjects go
  *   last; a delete closes the gap; a reorder names every live subject once.
  * - Titles are trimmed, and unique per course case-insensitively among live
  *   subjects (decision 2026-12-18) → 409 `SUBJECT_TITLE_TAKEN`.
@@ -27,11 +27,11 @@ import {
   ForbiddenError,
   NotFoundError,
   SubjectTitleTakenError,
-  ValidationError,
 } from '../../shared/errors.js';
 import { inTransaction } from '../../shared/sql.js';
 import { isTeacherAssigned } from '../courses/course-teachers.service.js';
 import type { CourseStatus } from '../courses/courses.service.js';
+import { closeGap, countLive, LEVELS, reorder } from './positions.js';
 
 /** More than any real course needs; bounds a reorder request. */
 export const MAX_SUBJECTS_PER_COURSE = 100;
@@ -133,32 +133,6 @@ async function liveSubjects(db: Pool | PoolClient, courseId: string): Promise<Su
   return rows.map(toSubject);
 }
 
-/**
- * Give live subjects the positions in `target` (a query yielding `id, pos`).
- * Two passes, because the unique index on (course_id, position) is checked
- * row by row: rows that move first go to their negated target — distinct
- * from each other and from every row that stays — then flip back.
- */
-async function applyPositions(
-  client: PoolClient,
-  courseId: string,
-  target: string,
-  params: unknown[] = [],
-): Promise<void> {
-  await client.query(
-    `WITH target AS (${target})
-     UPDATE subjects s SET position = -t.pos
-       FROM target t
-      WHERE s.id = t.id AND s.course_id = $1 AND s.deleted_at IS NULL AND s.position <> t.pos`,
-    [courseId, ...params],
-  );
-  await client.query(
-    `UPDATE subjects SET position = -position
-      WHERE course_id = $1 AND deleted_at IS NULL AND position < 0`,
-    [courseId],
-  );
-}
-
 export async function listSubjects(
   actor: SyllabusActor,
   courseId: string,
@@ -176,12 +150,7 @@ export async function createSubject(
 ): Promise<Subject> {
   const subject = await inTransaction(pool, async (client) => {
     await authorizeSyllabusCourse(client, actor, courseId, { write: true, log });
-    const { rows: counts } = await client.query<{ n: number; last: number }>(
-      `SELECT count(*)::int AS n, coalesce(max(position), 0)::int AS last
-         FROM subjects WHERE course_id = $1 AND deleted_at IS NULL`,
-      [courseId],
-    );
-    const { n, last } = counts[0]!;
+    const { n, last } = await countLive(client, LEVELS.subjects, courseId);
     if (n >= MAX_SUBJECTS_PER_COURSE) {
       throw new ConflictError(`A course can have at most ${MAX_SUBJECTS_PER_COURSE} subjects`);
     }
@@ -248,13 +217,7 @@ export async function deleteSubject(
       [courseId, subjectId],
     );
     if (rowCount !== 1) throw new NotFoundError('Subject not found');
-    // Close the gap: the rest keep their order, numbered 1..n again.
-    await applyPositions(
-      client,
-      courseId,
-      `SELECT id, row_number() OVER (ORDER BY position)::int AS pos
-         FROM subjects WHERE course_id = $1 AND deleted_at IS NULL`,
-    );
+    await closeGap(client, LEVELS.subjects, courseId);
   });
   log.info(
     { event: 'syllabus.subject.deleted', actorId: actor.id, courseId, subjectId },
@@ -271,27 +234,11 @@ export async function reorderSubjects(
 ): Promise<SubjectList> {
   const result = await inTransaction(pool, async (client) => {
     const course = await authorizeSyllabusCourse(client, actor, courseId, { write: true, log });
-    const current = new Set((await liveSubjects(client, courseId)).map((s) => s.id));
-    const wanted = new Set(subjectIds);
-    if (
-      wanted.size !== subjectIds.length ||
-      wanted.size !== current.size ||
-      subjectIds.some((id) => !current.has(id))
-    ) {
-      throw new ValidationError([
-        {
-          location: 'body',
-          path: 'subjectIds',
-          message: 'must list every subject of the course exactly once',
-        },
-      ]);
-    }
-    await applyPositions(
-      client,
-      courseId,
-      `SELECT u.id, u.ord::int AS pos FROM unnest($2::uuid[]) WITH ORDINALITY AS u(id, ord)`,
-      [subjectIds],
-    );
+    const current = (await liveSubjects(client, courseId)).map((s) => s.id);
+    await reorder(client, LEVELS.subjects, courseId, current, subjectIds, {
+      field: 'subjectIds',
+      message: 'must list every subject of the course exactly once',
+    });
     return { course, items: await liveSubjects(client, courseId) };
   });
   log.info(

@@ -54,6 +54,10 @@ describe('CourseContentPage', () => {
     );
     expect(screen.getByRole('button', { name: 'Move Basics up' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Move Functions down' })).toBeDisabled();
+    expect(screen.getByRole('link', { name: 'Chapters of Loops' })).toHaveAttribute(
+      'href',
+      '/teacher/subjects/s-2/chapters',
+    );
   });
 
   it('adds a subject and reloads', async () => {
@@ -135,6 +139,10 @@ describe('CourseContentPage', () => {
     expect(screen.getByRole('link', { name: '← Courses' })).toHaveAttribute(
       'href',
       '/admin/courses',
+    );
+    expect(screen.getByRole('link', { name: 'Chapters of Basics' })).toHaveAttribute(
+      'href',
+      '/admin/subjects/s-1/chapters',
     );
   });
 

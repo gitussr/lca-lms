@@ -9,15 +9,17 @@ import { actAs, fakeAuthenticatedUser } from '../../test/auth.js';
 import { fromSpa } from '../../test/http.js';
 
 /**
- * F-601 checks that never reach Postgres: who passes the role check and what
+ * F-601 / F-602 checks that never reach Postgres: who passes the role check and what
  * input is accepted. The pool fails the test if it is ever used. Course
  * assignment is checked against a real database in
- * `subjects.integration.test.ts`.
+ * `subjects.integration.test.ts` and `chapters.integration.test.ts`.
  */
 
 const COURSE = '00000000-0000-4000-a000-000000000601';
 const SUBJECT = '00000000-0000-4000-a000-000000000602';
+const CHAPTER = '00000000-0000-4000-a000-000000000603';
 const BASE = `/api/v1/courses/${COURSE}/subjects`;
+const CHAPTERS = `/api/v1/subjects/${SUBJECT}/chapters`;
 
 const untouchablePool = {
   connect: () => Promise.reject(new Error('the database must not be reached')),
@@ -36,9 +38,14 @@ const ENDPOINTS: InjectOptions[] = [
   { method: 'PUT', url: `${BASE}/order`, payload: { subjectIds: [SUBJECT] } },
   { method: 'PATCH', url: `${BASE}/${SUBJECT}`, payload: { title: 'Basics' } },
   { method: 'DELETE', url: `${BASE}/${SUBJECT}` },
+  { method: 'GET', url: CHAPTERS },
+  { method: 'POST', url: CHAPTERS, payload: { title: 'Variables' } },
+  { method: 'PUT', url: `${CHAPTERS}/order`, payload: { chapterIds: [CHAPTER] } },
+  { method: 'PATCH', url: `${CHAPTERS}/${CHAPTER}`, payload: { title: 'Variables' } },
+  { method: 'DELETE', url: `${CHAPTERS}/${CHAPTER}` },
 ];
 
-test('every subject endpoint: 401 anonymous, 403 for students', async (t) => {
+test('every subject and chapter endpoint: 401 anonymous, 403 for students', async (t) => {
   for (const [role, status, code] of [
     [null, 401, 'UNAUTHORIZED'],
     ['student', 403, 'FORBIDDEN'],
@@ -63,7 +70,7 @@ test('writes without the SPA origin are refused', async (t) => {
   }
 });
 
-test('subject input is validated before any database work', async (t) => {
+test('subject and chapter input is validated before any database work', async (t) => {
   const app = await appAs('teacher');
   t.after(() => app.close());
 
@@ -81,6 +88,21 @@ test('subject input is validated before any database work', async (t) => {
         payload: { subjectIds: Array.from({ length: 101 }, () => SUBJECT) },
       },
       'subjectIds',
+    ],
+    [{ method: 'GET', url: '/api/v1/subjects/nope/chapters' }, 'subjectId'],
+    [{ method: 'POST', url: CHAPTERS, payload: { title: '' } }, 'title'],
+    [{ method: 'PATCH', url: `${CHAPTERS}/nope`, payload: { title: 'A' } }, 'chapterId'],
+    [
+      { method: 'PUT', url: `${CHAPTERS}/order`, payload: { chapterIds: ['nope'] } },
+      'chapterIds.0',
+    ],
+    [
+      {
+        method: 'PUT',
+        url: `${CHAPTERS}/order`,
+        payload: { chapterIds: Array.from({ length: 101 }, () => CHAPTER) },
+      },
+      'chapterIds',
     ],
   ];
   for (const [endpoint, path] of cases) {

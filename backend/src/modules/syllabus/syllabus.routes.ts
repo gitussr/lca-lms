@@ -2,11 +2,24 @@ import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 
 import { requireRole } from '../auth/authorize.js';
 import {
+  createChapter,
+  deleteChapter,
+  listChapters,
+  renameChapter,
+  reorderChapters,
+} from './chapters.service.js';
+import {
+  chapterBodySchema,
+  chapterListResponse,
+  chapterParamsSchema,
   courseParamsSchema,
+  reorderChaptersBodySchema,
+  singleChapterResponse,
   reorderSubjectsBodySchema,
   singleSubjectResponse,
   subjectBodySchema,
   subjectListResponse,
+  subjectOnlyParamsSchema,
   subjectParamsSchema,
 } from './syllabus.schemas.js';
 import {
@@ -19,7 +32,7 @@ import {
 } from './subjects.service.js';
 
 /**
- * Subjects (F-601); chapters (F-602), lessons (F-603) and the student
+ * Subjects (F-601) and chapters (F-602); lessons (F-603) and the student
  * syllabus tree (F-604) follow.
  *
  * Registered at the /api/v1 prefix by src/app.ts (D9 route groups):
@@ -30,11 +43,20 @@ import {
  *   PATCH  /courses/:courseId/subjects/:subjectId  rename
  *   DELETE /courses/:courseId/subjects/:subjectId  soft delete
  *
+ *   GET    /subjects/:subjectId/chapters             list, in order
+ *   POST   /subjects/:subjectId/chapters             add one (goes last)
+ *   PUT    /subjects/:subjectId/chapters/order       reorder: { chapterIds }
+ *   PATCH  /subjects/:subjectId/chapters/:chapterId  rename
+ *   DELETE /subjects/:subjectId/chapters/:chapterId  soft delete
+ *
  * Admins and teachers pass the role check; the service then lets a teacher
- * through only for a course they're assigned to (invariant 6).
+ * through only for a course they're assigned to (invariant 6) — for
+ * chapters, the course the subject belongs to (invariant 4).
  */
 type CourseParams = { courseId: string };
 type SubjectParams = CourseParams & { subjectId: string };
+type SubjectOnlyParams = { subjectId: string };
+type ChapterParams = SubjectOnlyParams & { chapterId: string };
 
 export const syllabusRoutes: FastifyPluginAsync = async (app) => {
   const editors = requireRole('admin', 'teacher');
@@ -119,6 +141,92 @@ export const syllabusRoutes: FastifyPluginAsync = async (app) => {
         actor(request),
         request.params.courseId,
         request.params.subjectId,
+        deps(request),
+      );
+      return reply.code(204).send();
+    },
+  );
+
+  // --- Chapters (F-602) -----------------------------------------------------
+
+  app.get<{ Params: SubjectOnlyParams }>(
+    '/subjects/:subjectId/chapters',
+    {
+      preHandler: editors,
+      schema: { params: subjectOnlyParamsSchema, response: { 200: chapterListResponse } },
+    },
+    async (request) => listChapters(actor(request), request.params.subjectId, deps(request)),
+  );
+
+  app.post<{ Params: SubjectOnlyParams; Body: { title: string } }>(
+    '/subjects/:subjectId/chapters',
+    {
+      preHandler: editors,
+      schema: {
+        params: subjectOnlyParamsSchema,
+        body: chapterBodySchema,
+        response: { 201: singleChapterResponse },
+      },
+    },
+    async (request, reply) => {
+      const chapter = await createChapter(
+        actor(request),
+        request.params.subjectId,
+        request.body,
+        deps(request),
+      );
+      return reply.code(201).send({ chapter });
+    },
+  );
+
+  app.put<{ Params: SubjectOnlyParams; Body: { chapterIds: string[] } }>(
+    '/subjects/:subjectId/chapters/order',
+    {
+      preHandler: editors,
+      schema: {
+        params: subjectOnlyParamsSchema,
+        body: reorderChaptersBodySchema,
+        response: { 200: chapterListResponse },
+      },
+    },
+    async (request) =>
+      reorderChapters(
+        actor(request),
+        request.params.subjectId,
+        request.body.chapterIds,
+        deps(request),
+      ),
+  );
+
+  app.patch<{ Params: ChapterParams; Body: { title: string } }>(
+    '/subjects/:subjectId/chapters/:chapterId',
+    {
+      preHandler: editors,
+      schema: {
+        params: chapterParamsSchema,
+        body: chapterBodySchema,
+        response: { 200: singleChapterResponse },
+      },
+    },
+    async (request) => ({
+      chapter: await renameChapter(
+        actor(request),
+        request.params.subjectId,
+        request.params.chapterId,
+        request.body,
+        deps(request),
+      ),
+    }),
+  );
+
+  app.delete<{ Params: ChapterParams }>(
+    '/subjects/:subjectId/chapters/:chapterId',
+    { preHandler: editors, schema: { params: chapterParamsSchema } },
+    async (request, reply) => {
+      await deleteChapter(
+        actor(request),
+        request.params.subjectId,
+        request.params.chapterId,
         deps(request),
       );
       return reply.code(204).send();

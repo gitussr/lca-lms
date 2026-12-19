@@ -1152,11 +1152,27 @@ Master Prompt.
 - **User story:** As an admin or assigned teacher, I want to manage chapters under a subject
   so that lessons are grouped logically.
 - **Acceptance criteria:**
-  - [ ] `chapters` table: subject_id, title, position, timestamps, `deleted_at`.
-  - [ ] CRUD + reorder under `/api/v1/subjects/:subjectId/chapters`.
-  - [ ] Same authorization model as F-601 (resolve course via subject).
-  - [ ] Tests: authorization inherited from course assignment; reorder works.
+  - [x] `chapters` table: subject_id, title, position, timestamps, `deleted_at`.
+  - [x] CRUD + reorder under `/api/v1/subjects/:subjectId/chapters`.
+  - [x] Same authorization model as F-601 (resolve course via subject).
+  - [x] Tests: authorization inherited from course assignment; reorder works.
 - **Security:** permission always resolved back to the owning course.
+- **Status:** DONE 2026-12-19 (branch `feat/f-602-chapters`). Migration `chapters` (same
+  shape and indexes as `subjects`: unique live `(subject_id, position)` and
+  `(subject_id, lower(title))`). Routes: `GET/POST /subjects/:subjectId/chapters`,
+  `PUT …/chapters/order` (`{ chapterIds }`), `PATCH/DELETE …/chapters/:chapterId` (a chapter
+  is only reachable through its own subject → 404 otherwise). `authorizeSyllabusSubject`
+  (in `syllabus/chapters.service.ts`, reusable by F-603) looks up the live subject, then
+  defers to F-601's `authorizeSyllabusCourse`: an unknown or deleted subject is 404 for an
+  admin and 403 (logged `access.syllabus.denied`) for a teacher, so ids can't be probed;
+  writes lock the course row, then re-check the subject is still live. Ordering helpers
+  moved to `syllabus/positions.ts` (shared by subjects and chapters, table names from a fixed
+  list). Max 100 chapters per subject. Decisions (following F-601's): titles unique per
+  subject, case-insensitive, among live chapters → 409 `CHAPTER_TITLE_TAKEN`; deleting a
+  subject leaves its chapter rows in place (unreachable with it). UI: each subject on the
+  Content page has a "Chapters" button → `/admin|/teacher/subjects/:subjectId/chapters`,
+  the same editor (now the shared `OrderedItemsEditor` component). Tests: 5 more DB-less
+  route checks, 8 integration tests, 7 frontend tests (+2 assertions on the Content page).
 
 #### F-603 — Manage lessons within a chapter
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** M · **Depends on:** F-602

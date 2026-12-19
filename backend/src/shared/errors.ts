@@ -39,6 +39,7 @@ export const ERROR_CODES = {
   SLUG_TAKEN: 409,
   ENROLLMENT_EXISTS: 409,
   SUBJECT_TITLE_TAKEN: 409,
+  CHAPTER_TITLE_TAKEN: 409,
   PAYLOAD_TOO_LARGE: 413,
   UNSUPPORTED_MEDIA_TYPE: 415,
   TOO_MANY_REQUESTS: 429,
@@ -240,6 +241,18 @@ export class SubjectTitleTakenError extends AppError {
   constructor() {
     super(409, 'SUBJECT_TITLE_TAKEN', 'This course already has a subject with this title', {
       fields: [{ location: 'body', path: 'title', message: 'is already used in this course' }],
+    });
+  }
+}
+
+/**
+ * F-602: another live chapter in the same subject already has this title
+ * (case-insensitive). Carries a field error for the title input.
+ */
+export class ChapterTitleTakenError extends AppError {
+  constructor() {
+    super(409, 'CHAPTER_TITLE_TAKEN', 'This subject already has a chapter with this title', {
+      fields: [{ location: 'body', path: 'title', message: 'is already used in this subject' }],
     });
   }
 }
