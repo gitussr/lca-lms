@@ -1267,12 +1267,20 @@ Master Prompt.
 - **User story:** As a student, I want a dashboard showing my enrolled courses and a way into
   each so that I can start learning immediately after login (§39).
 - **Acceptance criteria:**
-  - [ ] `GET /api/v1/me/dashboard` returns enrolled (active) courses with basic metadata.
-  - [ ] "Continue learning" (last opened lesson) and "Upcoming live classes" slots present but
-        may be empty until Epics 8/10 land.
-  - [ ] Frontend renders the student layout with real data.
-  - [ ] Tests: only the student's active enrollments appear.
+  - [x] `GET /api/v1/me/dashboard` returns enrolled (active) courses with basic metadata.
+  - [x] "Continue learning" (last opened lesson) and "Upcoming live classes" slots present but
+        may be empty until Epics 8/10 land. *(In the response as `null` / `[]`; the page hides
+        them while empty — user decision 2026-12-22.)*
+  - [x] Frontend renders the student layout with real data.
+  - [x] Tests: only the student's active enrollments appear.
 - **Security:** strictly scoped to the caller.
+- **Status:** DONE 2026-12-22 (branch `feat/f-1101-student-dashboard`). No migration. New
+  module `dashboards` (F-1102 and F-1103 join it): `GET /me/dashboard` (student-only) returns
+  `{ courses, continueLearning: null, upcomingLiveClasses: [] }`; `courses` is F-504's
+  `listStudentCourses`, so it can't drift from the access rule. Nothing records lesson opens
+  yet: F-1003 fills `continueLearning`, F-803 the live classes. The student home reads this
+  endpoint; `GET /me/courses` stays. Tests: 1 DB-less route test, 1 integration test, 3
+  frontend tests adapted.
 
 #### F-1102 — Admin dashboard
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** S · **Depends on:** F-201, F-301, F-501

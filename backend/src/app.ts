@@ -30,6 +30,7 @@ import { syllabusRoutes } from './modules/syllabus/syllabus.routes.js';
 import { lessonsRoutes } from './modules/lessons/lessons.routes.js';
 import { videosRoutes } from './modules/videos/videos.routes.js';
 import { liveClassesRoutes } from './modules/live-classes/live-classes.routes.js';
+import { dashboardsRoutes } from './modules/dashboards/dashboards.routes.js';
 import { progressRoutes } from './modules/progress/progress.routes.js';
 
 const API_PREFIX = '/api/v1';
@@ -57,6 +58,7 @@ const moduleRoutes = [
   videosRoutes,
   liveClassesRoutes,
   progressRoutes,
+  dashboardsRoutes,
 ];
 
 /**
