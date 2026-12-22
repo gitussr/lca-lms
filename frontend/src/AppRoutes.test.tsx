@@ -5,7 +5,7 @@ import { AppRoutes } from './AppRoutes.js';
 import { studentsApi } from './api/students.js';
 import { teachersApi } from './api/teachers.js';
 import { coursesApi } from './api/courses.js';
-import { adminDashboardApi } from './api/dashboards.js';
+import { adminDashboardApi, teacherDashboardApi } from './api/dashboards.js';
 import { myDashboardApi } from './api/enrollments.js';
 import { profileApi, type AssignedCourse } from './api/profile.js';
 import { AuthContext } from './auth/auth-context.js';
@@ -82,6 +82,16 @@ describe('AppRoutes', () => {
   it('keeps the student profile page out of reach for a teacher', () => {
     renderRoute('/profile', authedAs({ role: 'teacher' }));
     expect(screen.queryByRole('heading', { name: 'My profile' })).not.toBeInTheDocument();
+  });
+
+  it('serves the teacher dashboard', async () => {
+    vi.spyOn(teacherDashboardApi, 'get').mockResolvedValue({
+      courses: [],
+      upcomingLiveClasses: [],
+      progressSnapshot: null,
+    });
+    renderRoute('/teacher', authedAs({ role: 'teacher' }));
+    expect(await screen.findByText(/not assigned to any courses yet/i)).toBeInTheDocument();
   });
 
   it('serves the teacher profile page with the teacher nav', async () => {

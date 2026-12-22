@@ -1,5 +1,6 @@
-/** Admin dashboard (F-1102). Mirrors the backend's `dashboards/admin-dashboard.service.ts`. */
+/** Admin (F-1102) and teacher (F-1103) dashboards. Mirrors the backend's `dashboards` module. */
 import { api } from './client.js';
+import type { AssignedCourse } from './profile.js';
 
 export interface RecentActivity {
   type: 'student' | 'teacher' | 'course' | 'enrollment';
@@ -20,4 +21,21 @@ export interface AdminDashboard {
 
 export const adminDashboardApi = {
   get: (signal?: AbortSignal) => api.get<AdminDashboard>('/admin/dashboard', { signal }),
+};
+
+export interface TeacherDashboardCourse extends AssignedCourse {
+  /** Active enrollments only; the class list can be longer. */
+  activeStudents: number;
+}
+
+export interface TeacherDashboard {
+  courses: TeacherDashboardCourse[];
+  /** Always empty until live classes (F-803). */
+  upcomingLiveClasses: never[];
+  /** Always null until progress tracking (Epic 10). */
+  progressSnapshot: null;
+}
+
+export const teacherDashboardApi = {
+  get: (signal?: AbortSignal) => api.get<TeacherDashboard>('/teacher/dashboard', { signal }),
 };

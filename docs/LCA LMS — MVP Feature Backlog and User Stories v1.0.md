@@ -1304,10 +1304,17 @@ Master Prompt.
 - **User story:** As a teacher, I want a dashboard listing my assigned courses and their
   student counts so that I can jump into the right course (§39).
 - **Acceptance criteria:**
-  - [ ] `GET /api/v1/teacher/dashboard` returns assigned courses + enrolled student counts.
-  - [ ] Upcoming live classes / progress snapshot slots present, filled in M2.
-  - [ ] Tests: only assigned courses appear.
+  - [x] `GET /api/v1/teacher/dashboard` returns assigned courses + enrolled student counts.
+  - [x] Upcoming live classes / progress snapshot slots present, filled in M2.
+  - [x] Tests: only assigned courses appear.
 - **Security:** scoped by `course_teacher`.
+- **Status:** DONE 2026-12-22 (branch `feat/f-1103-teacher-dashboard`). No migration. Epic 11's
+  P0 part is complete. `GET /teacher/dashboard` returns `{ courses, upcomingLiveClasses: [],
+  progressSnapshot: null }`; `courses` is F-302's `listAssignedCourses` plus `activeStudents`
+  (active enrollments of non-archived students: user decision 2026-12-22, same rule as F-1102;
+  the class list also has suspended and completed students). The page hides the two empty slots.
+  The placeholder dashboard page is gone. Tests: 1 DB-less route test, 1 integration test, 4
+  frontend tests.
 
 ---
 
