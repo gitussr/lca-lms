@@ -120,3 +120,40 @@ export const chapterListResponse = {
     items: { type: 'array', items: itemSchema },
   },
 } as const;
+
+// --- Student view (F-604) ---------------------------------------------------
+
+const TITLED = { id: { type: 'string' }, title: { type: 'string' } } as const;
+
+/** Titles and ids only: no status, position, timestamps or lesson bodies. */
+export const studentSyllabusResponse = {
+  type: 'object',
+  required: ['course', 'subjects'],
+  properties: {
+    course: { type: 'object', required: ['id', 'title'], properties: TITLED },
+    subjects: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['id', 'title', 'chapters'],
+        properties: {
+          ...TITLED,
+          chapters: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['id', 'title', 'lessons'],
+              properties: {
+                ...TITLED,
+                lessons: {
+                  type: 'array',
+                  items: { type: 'object', required: ['id', 'title'], properties: TITLED },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+} as const;

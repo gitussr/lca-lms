@@ -1182,9 +1182,9 @@ Master Prompt.
 - **Acceptance criteria:**
   - [x] `lessons` table: chapter_id, title, body, position, status (`draft`/`published`), timestamps, `deleted_at`.
   - [x] CRUD + reorder under `/api/v1/chapters/:chapterId/lessons`.
-  - [ ] Only `published` lessons are visible to students. *(Open until F-604/F-605: students
-        have no lesson endpoint yet, so today they see none. Those reads must filter on
-        `status = 'published'`.)*
+  - [x] Only `published` lessons are visible to students. *(Closed by F-604 2026-12-22 for the
+        syllabus, the only student lesson read so far; F-605 must apply the same
+        `VISIBLE_LESSON_STATUS`.)*
   - [x] Same course-assignment authorization; soft delete.
   - [x] Tests: draft lesson hidden from students, visible to assigned teacher/admin. *(An
         actively enrolled student gets 403 on the management endpoints; draft versus published
@@ -1213,13 +1213,25 @@ Master Prompt.
 - **User story:** As a student, I want to open one of my enrolled courses and see its
   subjects → chapters → published lessons so that I can navigate my learning path (§39).
 - **Acceptance criteria:**
-  - [ ] `GET /api/v1/me/courses/:courseId/syllabus` returns the nested published structure.
-  - [ ] Returns 403 if the student is not actively enrolled or the course is not published.
-  - [ ] Draft subjects/chapters/lessons and archived items are excluded.
-  - [ ] No content bodies of unpublished lessons leak.
-  - [ ] Tests: enrolled student sees published tree; unenrolled student gets 403; suspended enrollment gets 403.
+  - [x] `GET /api/v1/me/courses/:courseId/syllabus` returns the nested published structure.
+  - [x] Returns 404, the same as for an unknown course, if the student is not actively enrolled
+        or the course is not published. *(Was 403; changed by user decision 2026-12-22 to match
+        F-504, so ids can't be used to discover courses.)*
+  - [x] Draft lessons and deleted items are excluded. *(Subjects and chapters have no draft
+        status: one without a published lesson is left out.)*
+  - [x] No content bodies of unpublished lessons leak.
+  - [x] Tests: enrolled student sees published tree; unenrolled student gets 404; suspended enrollment gets 404.
 - **Security:** every response goes through `canStudentAccessCourse` (F-504); IDs from the URL
   are never trusted alone (§13).
+- **Status:** DONE 2026-12-22 (branch `feat/f-604-student-syllabus`). No migration.
+  `getStudentSyllabus` (`syllabus/student-syllabus.service.ts`) calls F-504's
+  `requireStudentCourseAccess` on every request, then reads the tree in one ordered query,
+  separate from the editors' functions. Response: `{ course, subjects: [{ chapters:
+  [{ lessons }] }] }` with ids and titles only — no bodies (F-605), status or positions.
+  UI: each course on the student home links to `/courses/:courseId`, which shows the syllabus
+  (lessons become links with F-605). Tests: 1 DB-less route test, 3 integration tests (exact
+  tree and order; drafts, deleted and empty branches hidden; every denial identical to an
+  unknown course and logged with its reason), 4 frontend tests (+1 assertion on the home page).
 
 #### F-605 — Student: open a lesson
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** S · **Depends on:** F-604
