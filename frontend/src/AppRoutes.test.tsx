@@ -5,7 +5,7 @@ import { AppRoutes } from './AppRoutes.js';
 import { studentsApi } from './api/students.js';
 import { teachersApi } from './api/teachers.js';
 import { coursesApi } from './api/courses.js';
-import { myCoursesApi } from './api/enrollments.js';
+import { myDashboardApi } from './api/enrollments.js';
 import { profileApi, type AssignedCourse } from './api/profile.js';
 import { AuthContext } from './auth/auth-context.js';
 import { authedAs, fakeAuth } from './test/renderWithAuth.js';
@@ -57,7 +57,11 @@ describe('AppRoutes', () => {
   });
 
   it('renders the student shell + home for a student', () => {
-    vi.spyOn(myCoursesApi, 'list').mockResolvedValue([]);
+    vi.spyOn(myDashboardApi, 'get').mockResolvedValue({
+      courses: [],
+      continueLearning: null,
+      upcomingLiveClasses: [],
+    });
     renderRoute('/', authedAs({ role: 'student' }));
     expect(screen.getByTestId('shell-area')).toHaveTextContent('Student');
     expect(screen.getByRole('heading', { name: /welcome/i })).toBeInTheDocument();
@@ -97,7 +101,11 @@ describe('AppRoutes', () => {
   });
 
   it('keeps the admin area out of reach for a student', () => {
-    vi.spyOn(myCoursesApi, 'list').mockResolvedValue([]);
+    vi.spyOn(myDashboardApi, 'get').mockResolvedValue({
+      courses: [],
+      continueLearning: null,
+      upcomingLiveClasses: [],
+    });
     renderRoute('/admin', authedAs({ role: 'student' }));
     expect(screen.queryByRole('heading', { name: /admin dashboard/i })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /welcome/i })).toBeInTheDocument();

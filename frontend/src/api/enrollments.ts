@@ -104,7 +104,15 @@ export interface StudentCourse {
   teacherName: string | null;
 }
 
-export const myCoursesApi = {
-  list: async (signal?: AbortSignal) =>
-    (await api.get<{ courses: StudentCourse[] }>('/me/courses', { signal })).courses,
+/** The student's home page (F-1101). */
+export interface StudentDashboard {
+  courses: StudentCourse[];
+  /** Always null until progress tracking (F-1003). */
+  continueLearning: null;
+  /** Always empty until live classes (F-803). */
+  upcomingLiveClasses: never[];
+}
+
+export const myDashboardApi = {
+  get: (signal?: AbortSignal) => api.get<StudentDashboard>('/me/dashboard', { signal }),
 };

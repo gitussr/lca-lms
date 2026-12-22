@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '../api/client.js';
-import { myCoursesApi, type StudentCourse } from '../api/enrollments.js';
+import { myDashboardApi, type StudentCourse, type StudentDashboard } from '../api/enrollments.js';
 import { authedAs, renderWithAuth } from '../test/renderWithAuth.js';
 import { StudentHomePage } from './StudentHomePage.js';
 
@@ -22,6 +22,12 @@ function course(overrides: Partial<StudentCourse> = {}): StudentCourse {
   };
 }
 
+const dashboard = (...courses: StudentCourse[]): StudentDashboard => ({
+  courses,
+  continueLearning: null,
+  upcomingLiveClasses: [],
+});
+
 const render = () =>
   renderWithAuth(<StudentHomePage />, {
     auth: authedAs({ role: 'student', fullName: 'Riya Das' }),
@@ -30,10 +36,12 @@ const render = () =>
 
 describe('StudentHomePage', () => {
   it('lists the courses the server allows, with teacher and description', async () => {
-    vi.spyOn(myCoursesApi, 'list').mockResolvedValue([
-      course(),
-      course({ id: 'c-2', title: 'Web Development', teacherName: null, description: null }),
-    ]);
+    vi.spyOn(myDashboardApi, 'get').mockResolvedValue(
+      dashboard(
+        course(),
+        course({ id: 'c-2', title: 'Web Development', teacherName: null, description: null }),
+      ),
+    );
     render();
     expect(screen.getByRole('heading', { name: 'Welcome, Riya' })).toBeInTheDocument();
     const list = await screen.findByRole('list', { name: 'My courses' });
@@ -46,23 +54,25 @@ describe('StudentHomePage', () => {
     expect(within(items[0]!).getByText('with Meera Sen')).toBeInTheDocument();
     expect(within(items[0]!).getByText('Variables, loops and functions.')).toBeInTheDocument();
     expect(within(items[1]!).queryByText(/^with /)).not.toBeInTheDocument();
+    // Hidden while there is nothing to put in them.
+    expect(screen.queryByText(/continue learning|live classes/i)).not.toBeInTheDocument();
   });
 
   it('shows an empty state', async () => {
-    vi.spyOn(myCoursesApi, 'list').mockResolvedValue([]);
+    vi.spyOn(myDashboardApi, 'get').mockResolvedValue(dashboard());
     render();
     expect(await screen.findByText(/not enrolled in any courses yet/i)).toBeInTheDocument();
   });
 
   it('shows a load error with a retry that loads again', async () => {
-    const list = vi
-      .spyOn(myCoursesApi, 'list')
+    const get = vi
+      .spyOn(myDashboardApi, 'get')
       .mockRejectedValueOnce(new ApiError(500, 'INTERNAL', 'Internal server error'))
-      .mockResolvedValueOnce([course()]);
+      .mockResolvedValueOnce(dashboard(course()));
     render();
     expect(await screen.findByText(/could not load your courses/i)).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole('button', { name: /try again/i }));
     expect(await screen.findByText('Python Basics')).toBeInTheDocument();
-    expect(list).toHaveBeenCalledTimes(2);
+    expect(get).toHaveBeenCalledTimes(2);
   });
 });

@@ -7,7 +7,7 @@ import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { myCoursesApi, type StudentCourse } from '../api/enrollments.js';
+import { myDashboardApi, type StudentCourse } from '../api/enrollments.js';
 import { useAuth } from '../auth/useAuth.js';
 import { ErrorState } from '../components/ErrorState.js';
 import { Spinner } from '../components/Spinner.js';
@@ -16,10 +16,11 @@ const formatDate = (iso: string): string =>
   new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
 
 /**
- * Student home: "My courses" (F-504's first use). The server lists exactly the
+ * Student dashboard (F-1101): the student's courses. The server lists exactly the
  * courses the student may open — an active enrollment in a published course —
- * so this page never filters. Each opens its syllabus (F-604). The full
- * dashboard is F-1101.
+ * so this page never filters. Each opens its syllabus (F-604).
+ * "Continue learning" (F-1003) and "Upcoming live classes" (F-803) get their
+ * sections when the dashboard has something to put in them.
  */
 export function StudentHomePage(): JSX.Element {
   const { user } = useAuth();
@@ -30,9 +31,9 @@ export function StudentHomePage(): JSX.Element {
   useEffect(() => {
     const controller = new AbortController();
     setError(null);
-    myCoursesApi
-      .list(controller.signal)
-      .then(setCourses)
+    myDashboardApi
+      .get(controller.signal)
+      .then((d) => setCourses(d.courses))
       .catch((err: unknown) => {
         if (!controller.signal.aborted) setError(err);
       });
