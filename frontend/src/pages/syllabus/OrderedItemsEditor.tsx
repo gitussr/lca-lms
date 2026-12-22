@@ -29,7 +29,7 @@ export interface OrderedItemsOps<T extends SyllabusItem> {
 }
 
 export interface OrderedItemsEditorProps<T extends SyllabusItem> {
-  /** Singular, lower case: "subject", "chapter". */
+  /** Singular, lower case: "subject", "chapter", "lesson". */
   noun: string;
   /** What the items belong to, for messages: "this course", "this subject". */
   parentLabel: string;
@@ -46,12 +46,14 @@ export interface OrderedItemsEditorProps<T extends SyllabusItem> {
   onChanged: () => void;
   /** One more button for each row (shown read-only too), e.g. a link to its children. */
   extraAction?: (item: T) => ReactNode;
+  /** A second line under the title, e.g. a status. */
+  secondary?: (item: T) => string;
 }
 
 const capitalize = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
- * One level of a syllabus (F-601 subjects, F-602 chapters): a titled,
+ * One level of a syllabus (F-601 subjects, F-602 chapters, F-603 lessons): a titled,
  * explicitly ordered list with add, rename, Move up / Move down (works from
  * the keyboard) and a confirmed delete. The server decides who may do what;
  * `readOnly` only hides the controls.
@@ -67,6 +69,7 @@ export function OrderedItemsEditor<T extends SyllabusItem>({
   onItems,
   onChanged,
   extraAction,
+  secondary,
 }: OrderedItemsEditorProps<T>): JSX.Element {
   const Noun = capitalize(noun);
   const [newTitle, setNewTitle] = useState('');
@@ -259,7 +262,10 @@ export function OrderedItemsEditor<T extends SyllabusItem>({
                 }
                 sx={actionsPadding === undefined ? undefined : { pr: actionsPadding }}
               >
-                <ListItemText primary={`${item.position}. ${item.title}`} />
+                <ListItemText
+                  primary={`${item.position}. ${item.title}`}
+                  secondary={secondary?.(item)}
+                />
               </ListItem>
             ))}
           </List>

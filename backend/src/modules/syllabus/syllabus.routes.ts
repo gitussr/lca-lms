@@ -32,8 +32,8 @@ import {
 } from './subjects.service.js';
 
 /**
- * Subjects (F-601) and chapters (F-602); lessons (F-603) and the student
- * syllabus tree (F-604) follow.
+ * Subjects (F-601) and chapters (F-602); lessons are in modules/lessons. The student
+ * syllabus tree (F-604) follows.
  *
  * Registered at the /api/v1 prefix by src/app.ts (D9 route groups):
  *

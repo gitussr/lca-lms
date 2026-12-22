@@ -1180,13 +1180,33 @@ Master Prompt.
   description/body, position, status) under a chapter so that students have learning units
   to open.
 - **Acceptance criteria:**
-  - [ ] `lessons` table: chapter_id, title, body, position, status (`draft`/`published`), timestamps, `deleted_at`.
-  - [ ] CRUD + reorder under `/api/v1/chapters/:chapterId/lessons`.
-  - [ ] Only `published` lessons are visible to students.
-  - [ ] Same course-assignment authorization; soft delete.
-  - [ ] Tests: draft lesson hidden from students, visible to assigned teacher/admin.
+  - [x] `lessons` table: chapter_id, title, body, position, status (`draft`/`published`), timestamps, `deleted_at`.
+  - [x] CRUD + reorder under `/api/v1/chapters/:chapterId/lessons`.
+  - [ ] Only `published` lessons are visible to students. *(Open until F-604/F-605: students
+        have no lesson endpoint yet, so today they see none. Those reads must filter on
+        `status = 'published'`.)*
+  - [x] Same course-assignment authorization; soft delete.
+  - [x] Tests: draft lesson hidden from students, visible to assigned teacher/admin. *(An
+        actively enrolled student gets 403 on the management endpoints; draft versus published
+        on a student read is F-604/F-605's to test.)*
 - **Security:** content ownership chain Course → Subject → Chapter → Lesson is enforced
   (invariant 4).
+- **Status:** DONE 2026-12-22 (branch `feat/f-603-lessons`), with one criterion deferred to
+  F-604/F-605 as noted above. Migration `lessons` (shape and indexes of `chapters`, plus
+  `body` ≤ 50,000 characters and `status`). Routes in `modules/lessons`: `GET/POST
+  /chapters/:chapterId/lessons` (lists leave bodies out), `PUT …/lessons/order`
+  (`{ lessonIds }`), `GET/PATCH/DELETE …/lessons/:lessonId`; PATCH takes any of title, body,
+  status. A lesson is only reachable through its own chapter (404 otherwise). The chapter,
+  its subject and course are resolved together, every link live, then F-601's
+  `authorizeSyllabusCourse` decides: a broken link is 404 for an admin, 403 (logged) for a
+  teacher; writes lock the course row and re-check the chain. Max 100 lessons per chapter.
+  Decisions: a new lesson is always a draft; the body is plain text (never HTML), so clients
+  render it as text; titles unique per chapter, case-insensitive, among live lessons → 409
+  `LESSON_TITLE_TAKEN`; logs carry ids, field names and status, never content. UI: each
+  chapter has a "Lessons" button → `/admin|/teacher/chapters/:chapterId/lessons` (shared
+  editor, status under each title); "Open" → the lesson page with title, text and a
+  Published switch, saved together (only changed fields are sent). Tests: 3 DB-less route
+  tests, 10 integration tests, 11 frontend tests (+1 assertion on the Chapters page).
 
 #### F-604 — Student: view authorized syllabus tree
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** M · **Depends on:** F-504, F-603
