@@ -11,7 +11,7 @@
  *
  * - A new lesson is a `draft`; publishing is a change of `status`. These
  *   functions serve editors and return drafts too: student reads (F-604,
- *   F-605) must not use them, and must filter on `status = 'published'`.
+ *   F-605) must not use them, and must filter on `VISIBLE_LESSON_STATUS`.
  * - `body` is plain text, never HTML: clients must render it as text. Lists
  *   leave it out; only `getLesson` and the writes return it.
  * - Order, titles, soft delete and locking follow chapters (F-602); a taken
@@ -45,6 +45,8 @@ export const MAX_LESSON_BODY_LENGTH = 50_000;
 
 export const LESSON_STATUSES = ['draft', 'published'] as const;
 export type LessonStatus = (typeof LESSON_STATUSES)[number];
+/** The only lesson status students can see (F-604, F-605). */
+export const VISIBLE_LESSON_STATUS: LessonStatus = 'published';
 
 export interface LessonSummary {
   id: string;

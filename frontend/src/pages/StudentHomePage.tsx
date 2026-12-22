@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { JSX } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import Box from '@mui/material/Box';
+import Link from '@mui/material/Link';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Stack from '@mui/material/Stack';
@@ -16,8 +18,8 @@ const formatDate = (iso: string): string =>
 /**
  * Student home: "My courses" (F-504's first use). The server lists exactly the
  * courses the student may open — an active enrollment in a published course —
- * so this page never filters. The full dashboard is F-1101; opening a course
- * arrives with its syllabus (F-604).
+ * so this page never filters. Each opens its syllabus (F-604). The full
+ * dashboard is F-1101.
  */
 export function StudentHomePage(): JSX.Element {
   const { user } = useAuth();
@@ -86,7 +88,9 @@ export function StudentHomePage(): JSX.Element {
             <Card component="li" key={c.id} variant="outlined">
               <CardContent sx={{ p: 3, '&:last-child': { pb: 3 } }}>
                 <Typography variant="h6" component="h2">
-                  {c.title}
+                  <Link component={RouterLink} to={`/courses/${c.id}`}>
+                    {c.title}
+                  </Link>
                 </Typography>
                 {c.teacherName ? (
                   <Typography variant="body2" color="text.secondary">

@@ -39,6 +39,10 @@ describe('StudentHomePage', () => {
     const list = await screen.findByRole('list', { name: 'My courses' });
     const items = within(list).getAllByRole('listitem');
     expect(items).toHaveLength(2);
+    expect(within(items[0]!).getByRole('link', { name: 'Python Basics' })).toHaveAttribute(
+      'href',
+      '/courses/c-1',
+    );
     expect(within(items[0]!).getByText('with Meera Sen')).toBeInTheDocument();
     expect(within(items[0]!).getByText('Variables, loops and functions.')).toBeInTheDocument();
     expect(within(items[1]!).queryByText(/^with /)).not.toBeInTheDocument();

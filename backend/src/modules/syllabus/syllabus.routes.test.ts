@@ -115,3 +115,21 @@ test('subject and chapter input is validated before any database work', async (t
     );
   }
 });
+
+test('GET /me/courses/:courseId/syllabus is for students only', async (t) => {
+  const url = `/api/v1/me/courses/${COURSE}/syllabus`;
+  for (const [role, status] of [
+    [null, 401],
+    ['admin', 403],
+    ['teacher', 403],
+  ] as const) {
+    const app = await appAs(role);
+    t.after(() => app.close());
+    assert.equal((await app.inject({ url })).statusCode, status, String(role));
+  }
+  const app = await appAs('student');
+  t.after(() => app.close());
+  const bad = await app.inject({ url: '/api/v1/me/courses/nope/syllabus' });
+  assert.equal(bad.statusCode, 400);
+  assert.equal(bad.json().error.details.fields[0].path, 'courseId');
+});

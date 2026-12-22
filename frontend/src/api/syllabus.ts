@@ -117,3 +117,18 @@ export const lessonsApi = {
   reorder: (chapterId: string, lessonIds: string[]) =>
     api.put<LessonList>(`${lessons(chapterId)}/order`, { lessonIds }),
 };
+
+/** A course's syllabus as its students see it (F-604): published lessons, titles only. */
+export interface StudentSyllabus {
+  course: { id: string; title: string };
+  subjects: {
+    id: string;
+    title: string;
+    chapters: { id: string; title: string; lessons: { id: string; title: string }[] }[];
+  }[];
+}
+
+export const mySyllabusApi = {
+  get: (courseId: string, signal?: AbortSignal) =>
+    api.get<StudentSyllabus>(`/me/courses/${courseId}/syllabus`, { signal }),
+};

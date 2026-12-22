@@ -17,11 +17,13 @@ import {
   singleChapterResponse,
   reorderSubjectsBodySchema,
   singleSubjectResponse,
+  studentSyllabusResponse,
   subjectBodySchema,
   subjectListResponse,
   subjectOnlyParamsSchema,
   subjectParamsSchema,
 } from './syllabus.schemas.js';
+import { getStudentSyllabus } from './student-syllabus.service.js';
 import {
   createSubject,
   deleteSubject,
@@ -32,8 +34,8 @@ import {
 } from './subjects.service.js';
 
 /**
- * Subjects (F-601) and chapters (F-602); lessons are in modules/lessons. The student
- * syllabus tree (F-604) follows.
+ * Subjects (F-601), chapters (F-602) and the student's view of the whole
+ * syllabus (F-604). Lessons are managed in modules/lessons.
  *
  * Registered at the /api/v1 prefix by src/app.ts (D9 route groups):
  *
@@ -49,9 +51,12 @@ import {
  *   PATCH  /subjects/:subjectId/chapters/:chapterId  rename
  *   DELETE /subjects/:subjectId/chapters/:chapterId  soft delete
  *
- * Admins and teachers pass the role check; the service then lets a teacher
+ *   GET    /me/courses/:courseId/syllabus            student: the published tree
+ *
+ * On the editing routes admins and teachers pass the role check; the service then lets a teacher
  * through only for a course they're assigned to (invariant 6) — for
  * chapters, the course the subject belongs to (invariant 4).
+ * The student route goes through F-504's enrollment check (invariant 3).
  */
 type CourseParams = { courseId: string };
 type SubjectParams = CourseParams & { subjectId: string };
@@ -231,5 +236,16 @@ export const syllabusRoutes: FastifyPluginAsync = async (app) => {
       );
       return reply.code(204).send();
     },
+  );
+
+  // --- Student view (F-604) -------------------------------------------------
+
+  app.get<{ Params: CourseParams }>(
+    '/me/courses/:courseId/syllabus',
+    {
+      preHandler: requireRole('student'),
+      schema: { params: courseParamsSchema, response: { 200: studentSyllabusResponse } },
+    },
+    async (request) => getStudentSyllabus(request.user!.id, request.params.courseId, deps(request)),
   );
 };
