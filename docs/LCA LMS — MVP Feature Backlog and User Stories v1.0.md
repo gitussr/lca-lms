@@ -1091,7 +1091,9 @@ Master Prompt.
   - [x] Central service checks: user active → role student → active enrollment → course published.
   - [~] Used by all student syllabus/lesson/video/live-class reads. *(Those reads don't exist
         yet. The only student course read so far, `GET /me/courses`, uses it; F-604 on must
-        call `requireStudentCourseAccess`, and `canStudentAccessLesson` lands with lessons.)*
+        call `requireStudentCourseAccess`, and `canStudentAccessLesson` lands with lessons.
+        Since 2026-12-22 the syllabus (F-604) and lesson (F-605) reads do; video and live-class
+        reads don't exist yet.)*
   - [x] Returns a structured allow/deny with reason (for logging, not for the client).
   - [x] Exhaustive unit tests covering every deny branch.
 - **Security:** this is the enforcement point for the §13 authorization chain; reviewed as a
@@ -1238,10 +1240,23 @@ Master Prompt.
 - **User story:** As a student, I want to open a published lesson in my enrolled course and
   read its content so that I can study it.
 - **Acceptance criteria:**
-  - [ ] `GET /api/v1/me/lessons/:lessonId` returns the lesson if the student may access its course and the lesson is published.
+  - [x] `GET /api/v1/me/lessons/:lessonId` returns the lesson if the student may access its course and the lesson is published.
   - [ ] Video / live-class / resource references are included but gated by their own checks (Epics 7–9).
-  - [ ] Tests: authorized access, wrong-course lesson ID → 403, draft lesson → 403/404.
+        *(Deferred: none of these exist yet. Each epic adds its reference to this response and
+        gates it with `requireStudentLessonAccess`.)*
+  - [x] Tests: authorized access, wrong-course lesson ID → 404, draft lesson → 404. *(Was 403;
+        user decision 2026-12-22, as in F-604: every denial looks like an unknown lesson.)*
 - **Security:** `canStudentAccessLesson` resolves course via the chapter/subject chain.
+- **Status:** DONE 2026-12-22 (branch `feat/f-605-open-lesson`), with one criterion deferred to
+  Epics 7–9 as noted above. No migration. `canStudentAccessLesson` /
+  `requireStudentLessonAccess` in `enrollment/access.service.ts`: lesson, chapter and subject
+  live (`LESSON_NOT_FOUND`) → F-504's course check → lesson published
+  (`LESSON_NOT_PUBLISHED`); a deny is logged (`access.lesson.denied`, ids + reason) and
+  answered as an unknown lesson. Response: course, subject and chapter (id, title) and the
+  lesson's id, title and plain-text body. UI: lessons on the course page link to
+  `/lessons/:lessonId`, which shows the text with its line breaks, as text. Tests: 1 DB-less
+  route test, 3 integration tests (exact response; every denial reason, including deletion at
+  each level), 4 frontend tests (+1 assertion on the course page).
 
 ---
 

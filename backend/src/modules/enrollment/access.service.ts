@@ -5,9 +5,10 @@
  * Every student-facing read of a course or anything inside it (syllabus,
  * lessons, videos, resources, live classes) must call
  * `canStudentAccessCourse` — or `requireStudentCourseAccess`, which turns a
- * deny into the response — and never re-implement the rule. A lesson check
- * (`canStudentAccessLesson`) arrives with lessons (F-603/F-605) and builds
- * on this one.
+ * deny into the response — and never re-implement the rule. Anything that
+ * belongs to one lesson (its text, video, resources) must use the lesson
+ * check (F-605: `canStudentAccessLesson` / `requireStudentLessonAccess`),
+ * which finds the lesson's course and builds on this one.
  *
  * The chain, in order; the first failing link is the deny reason:
  *
@@ -33,6 +34,7 @@ import type { Pool, PoolClient } from 'pg';
 
 import { NotFoundError } from '../../shared/errors.js';
 import type { CourseStatus } from '../courses/courses.service.js';
+import { VISIBLE_LESSON_STATUS, type LessonStatus } from '../lessons/lessons.service.js';
 import type { Role, UserStatus } from '../users/users.model.js';
 import type { EnrollmentStatus } from './enrollment.service.js';
 
@@ -141,6 +143,62 @@ export async function requireStudentCourseAccess(
     'course access denied',
   );
   throw new NotFoundError('Course not found');
+}
+
+export type LessonAccessDenyReason =
+  CourseAccessDenyReason | 'LESSON_NOT_FOUND' | 'LESSON_NOT_PUBLISHED';
+
+export type LessonAccessDecision =
+  { allowed: true } | { allowed: false; reason: LessonAccessDenyReason };
+
+/**
+ * Whether `studentId` may see `lessonId` right now, and if not, why (F-605):
+ *
+ *   1. the lesson, its chapter and its subject are live → else LESSON_NOT_FOUND
+ *   2. the student may access the course they belong to → else that reason
+ *   3. the lesson is `published`                        → else LESSON_NOT_PUBLISHED
+ */
+export async function canStudentAccessLesson(
+  db: Pool | PoolClient,
+  studentId: string,
+  lessonId: string,
+): Promise<LessonAccessDecision> {
+  const { rows } = await db.query<{ course_id: string; status: LessonStatus }>(
+    `SELECT s.course_id, l.status
+       FROM lessons l
+       JOIN chapters c ON c.id = l.chapter_id AND c.deleted_at IS NULL
+       JOIN subjects s ON s.id = c.subject_id AND s.deleted_at IS NULL
+      WHERE l.id = $1 AND l.deleted_at IS NULL`,
+    [lessonId],
+  );
+  const lesson = rows[0];
+  if (!lesson) return { allowed: false, reason: 'LESSON_NOT_FOUND' };
+  const course = await canStudentAccessCourse(db, studentId, lesson.course_id);
+  if (!course.allowed) return course;
+  if (lesson.status !== VISIBLE_LESSON_STATUS) {
+    return { allowed: false, reason: 'LESSON_NOT_PUBLISHED' };
+  }
+  return { allowed: true };
+}
+
+/**
+ * `requireStudentCourseAccess` for one lesson: a deny is logged
+ * (`access.lesson.denied`, ids only) and thrown as the same 404 a missing
+ * lesson gets.
+ */
+export async function requireStudentLessonAccess(
+  db: Pool | PoolClient,
+  studentId: string,
+  lessonId: string,
+  log: FastifyBaseLogger,
+): Promise<void> {
+  const decision = await canStudentAccessLesson(db, studentId, lessonId);
+  if (decision.allowed) return;
+  log.info(
+    { event: 'access.lesson.denied', studentId, lessonId, reason: decision.reason },
+    'lesson access denied',
+  );
+  throw new NotFoundError('Lesson not found');
 }
 
 /** A course on the student's own list (F-504's first use; F-1101 builds on it). */

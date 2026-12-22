@@ -59,6 +59,7 @@ describe('StudentCoursePage', () => {
       'Naming',
       'Scope',
     ]);
+    expect(lessons.getByRole('link', { name: 'Scope' })).toHaveAttribute('href', '/lessons/l-2');
     expect(screen.getByRole('link', { name: '← My courses' })).toHaveAttribute('href', '/');
   });
 

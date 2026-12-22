@@ -103,3 +103,17 @@ test('lesson input is validated before any database work', async (t) => {
     );
   }
 });
+
+test('GET /me/lessons/:lessonId is for students only', async (t) => {
+  for (const [role, id, status] of [
+    [null, LESSON, 401],
+    ['admin', LESSON, 403],
+    ['teacher', LESSON, 403],
+    ['student', 'nope', 400],
+  ] as const) {
+    const app = await appAs(role);
+    t.after(() => app.close());
+    const res = await app.inject({ url: `/api/v1/me/lessons/${id}` });
+    assert.equal(res.statusCode, status, String(role));
+  }
+});
