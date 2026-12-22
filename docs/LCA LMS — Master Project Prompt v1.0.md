@@ -1510,6 +1510,8 @@ This section must be updated after every meaningful development session.
   from the course page). Everything belonging to a lesson (video, resources) MUST use that check
 - **F-1101 — Student dashboard** (`GET /me/dashboard` in the new `dashboards` module: the
   student's courses, plus empty continue-learning and live-class slots for F-1003 / F-803)
+- **F-1102 — Admin dashboard** (`GET /admin/dashboard`: totals plus the 10 latest created or
+  changed students, teachers, courses and enrollments; names only, archived left out)
 
 ## Current Technology Direction
 
@@ -1534,7 +1536,7 @@ These remain provisional until the relevant technical decisions are formally mad
 
 ## Current Feature
 
-`F-1101 — Student dashboard: DONE 2026-12-22. F-605 — Student: open a lesson: DONE 2026-12-22 (video / live-class / resource references come with Epics 7–9). F-604 — Student syllabus tree: DONE 2026-12-22. F-603 — Lessons: DONE 2026-12-22. F-602 — Chapters: DONE 2026-12-19. F-601 — Subjects: DONE 2026-12-18. F-503 — List enrollments: DONE 2026-12-18 (Epic 5 complete). F-504 — Enrollment authorization service: DONE 2026-12-18 (+ student "My courses"). F-502 — Admin: change enrollment status / unenroll: DONE 2026-12-18 (UI with F-503). F-501 — Admin: enroll a student in a course: DONE 2026-12-18. F-303 — Course publish / unpublish: DONE 2026-12-16 (student-facing "published only" enforced in F-504). F-204 — Teacher: view own profile: DONE 2026-12-16. F-302 — Admin: assign teachers to a course: DONE 2026-12-14. F-301 — Admin: CRUD courses: DONE 2026-12-09. F-203 — Student: view & edit own profile: DONE 2026-12-09. F-109 — Admin-triggered password reset / credential issue: DONE 2026-12-09. F-202 — Admin: manage teachers: DONE 2026-12-09. F-201 — Admin: manage students: DONE 2026-12-09. F-110 — Account activation / deactivation: DONE 2026-12-09. F-1303 — Standard error & validation contract: DONE 2026-12-09. F-1302 — CSRF protection & cookie hardening: DONE 2026-12-09. F-1301 — Rate limiting: DONE 2026-12-08. F-108 — Change own password: DONE 2026-12-08. F-107 — Current user endpoint: DONE 2026-12-08. F-106 — Role authorization middleware: DONE 2026-12-08. F-104 — Logout: DONE 2026-12-08. F-010 — Material 3 design system: DONE 2026-12-08. F-105: DONE (merged 2026-12-08). F-103: DONE 2026-10-24. F-001 & F-002: DONE 2026-09-03. F-003 through F-006: DONE 2026-09-05. F-007: DONE 2026-09-07. F-008, F-009, F-101 & F-102: DONE 2026-09-29.`
+`F-1102 — Admin dashboard: DONE 2026-12-22. F-1101 — Student dashboard: DONE 2026-12-22. F-605 — Student: open a lesson: DONE 2026-12-22 (video / live-class / resource references come with Epics 7–9). F-604 — Student syllabus tree: DONE 2026-12-22. F-603 — Lessons: DONE 2026-12-22. F-602 — Chapters: DONE 2026-12-19. F-601 — Subjects: DONE 2026-12-18. F-503 — List enrollments: DONE 2026-12-18 (Epic 5 complete). F-504 — Enrollment authorization service: DONE 2026-12-18 (+ student "My courses"). F-502 — Admin: change enrollment status / unenroll: DONE 2026-12-18 (UI with F-503). F-501 — Admin: enroll a student in a course: DONE 2026-12-18. F-303 — Course publish / unpublish: DONE 2026-12-16 (student-facing "published only" enforced in F-504). F-204 — Teacher: view own profile: DONE 2026-12-16. F-302 — Admin: assign teachers to a course: DONE 2026-12-14. F-301 — Admin: CRUD courses: DONE 2026-12-09. F-203 — Student: view & edit own profile: DONE 2026-12-09. F-109 — Admin-triggered password reset / credential issue: DONE 2026-12-09. F-202 — Admin: manage teachers: DONE 2026-12-09. F-201 — Admin: manage students: DONE 2026-12-09. F-110 — Account activation / deactivation: DONE 2026-12-09. F-1303 — Standard error & validation contract: DONE 2026-12-09. F-1302 — CSRF protection & cookie hardening: DONE 2026-12-09. F-1301 — Rate limiting: DONE 2026-12-08. F-108 — Change own password: DONE 2026-12-08. F-107 — Current user endpoint: DONE 2026-12-08. F-106 — Role authorization middleware: DONE 2026-12-08. F-104 — Logout: DONE 2026-12-08. F-010 — Material 3 design system: DONE 2026-12-08. F-105: DONE (merged 2026-12-08). F-103: DONE 2026-10-24. F-001 & F-002: DONE 2026-09-03. F-003 through F-006: DONE 2026-09-05. F-007: DONE 2026-09-07. F-008, F-009, F-101 & F-102: DONE 2026-09-29.`
 
 ## Milestone 0 Progress
 
@@ -1576,7 +1578,7 @@ enrolls a student) and F-502 (status changes / unenroll) and F-504 (enrollment a
 student's "My courses") done. F-503 (enrollment lists, admin roster + status menu, teacher class
 list) done — Epic 5 complete. F-601 (subjects), F-602 (chapters), F-603 (lessons),
 F-604 (student syllabus tree) and F-605 (open a lesson) done. F-1101 (student
-dashboard) done. Next: F-1102 admin dashboard, F-1103 teacher dashboard. F-1304 can now start.
+dashboard) and F-1102 (admin dashboard) done. Next: F-1103 teacher dashboard. F-1304 can now start.
 Email delivery of links waits on an email-provider decision (F-1101). F-1304 needs F-504. Still open: `main` branch protection; gitleaks allowlist
 for the `seed-admin.test.ts` fixture; the vitest moderate advisory (dev-only, needs vitest 5);
 production deployments must set `TRUST_PROXY` to match their reverse proxy.

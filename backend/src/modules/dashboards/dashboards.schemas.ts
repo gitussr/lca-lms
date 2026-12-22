@@ -3,6 +3,7 @@
  * allow-lists: Fastify's serializer drops anything not listed here.
  */
 import { studentCoursesResponse } from '../enrollment/enrollment.schemas.js';
+import { ACTIVITY_TYPES, RECENT_ACTIVITY_LIMIT } from './admin-dashboard.service.js';
 
 export const studentDashboardResponse = {
   type: 'object',
@@ -13,5 +14,44 @@ export const studentDashboardResponse = {
     // Always empty for now: F-1003 and F-803 define what goes in these.
     continueLearning: { type: 'null' },
     upcomingLiveClasses: { type: 'array', maxItems: 0 },
+  },
+} as const;
+
+const count = { type: 'integer', minimum: 0 } as const;
+
+/** Names only: no email or phone may be added here (F-1102). */
+export const adminDashboardResponse = {
+  type: 'object',
+  required: ['counts', 'recentActivity'],
+  additionalProperties: false,
+  properties: {
+    counts: {
+      type: 'object',
+      required: ['students', 'teachers', 'courses', 'activeEnrollments'],
+      additionalProperties: false,
+      properties: { students: count, teachers: count, courses: count, activeEnrollments: count },
+    },
+    recentActivity: {
+      type: 'array',
+      maxItems: RECENT_ACTIVITY_LIMIT,
+      items: {
+        type: 'object',
+        required: ['type', 'action', 'id', 'name', 'course', 'at'],
+        additionalProperties: false,
+        properties: {
+          type: { type: 'string', enum: ACTIVITY_TYPES },
+          action: { type: 'string', enum: ['created', 'updated'] },
+          id: { type: 'string', format: 'uuid' },
+          name: { type: 'string' },
+          course: {
+            type: ['object', 'null'],
+            required: ['id', 'title'],
+            additionalProperties: false,
+            properties: { id: { type: 'string', format: 'uuid' }, title: { type: 'string' } },
+          },
+          at: { type: 'string', format: 'date-time' },
+        },
+      },
+    },
   },
 } as const;

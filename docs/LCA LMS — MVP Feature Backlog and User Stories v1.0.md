@@ -1287,10 +1287,17 @@ Master Prompt.
 - **User story:** As an admin, I want a dashboard with counts (students, teachers, courses,
   active enrollments) and recent activity so that I have an at-a-glance overview (§39).
 - **Acceptance criteria:**
-  - [ ] `GET /api/v1/admin/dashboard` returns aggregate counts + recent created/updated entities.
-  - [ ] Admin-only.
-  - [ ] Tests: non-admin gets 403; counts match seeded data.
+  - [x] `GET /api/v1/admin/dashboard` returns aggregate counts + recent created/updated entities.
+  - [x] Admin-only.
+  - [x] Tests: non-admin gets 403; counts match seeded data.
 - **Security:** aggregates only; no PII beyond names in "recent activity".
+- **Status:** DONE 2026-12-22 (branch `feat/f-1102-admin-dashboard`). No migration.
+  `GET /admin/dashboard` returns `{ counts, recentActivity }`. Recent activity (user decision
+  2026-12-22) is the 10 most recently created or changed students, teachers, courses and
+  enrollments, read from their own timestamps: one entry per entity, not a history, and not who
+  did it (F-1201 can add that). Archived accounts and courses, and their enrollments, are in
+  neither part. A user changing their own password or profile also shows as "updated". Tests:
+  1 DB-less route test, 1 integration test (3 subtests), 4 frontend tests.
 
 #### F-1103 — Teacher dashboard
 - **Priority:** P0 · **Milestone:** M1 · **Estimate:** S · **Depends on:** F-302, F-503
