@@ -2,17 +2,22 @@ import type { FastifyPluginAsync } from 'fastify';
 
 import { requireRole } from '../auth/authorize.js';
 import { getAdminDashboard } from './admin-dashboard.service.js';
-import { adminDashboardResponse, studentDashboardResponse } from './dashboards.schemas.js';
+import {
+  adminDashboardResponse,
+  studentDashboardResponse,
+  teacherDashboardResponse,
+} from './dashboards.schemas.js';
 import { getStudentDashboard } from './student-dashboard.service.js';
+import { getTeacherDashboard } from './teacher-dashboard.service.js';
 
 /**
- * Dashboards (Epic 11): one read per role for its home page. The
- * teacher's (F-1103) follows.
+ * Dashboards (Epic 11): one read per role for its home page.
  *
  * Registered at the /api/v1 prefix by src/app.ts (D9 route groups):
  *
- *   GET /me/dashboard     the signed-in student's home (F-1101)
- *   GET /admin/dashboard  totals and recent activity (F-1102)
+ *   GET /me/dashboard       the signed-in student's home (F-1101)
+ *   GET /admin/dashboard    totals and recent activity (F-1102)
+ *   GET /teacher/dashboard  the signed-in teacher's courses (F-1103)
  */
 export const dashboardsRoutes: FastifyPluginAsync = async (app) => {
   app.get(
@@ -31,5 +36,14 @@ export const dashboardsRoutes: FastifyPluginAsync = async (app) => {
       schema: { response: { 200: adminDashboardResponse } },
     },
     async () => getAdminDashboard(app.services.pool),
+  );
+
+  app.get(
+    '/teacher/dashboard',
+    {
+      preHandler: requireRole('teacher'),
+      schema: { response: { 200: teacherDashboardResponse } },
+    },
+    async (request) => getTeacherDashboard(request.user!.id, app.services.pool),
   );
 };

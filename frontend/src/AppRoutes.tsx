@@ -7,7 +7,6 @@ import { AdminLayout } from './layouts/AdminLayout.js';
 import { ChangePasswordPage } from './pages/ChangePasswordPage.js';
 import { LoginPage } from './pages/LoginPage.js';
 import { NotFoundPage } from './pages/NotFoundPage.js';
-import { PlaceholderDashboard } from './pages/PlaceholderDashboard.js';
 import { ProfilePage } from './pages/ProfilePage.js';
 import { SetPasswordPage } from './pages/SetPasswordPage.js';
 import { StudentCoursePage } from './pages/StudentCoursePage.js';
@@ -23,6 +22,7 @@ import { CourseContentPage } from './pages/syllabus/CourseContentPage.js';
 import { LessonEditorPage } from './pages/syllabus/LessonEditorPage.js';
 import { SubjectChaptersPage } from './pages/syllabus/SubjectChaptersPage.js';
 import { CourseRosterPage } from './pages/teacher/CourseRosterPage.js';
+import { TeacherHomePage } from './pages/teacher/TeacherHomePage.js';
 
 /**
  * Route table for the whole app.
@@ -51,7 +51,7 @@ export function AppRoutes(): JSX.Element {
 
       <Route element={<ProtectedRoute allow={['teacher']} />}>
         <Route path="/teacher" element={<TeacherLayout />}>
-          <Route index element={<PlaceholderDashboard area="Teacher" />} />
+          <Route index element={<TeacherHomePage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="courses/:id/students" element={<CourseRosterPage />} />
           <Route path="courses/:id/content" element={<CourseContentPage />} />

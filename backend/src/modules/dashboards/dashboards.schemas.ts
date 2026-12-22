@@ -55,3 +55,30 @@ export const adminDashboardResponse = {
     },
   },
 } as const;
+
+export const teacherDashboardResponse = {
+  type: 'object',
+  required: ['courses', 'upcomingLiveClasses', 'progressSnapshot'],
+  additionalProperties: false,
+  properties: {
+    courses: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['id', 'title', 'slug', 'status', 'isPrimary', 'activeStudents'],
+        additionalProperties: false,
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          title: { type: 'string' },
+          slug: { type: 'string' },
+          status: { type: 'string', enum: ['draft', 'published'] },
+          isPrimary: { type: 'boolean' },
+          activeStudents: count,
+        },
+      },
+    },
+    // Always empty for now: F-803 and Epic 10 define what goes in these.
+    upcomingLiveClasses: { type: 'array', maxItems: 0 },
+    progressSnapshot: { type: 'null' },
+  },
+} as const;
