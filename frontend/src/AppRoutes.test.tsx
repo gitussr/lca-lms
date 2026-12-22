@@ -5,6 +5,7 @@ import { AppRoutes } from './AppRoutes.js';
 import { studentsApi } from './api/students.js';
 import { teachersApi } from './api/teachers.js';
 import { coursesApi } from './api/courses.js';
+import { adminDashboardApi } from './api/dashboards.js';
 import { myDashboardApi } from './api/enrollments.js';
 import { profileApi, type AssignedCourse } from './api/profile.js';
 import { AuthContext } from './auth/auth-context.js';
@@ -107,8 +108,17 @@ describe('AppRoutes', () => {
       upcomingLiveClasses: [],
     });
     renderRoute('/admin', authedAs({ role: 'student' }));
-    expect(screen.queryByRole('heading', { name: /admin dashboard/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Recent activity' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /welcome/i })).toBeInTheDocument();
+  });
+
+  it('serves the admin dashboard', async () => {
+    vi.spyOn(adminDashboardApi, 'get').mockResolvedValue({
+      counts: { students: 0, teachers: 0, courses: 0, activeEnrollments: 0 },
+      recentActivity: [],
+    });
+    renderRoute('/admin', authedAs({ role: 'admin' }));
+    expect(await screen.findByRole('heading', { name: 'Recent activity' })).toBeInTheDocument();
   });
 
   it('serves the admin students page with the admin nav', async () => {

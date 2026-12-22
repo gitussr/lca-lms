@@ -13,6 +13,7 @@ import { SetPasswordPage } from './pages/SetPasswordPage.js';
 import { StudentCoursePage } from './pages/StudentCoursePage.js';
 import { StudentHomePage } from './pages/StudentHomePage.js';
 import { StudentLessonPage } from './pages/StudentLessonPage.js';
+import { AdminHomePage } from './pages/admin/AdminHomePage.js';
 import { CourseStudentsPage } from './pages/admin/CourseStudentsPage.js';
 import { CoursesPage } from './pages/admin/CoursesPage.js';
 import { StudentsPage } from './pages/admin/StudentsPage.js';
@@ -63,7 +64,7 @@ export function AppRoutes(): JSX.Element {
 
       <Route element={<ProtectedRoute allow={['admin']} />}>
         <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<PlaceholderDashboard area="Admin" />} />
+          <Route index element={<AdminHomePage />} />
           <Route path="students" element={<StudentsPage />} />
           <Route path="teachers" element={<TeachersPage />} />
           <Route path="courses" element={<CoursesPage />} />

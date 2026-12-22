@@ -6,9 +6,8 @@ export interface PlaceholderDashboardProps {
 }
 
 /**
- * Stand-in landing page for each role area. Real dashboards arrive in
- * F-1101 / F-1102 / F-1103; this exists so every route in the skeleton
- * renders something and the layout shells are visible.
+ * Stand-in landing page for a role area without a real dashboard yet: only the
+ * teacher's (F-1103) is left.
  */
 export function PlaceholderDashboard({ area }: PlaceholderDashboardProps): JSX.Element {
   return (
