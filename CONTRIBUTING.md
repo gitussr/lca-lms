@@ -61,7 +61,8 @@ A feature is **DONE** only when (Master Prompt §24):
 - [ ] Requirements understood; scope controlled.
 - [ ] Implementation complete; happy path works.
 - [ ] Important edge cases tested.
-- [ ] **Authorization tested** (role + object-level / IDOR).
+- [ ] **Authorization tested** (role + object-level / IDOR); new routes added to the
+      authorization matrix (`backend/src/test/README.md`).
 - [ ] **Input validation tested.**
 - [ ] Errors handled; no sensitive data leaked in errors or logs.
 - [ ] No obvious security vulnerability remains (Master Prompt §19 checklist answered).

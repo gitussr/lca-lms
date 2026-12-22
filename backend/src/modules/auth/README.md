@@ -160,7 +160,10 @@ app.get('/health', { config: { access: 'public' } }, handler); // no session nee
   throws for any `/api/v1` route whose `preHandler` has neither `requireAuth` nor
   `requireRole(...)` and that isn't marked `config: { access: 'public' }`. A plain preHandler
   doesn't count: guards are recognised by a marker (`access-guard.ts`), not by position.
-  Today's public routes: `GET /health`, `POST /auth/login`, `POST /auth/logout`.
+  Today's public routes: `GET /health`, `POST /auth/login`, `POST /auth/logout`,
+  `POST /auth/set-password`.
+- **Every route is also in the authorization matrix** (F-1304), which fails when one is
+  missing: see `src/test/README.md`.
 
 ## Current user (`GET /api/v1/auth/me`, F-107)
 

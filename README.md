@@ -31,7 +31,7 @@ LCA-LMS/
 ## Current status
 
 **Milestone 0 — Platform Foundation.** Complete.
-**Milestone 1 — MVP Core.** In progress.
+**Milestone 1 — MVP Core.** Complete.
 
 | Feature | Status |
 |---------|--------|
@@ -46,7 +46,7 @@ LCA-LMS/
 | F-009 Continuous integration pipeline | ✅ Done |
 | F-101 User & role data model | ✅ Done |
 | F-102 Password hashing & credential storage | ✅ Done |
-| F-103 Login | Next |
+| Rest of Milestone 1 (F-103 to F-1304; details in the backlog) | ✅ Done |
 
 ## Prerequisites
 
