@@ -1407,10 +1407,19 @@ Master Prompt.
 - **User story:** As a QA engineer, I want a reusable authorization test matrix so that every
   new endpoint is checked against every role and against IDOR (§21).
 - **Acceptance criteria:**
-  - [ ] Helper that runs a request as `anonymous / student / other-student / teacher / other-teacher / admin` and asserts expected status.
-  - [ ] Applied to all M1 endpoints.
-  - [ ] Documented pattern for adding a new endpoint to the matrix.
+  - [x] Helper that runs a request as `anonymous / student / other-student / teacher / other-teacher / admin` and asserts expected status.
+  - [x] Applied to all M1 endpoints.
+  - [x] Documented pattern for adding a new endpoint to the matrix.
 - **Security:** institutionalizes invariants 1, 2, 5, 6, 7.
+- **Status:** DONE 2026-12-22 (branch `test/f-1304-authorization-matrix`). Milestone 1 is
+  complete. `src/test/authorization-matrix.integration.test.ts` tries all 54 routes as the six
+  callers, with real sessions and a real database. It also checks that a refused call writes
+  nothing and looks the same for a real id and a made-up one, that an "other" student or teacher
+  is never sent someone else's ids, that a parent of your own never opens a child of someone
+  else, and that reordering refuses foreign ids. A registered route missing from the matrix fails
+  the suite (user decision 2026-12-22), as does one outside `/api/v1`; `buildApp` gained an
+  `onRoute` option for that. No access problem was found. Pattern for new endpoints:
+  `backend/src/test/README.md`.
 
 ---
 

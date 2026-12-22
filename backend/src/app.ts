@@ -2,7 +2,11 @@ import { randomUUID } from 'node:crypto';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
-import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import Fastify, {
+  type FastifyInstance,
+  type FastifyServerOptions,
+  type RouteOptions,
+} from 'fastify';
 import type { Pool } from 'pg';
 
 import { getPool } from './db/pool.js';
@@ -105,6 +109,8 @@ export interface BuildAppOptions {
   logger?: FastifyServerOptions['logger'];
   /** Overrides any of the default services (see `AppServices`). */
   services?: Partial<AppServices>;
+  /** Called for every route as it is registered (F-1304 checks none is untested). */
+  onRoute?: (route: RouteOptions) => void;
 }
 
 function trustHops(hops: number): (address: string, hop: number) => boolean {
@@ -129,6 +135,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       return typeof header === 'string' && header.length > 0 ? header : randomUUID();
     },
   });
+
+  if (options.onRoute) app.addHook('onRoute', options.onRoute);
 
   app.decorate('services', resolveServices(options.services ?? {}));
 

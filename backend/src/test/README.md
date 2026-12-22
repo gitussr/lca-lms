@@ -79,6 +79,38 @@ unique `@example.test` email by default. Unless you pass `password`, the stored
 hash is the placeholder `FAKE_PASSWORD_HASH`, which is not a valid hash in any
 scheme and can never verify. Skipping the real argon2id work keeps fixtures fast.
 
+## Authorization matrix (F-1304)
+
+`authorization-matrix.integration.test.ts` tries every route as six callers: `anonymous`,
+`student`, `otherStudent`, `teacher`, `otherTeacher` and `admin`. `student` is enrolled in
+`world.courseId` and `teacher` is assigned to it. The two "others" have the same roles but only
+a claim on `world.other`: they stand for someone changing an id in the URL.
+
+**Adding an endpoint.** The suite fails until a new route is in `MATRIX`:
+
+```ts
+'PATCH /courses/:courseId/subjects/:subjectId': {
+  expect: access.courseEditors(), // who gets in, and the success status (default 200)
+  request: (w) => ({
+    params: { courseId: w.courseId, subjectId: w.subjectId },
+    payload: { title: 'Renamed' }, // must be valid, or callers get a 400 instead of a refusal
+  }),
+},
+```
+
+1. Pick the rule from `access` in `authorization-matrix.ts`. Decide it from the backlog, not from
+   what the route returns. For a one-off, spread one: `{ ...access.signedIn(), admin: 403 }`.
+2. Point `request` at `w`'s own rows (`w.courseId`, `w.users.student.id`), never at `w.other`.
+3. A new kind of thing (a video, a batch)? Seed one in both course trees in `createWorld`, add its
+   id to `CourseTree` under the name the URL uses, and add it to `protectedIds`.
+
+Each entry then also gets, for free: a refused call writes nothing; a refusal is the same for a
+real id and a made-up one; an "other" caller is never sent `student`'s or `teacher`'s ids; and,
+with two or more ids in the URL, your own parent never opens someone else's child.
+
+The matrix covers who may call a route. States of the data (suspended enrollment, draft course,
+archived account) belong in the module's own tests.
+
 ## What's deferred
 
 The backlog's acceptance criteria for F-006 also call for helpers that "seed
