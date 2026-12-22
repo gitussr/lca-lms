@@ -12,6 +12,7 @@ import { ProfilePage } from './pages/ProfilePage.js';
 import { SetPasswordPage } from './pages/SetPasswordPage.js';
 import { StudentCoursePage } from './pages/StudentCoursePage.js';
 import { StudentHomePage } from './pages/StudentHomePage.js';
+import { StudentLessonPage } from './pages/StudentLessonPage.js';
 import { CourseStudentsPage } from './pages/admin/CourseStudentsPage.js';
 import { CoursesPage } from './pages/admin/CoursesPage.js';
 import { StudentsPage } from './pages/admin/StudentsPage.js';
@@ -41,6 +42,7 @@ export function AppRoutes(): JSX.Element {
         <Route path="/" element={<StudentLayout />}>
           <Route index element={<StudentHomePage />} />
           <Route path="courses/:courseId" element={<StudentCoursePage />} />
+          <Route path="lessons/:lessonId" element={<StudentLessonPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="account/password" element={<ChangePasswordPage />} />
         </Route>

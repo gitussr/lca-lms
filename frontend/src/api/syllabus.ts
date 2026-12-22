@@ -132,3 +132,17 @@ export const mySyllabusApi = {
   get: (courseId: string, signal?: AbortSignal) =>
     api.get<StudentSyllabus>(`/me/courses/${courseId}/syllabus`, { signal }),
 };
+
+/** A published lesson as a student reads it (F-605). */
+export interface StudentLesson {
+  course: { id: string; title: string };
+  subject: { id: string; title: string };
+  chapter: { id: string; title: string };
+  /** `body` is plain text: render it as text, never as HTML. */
+  lesson: { id: string; title: string; body: string };
+}
+
+export const myLessonsApi = {
+  get: (lessonId: string, signal?: AbortSignal) =>
+    api.get<StudentLesson>(`/me/lessons/${lessonId}`, { signal }),
+};

@@ -113,3 +113,31 @@ export const lessonListResponse = {
     },
   },
 } as const;
+
+// --- Student view (F-605) ---------------------------------------------------
+
+export const studentLessonParamsSchema = {
+  type: 'object',
+  required: ['lessonId'],
+  properties: { lessonId: UUID },
+} as const;
+
+/** What a student reads: no status, position or timestamps. */
+export const studentLessonResponse = {
+  type: 'object',
+  required: ['course', 'subject', 'chapter', 'lesson'],
+  properties: {
+    course: parentSchema,
+    subject: parentSchema,
+    chapter: parentSchema,
+    lesson: {
+      type: 'object',
+      required: ['id', 'title', 'body'],
+      properties: {
+        id: { type: 'string' },
+        title: { type: 'string' },
+        body: { type: 'string' },
+      },
+    },
+  },
+} as const;

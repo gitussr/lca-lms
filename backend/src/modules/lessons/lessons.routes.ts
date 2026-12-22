@@ -11,6 +11,8 @@ import {
   lessonParamsSchema,
   reorderLessonsBodySchema,
   singleLessonResponse,
+  studentLessonParamsSchema,
+  studentLessonResponse,
   updateLessonBodySchema,
 } from './lessons.schemas.js';
 import {
@@ -22,9 +24,10 @@ import {
   updateLesson,
   type LessonChanges,
 } from './lessons.service.js';
+import { getStudentLesson } from './student-lesson.service.js';
 
 /**
- * Lesson management (F-603); student lesson access (F-605) follows.
+ * Lesson management (F-603) and the student's read (F-605).
  *
  * Registered at the /api/v1 prefix by src/app.ts (D9 route groups):
  *
@@ -35,9 +38,12 @@ import {
  *   PATCH  /chapters/:chapterId/lessons/:lessonId  any of { title, body, status }
  *   DELETE /chapters/:chapterId/lessons/:lessonId  soft delete
  *
- * Editors only, drafts included. Admins and teachers pass the role check; the
- * service then lets a teacher through only for a course they're assigned to
+ *   GET    /me/lessons/:lessonId                   student: read a published lesson
+ *
+ * The `/chapters` routes are for editors only, drafts included. Admins and
+ * teachers pass the role check; the service then lets a teacher through only for a course they're assigned to
  * (invariant 6), found through chapter and subject (invariant 4).
+ * The student route goes through F-504's enrollment check (invariant 3).
  */
 type ChapterParams = { chapterId: string };
 type LessonParams = ChapterParams & { lessonId: string };
@@ -148,5 +154,15 @@ export const lessonsRoutes: FastifyPluginAsync = async (app) => {
       );
       return reply.code(204).send();
     },
+  );
+  // --- Student view (F-605) -------------------------------------------------
+
+  app.get<{ Params: { lessonId: string } }>(
+    '/me/lessons/:lessonId',
+    {
+      preHandler: requireRole('student'),
+      schema: { params: studentLessonParamsSchema, response: { 200: studentLessonResponse } },
+    },
+    async (request) => getStudentLesson(request.user!.id, request.params.lessonId, deps(request)),
   );
 };

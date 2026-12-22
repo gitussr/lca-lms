@@ -3,6 +3,7 @@ import type { JSX } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Link from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -14,7 +15,7 @@ import { Spinner } from '../components/Spinner.js';
 /**
  * A student's course (F-604): its subjects, chapters and published lessons.
  * The server decides what is in the tree and whether the student may see it.
- * Lessons become links when they can be opened (F-605).
+ * Each lesson opens its page (F-605).
  */
 export function StudentCoursePage(): JSX.Element {
   const { courseId = '' } = useParams();
@@ -87,7 +88,9 @@ export function StudentCoursePage(): JSX.Element {
                 <Box component="ol" aria-label={`Lessons in ${chapter.title}`} sx={{ m: 0, pl: 3 }}>
                   {chapter.lessons.map((lesson) => (
                     <Typography key={lesson.id} component="li" sx={{ py: 0.5 }}>
-                      {lesson.title}
+                      <Link component={RouterLink} to={`/lessons/${lesson.id}`}>
+                        {lesson.title}
+                      </Link>
                     </Typography>
                   ))}
                 </Box>
