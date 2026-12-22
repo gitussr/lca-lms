@@ -13,7 +13,8 @@ import { Spinner } from '../../components/Spinner.js';
 import { OrderedItemsEditor, type OrderedItemsOps } from './OrderedItemsEditor.js';
 
 /**
- * A subject's chapters (F-602), reached from the course's Content page.
+ * A subject's chapters (F-602; each links to its lessons, F-603), reached
+ * from the course's Content page.
  * Same editor and rules as subjects: admins any course, teachers only their
  * assigned courses (the server resolves the subject to its course and
  * answers 403 otherwise); an archived course is read-only.
@@ -93,13 +94,23 @@ export function SubjectChaptersPage(): JSX.Element {
       <OrderedItemsEditor
         noun="chapter"
         parentLabel="this subject"
-        removedFrom={data.subject.title}
+        removedFrom={`${data.subject.title}, with its lessons`}
         items={data.items}
         readOnly={readOnly}
         titleTakenCode="CHAPTER_TITLE_TAKEN"
         ops={ops}
         onItems={(items) => setData((d) => (d ? { ...d, items } : d))}
         onChanged={refresh}
+        extraAction={(c) => (
+          <Button
+            size="small"
+            component={RouterLink}
+            to={`/${area}/chapters/${c.id}/lessons`}
+            aria-label={`Lessons of ${c.title}`}
+          >
+            Lessons
+          </Button>
+        )}
       />
     </Stack>
   );

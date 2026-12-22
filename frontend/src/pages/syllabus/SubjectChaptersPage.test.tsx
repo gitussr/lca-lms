@@ -52,6 +52,10 @@ describe('SubjectChaptersPage', () => {
       'href',
       '/teacher/courses/c-1/content',
     );
+    expect(screen.getByRole('link', { name: 'Lessons of Types' })).toHaveAttribute(
+      'href',
+      '/teacher/chapters/ch-2/lessons',
+    );
   });
 
   it('adds a chapter and reloads', async () => {

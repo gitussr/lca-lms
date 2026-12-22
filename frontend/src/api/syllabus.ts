@@ -2,12 +2,12 @@ import { api } from './client.js';
 import type { CourseStatus } from './courses.js';
 
 /**
- * Syllabus (F-601 subjects, F-602 chapters; lessons follow). Shapes mirror
- * `backend/src/modules/syllabus/syllabus.schemas.ts`. Admins and the
- * course's assigned teachers use the same endpoints; the server decides.
+ * Syllabus (F-601 subjects, F-602 chapters, F-603 lessons). Shapes mirror
+ * `syllabus/syllabus.schemas.ts` and `lessons/lessons.schemas.ts` in
+ * `backend/src/modules`. Admins and the course's assigned teachers use the same endpoints; the server decides.
  */
 
-/** A subject or a chapter: an ordered, titled item. */
+/** A subject, chapter or lesson: an ordered, titled item. */
 export interface SyllabusItem {
   id: string;
   title: string;
@@ -34,6 +34,35 @@ export interface ChapterList {
   course: SyllabusCourse;
   subject: { id: string; title: string };
   items: Chapter[];
+}
+
+export type LessonStatus = 'draft' | 'published';
+
+/** A lesson as lists carry it: without its body. */
+export interface LessonSummary extends SyllabusItem {
+  status: LessonStatus;
+}
+
+export interface Lesson extends LessonSummary {
+  /** Plain text: render it as text, never as HTML. */
+  body: string;
+}
+
+/** Mirrors the server's limit. */
+export const MAX_LESSON_BODY_LENGTH = 50_000;
+
+interface LessonScope {
+  course: SyllabusCourse;
+  subject: { id: string; title: string };
+  chapter: { id: string; title: string };
+}
+
+export interface LessonList extends LessonScope {
+  items: LessonSummary[];
+}
+
+export interface LessonDetail extends LessonScope {
+  lesson: Lesson;
 }
 
 const subjects = (courseId: string): string => `/courses/${courseId}/subjects`;
@@ -66,4 +95,25 @@ export const chaptersApi = {
     api.delete<void>(`${chapters(subjectId)}/${chapterId}`),
   reorder: (subjectId: string, chapterIds: string[]) =>
     api.put<ChapterList>(`${chapters(subjectId)}/order`, { chapterIds }),
+};
+
+const lessons = (chapterId: string): string => `/chapters/${chapterId}/lessons`;
+
+export const lessonsApi = {
+  list: (chapterId: string, signal?: AbortSignal) =>
+    api.get<LessonList>(lessons(chapterId), { signal }),
+  get: (chapterId: string, lessonId: string, signal?: AbortSignal) =>
+    api.get<LessonDetail>(`${lessons(chapterId)}/${lessonId}`, { signal }),
+  /** A new lesson is a draft with an empty body. */
+  create: async (chapterId: string, title: string) =>
+    (await api.post<{ lesson: Lesson }>(lessons(chapterId), { title })).lesson,
+  update: async (
+    chapterId: string,
+    lessonId: string,
+    changes: Partial<Pick<Lesson, 'title' | 'body' | 'status'>>,
+  ) => (await api.patch<{ lesson: Lesson }>(`${lessons(chapterId)}/${lessonId}`, changes)).lesson,
+  remove: (chapterId: string, lessonId: string) =>
+    api.delete<void>(`${lessons(chapterId)}/${lessonId}`),
+  reorder: (chapterId: string, lessonIds: string[]) =>
+    api.put<LessonList>(`${lessons(chapterId)}/order`, { lessonIds }),
 };

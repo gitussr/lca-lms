@@ -56,7 +56,7 @@ export const singleSubjectResponse = {
   properties: { subject: itemSchema },
 } as const;
 
-const courseSummarySchema = {
+export const courseSummarySchema = {
   type: 'object',
   required: ['id', 'title', 'status'],
   properties: {

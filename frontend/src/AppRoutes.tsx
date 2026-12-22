@@ -15,7 +15,9 @@ import { CourseStudentsPage } from './pages/admin/CourseStudentsPage.js';
 import { CoursesPage } from './pages/admin/CoursesPage.js';
 import { StudentsPage } from './pages/admin/StudentsPage.js';
 import { TeachersPage } from './pages/admin/TeachersPage.js';
+import { ChapterLessonsPage } from './pages/syllabus/ChapterLessonsPage.js';
 import { CourseContentPage } from './pages/syllabus/CourseContentPage.js';
+import { LessonEditorPage } from './pages/syllabus/LessonEditorPage.js';
 import { SubjectChaptersPage } from './pages/syllabus/SubjectChaptersPage.js';
 import { CourseRosterPage } from './pages/teacher/CourseRosterPage.js';
 
@@ -49,6 +51,8 @@ export function AppRoutes(): JSX.Element {
           <Route path="courses/:id/students" element={<CourseRosterPage />} />
           <Route path="courses/:id/content" element={<CourseContentPage />} />
           <Route path="subjects/:subjectId/chapters" element={<SubjectChaptersPage />} />
+          <Route path="chapters/:chapterId/lessons" element={<ChapterLessonsPage />} />
+          <Route path="chapters/:chapterId/lessons/:lessonId" element={<LessonEditorPage />} />
           <Route path="account/password" element={<ChangePasswordPage />} />
         </Route>
       </Route>
@@ -62,6 +66,8 @@ export function AppRoutes(): JSX.Element {
           <Route path="courses/:id/students" element={<CourseStudentsPage />} />
           <Route path="courses/:id/content" element={<CourseContentPage />} />
           <Route path="subjects/:subjectId/chapters" element={<SubjectChaptersPage />} />
+          <Route path="chapters/:chapterId/lessons" element={<ChapterLessonsPage />} />
+          <Route path="chapters/:chapterId/lessons/:lessonId" element={<LessonEditorPage />} />
           <Route path="account/password" element={<ChangePasswordPage />} />
         </Route>
       </Route>

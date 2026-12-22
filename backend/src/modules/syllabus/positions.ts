@@ -1,6 +1,6 @@
 /**
  * Explicit ordering shared by every syllabus level (F-601 subjects, F-602
- * chapters; F-603 lessons next). Each level is a table whose live rows
+ * chapters, F-603 lessons). Each level is a table whose live rows
  * (`deleted_at IS NULL`) under one parent hold positions 1..n, kept unique by
  * a partial unique index on (parent, position).
  */
@@ -15,6 +15,7 @@ import { ValidationError } from '../../shared/errors.js';
 export const LEVELS = {
   subjects: { table: 'subjects', parent: 'course_id' },
   chapters: { table: 'chapters', parent: 'subject_id' },
+  lessons: { table: 'lessons', parent: 'chapter_id' },
 } as const;
 
 export type Level = (typeof LEVELS)[keyof typeof LEVELS];
