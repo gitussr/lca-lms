@@ -1517,6 +1517,10 @@ This section must be updated after every meaningful development session.
 - **F-1304 — Authorization matrix** (`backend/src/test/authorization-matrix.integration.test.ts`:
   every route × six callers. A new route MUST be added to it, or the suite fails; see
   `backend/src/test/README.md`)
+- **Pilot deployment setup** (`infra/production/`: one server, Docker Compose with Caddy, API,
+  Postgres and Redis; `lms.sh` deploys, rolls back, backs up and restores; CI exercises all of it;
+  `GET /health/ready` checks Postgres and Redis). A migration MUST keep working with the
+  previous release, because a rollback does not touch the database
 
 ## Current Technology Direction
 
@@ -1584,10 +1588,12 @@ student's "My courses") done. F-503 (enrollment lists, admin roster + status men
 list) done — Epic 5 complete. F-601 (subjects), F-602 (chapters), F-603 (lessons),
 F-604 (student syllabus tree) and F-605 (open a lesson) done. F-1101 (student
 dashboard), F-1102 (admin dashboard) and F-1103 (teacher dashboard) done.
-F-1304 (authorization matrix) done — Milestone 1 complete. Next: Milestone 2.
+F-1304 (authorization matrix) done — Milestone 1 complete. Next: internal pilot
+(setup in `infra/production/`; server, address, pilot group and backup location to be chosen),
+then Milestone 2.
 Email delivery of links waits on an email-provider decision (F-1101). Still open: `main` branch protection; gitleaks allowlist
 for the `seed-admin.test.ts` fixture; the vitest moderate advisory (dev-only, needs vitest 5);
-production deployments must set `TRUST_PROXY` to match their reverse proxy.
+any production setup other than `infra/production/` must set `TRUST_PROXY` to match its proxy.
 
 ---
 

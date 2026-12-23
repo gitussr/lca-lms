@@ -2,7 +2,8 @@
 #
 # `verify` is the gate: install → format → lint → typecheck → build → tests
 # (unit + integration against a throwaway Postgres and Redis). Any failing step fails the
-# run. `security` is advisory for now (Backlog F-009): it reports but never
+# run. `production` builds the production images and exercises them with the
+# real deploy script (infra/production). `security` is advisory for now (Backlog F-009): it reports but never
 # blocks a merge.
 #
 # No production credentials exist here or are ever needed — the only secret-
@@ -92,6 +93,28 @@ jobs:
 
       - name: Test (unit + integration)
         run: npm test
+
+  production:
+    name: Production stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install age
+        run: sudo apt-get update -q && sudo apt-get install -qy age
+
+      - name: Lint shell scripts
+        run: shellcheck infra/production/*.sh infra/production/postgres-init/*.sh
+
+      # Deploy, sign in over HTTPS, back up, restore and roll back, using the
+      # same script as the real server.
+      - name: Smoke test
+        run: infra/production/smoke-test.sh
+
+      - name: Container logs
+        if: failure()
+        run: docker ps -aq | xargs -r -n1 docker logs --tail 80
 
   security:
     name: Secret scan & dependency audit (advisory)

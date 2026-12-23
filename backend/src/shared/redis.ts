@@ -33,6 +33,11 @@ export function getRedis(): Redis {
   return client;
 }
 
+/** Rejects unless Redis answers. Used by the readiness check. */
+export async function pingRedis(): Promise<void> {
+  await getRedis().ping();
+}
+
 /** Closes the client and clears the singleton. Safe to call when never created. */
 export async function closeRedis(): Promise<void> {
   if (client) {

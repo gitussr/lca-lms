@@ -47,6 +47,7 @@ const newAccount = (w: World) => ({
 
 const MATRIX: Record<string, Entry> = {
   'GET /health': { expect: access.everyone() },
+  'GET /health/ready': { expect: access.everyone() },
 
   // Sign-in
   'POST /auth/login': {
@@ -236,6 +237,7 @@ test(
         pool: db.pool,
         sessions: new MemorySessionStore(),
         loginThrottle: new LoginThrottle(new MemoryCounterStore()),
+        pingRedis: async () => {},
       },
     });
     t.after(() => app.close());
