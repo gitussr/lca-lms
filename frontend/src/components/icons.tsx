@@ -60,3 +60,10 @@ export const MoreIcon = createSvgIcon(
   <path d="M5.5 13.6a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2m6.5 0a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2m6.5 0a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2" />,
   'More',
 );
+export const ArrowUpIcon = outline('M12 19.5v-15M6.5 10 12 4.5l5.5 5.5', 'ArrowUp');
+export const ArrowDownIcon = outline('M12 4.5v15M6.5 14l5.5 5.5 5.5-5.5', 'ArrowDown');
+export const EditIcon = outline('M4.5 19.5l1-4L16 5l3 3L8.5 18.5zM13.5 7.5l3 3', 'Edit');
+export const DeleteIcon = outline(
+  'M5 7h14M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.3 10.5v5.5M13.7 10.5v5.5',
+  'Delete',
+);

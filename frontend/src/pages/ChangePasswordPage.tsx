@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent, JSX } from 'react';
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -62,78 +63,80 @@ export function ChangePasswordPage(): JSX.Element {
   }
 
   return (
-    <Card sx={{ maxWidth: 480 }}>
-      <CardContent sx={{ p: { xs: 3, sm: 4 }, '&:last-child': { pb: { xs: 3, sm: 4 } } }}>
-        <Typography variant="h6" component="h1">
+    <Stack spacing={3} sx={{ maxWidth: 480 }}>
+      <Box>
+        <Typography variant="h5" component="h1">
           Change password
         </Typography>
-        <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
+        <Typography variant="body2" color="textSecondary">
           You&apos;ll stay signed in here. Every other device will be signed out.
         </Typography>
-
-        <Stack
-          component="form"
-          spacing={2.5}
-          sx={{ mt: 3 }}
-          onSubmit={(e: FormEvent<HTMLFormElement>) => void handleSubmit(e)}
-          noValidate
-        >
-          <PasswordField
-            label="Current password"
-            name="current-password"
-            autoComplete="current-password"
-            required
-            fullWidth
-            value={current}
-            onChange={(e) => setCurrent(e.target.value)}
-            error={wrongCurrent}
-            helperText={wrongCurrent ? 'That is not your current password.' : undefined}
-          />
-          <PasswordField
-            label="New password"
-            name="new-password"
-            autoComplete="new-password"
-            required
-            fullWidth
-            value={next}
-            onChange={(e) => setNext(e.target.value)}
-            error={issues.length > 0}
-            helperText={
-              issues.length > 0
-                ? issues.map((i) => i.charAt(0).toUpperCase() + i.slice(1)).join('. ') + '.'
-                : `At least ${MIN_LENGTH} characters. A few unrelated words make a strong one.`
-            }
-          />
-          <PasswordField
-            label="Confirm new password"
-            name="confirm-password"
-            autoComplete="new-password"
-            required
-            fullWidth
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            error={mismatch}
-            helperText={mismatch ? 'The new passwords do not match.' : undefined}
-          />
-
-          {otherError ? <ErrorState error={error} title="Could not change password" /> : null}
-          {done ? (
-            <Alert severity="success" role="status">
-              Password changed. Your other devices have been signed out.
-            </Alert>
-          ) : null}
-
-          <Button
-            type="submit"
-            variant="contained"
-            size="large"
-            loading={submitting}
-            disabled={!current || !next || !confirm}
+      </Box>
+      <Card>
+        <CardContent sx={{ p: { xs: 2.5, sm: 3 }, '&:last-child': { pb: { xs: 2.5, sm: 3 } } }}>
+          <Stack
+            component="form"
+            spacing={2.5}
+            onSubmit={(e: FormEvent<HTMLFormElement>) => void handleSubmit(e)}
+            noValidate
           >
-            Change password
-          </Button>
-        </Stack>
-      </CardContent>
-    </Card>
+            <PasswordField
+              label="Current password"
+              name="current-password"
+              autoComplete="current-password"
+              required
+              fullWidth
+              value={current}
+              onChange={(e) => setCurrent(e.target.value)}
+              error={wrongCurrent}
+              helperText={wrongCurrent ? 'That is not your current password.' : undefined}
+            />
+            <PasswordField
+              label="New password"
+              name="new-password"
+              autoComplete="new-password"
+              required
+              fullWidth
+              value={next}
+              onChange={(e) => setNext(e.target.value)}
+              error={issues.length > 0}
+              helperText={
+                issues.length > 0
+                  ? issues.map((i) => i.charAt(0).toUpperCase() + i.slice(1)).join('. ') + '.'
+                  : `At least ${MIN_LENGTH} characters. A few unrelated words make a strong one.`
+              }
+            />
+            <PasswordField
+              label="Confirm new password"
+              name="confirm-password"
+              autoComplete="new-password"
+              required
+              fullWidth
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              error={mismatch}
+              helperText={mismatch ? 'The new passwords do not match.' : undefined}
+            />
+
+            {otherError ? <ErrorState error={error} title="Could not change password" /> : null}
+            {done ? (
+              <Alert severity="success" role="status">
+                Password changed. Your other devices have been signed out.
+              </Alert>
+            ) : null}
+
+            <Button
+              type="submit"
+              variant="contained"
+              size="large"
+              loading={submitting}
+              disabled={!current || !next || !confirm}
+            >
+              Change password
+            </Button>
+          </Stack>
+        </CardContent>
+      </Card>
+    </Stack>
   );
 }

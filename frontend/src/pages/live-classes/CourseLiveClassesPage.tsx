@@ -9,7 +9,6 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
-import Paper from '@mui/material/Paper';
 import Snackbar from '@mui/material/Snackbar';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -18,6 +17,7 @@ import { useAuth } from '../../auth/useAuth.js';
 import { ErrorState } from '../../components/ErrorState.js';
 import { LiveClassCard, LiveClassList, MeetingButton } from '../../components/LiveClassCard.js';
 import { isOnNow } from '../../components/live-class-time.js';
+import { EmptyPanel } from '../../components/Panel.js';
 import { Spinner } from '../../components/Spinner.js';
 import { LiveClassFormDialog } from './LiveClassFormDialog.js';
 
@@ -143,9 +143,7 @@ export function CourseLiveClassesPage(): JSX.Element {
           Upcoming
         </Typography>
         {data.upcoming.length === 0 ? (
-          <Paper variant="outlined" sx={{ p: 4 }}>
-            <Typography color="textSecondary">No upcoming live classes.</Typography>
-          </Paper>
+          <EmptyPanel title="No upcoming live classes." />
         ) : (
           <LiveClassList label="Upcoming live classes">
             {data.upcoming.map((c) => (

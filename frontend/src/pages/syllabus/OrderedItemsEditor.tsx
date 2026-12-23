@@ -8,10 +8,7 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
-import List from '@mui/material/List';
-import ListItem from '@mui/material/ListItem';
-import ListItemText from '@mui/material/ListItemText';
-import Paper from '@mui/material/Paper';
+import IconButton from '@mui/material/IconButton';
 import Snackbar from '@mui/material/Snackbar';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
@@ -19,6 +16,8 @@ import Typography from '@mui/material/Typography';
 import { ApiError } from '../../api/client.js';
 import type { SyllabusItem } from '../../api/syllabus.js';
 import { messageForError } from '../../components/ErrorState.js';
+import { ArrowDownIcon, ArrowUpIcon, DeleteIcon, EditIcon } from '../../components/icons.js';
+import { EmptyPanel, RowList } from '../../components/Panel.js';
 
 export interface OrderedItemsOps<T extends SyllabusItem> {
   create: (title: string) => Promise<T>;
@@ -46,11 +45,36 @@ export interface OrderedItemsEditorProps<T extends SyllabusItem> {
   onChanged: () => void;
   /** One more button for each row (shown read-only too), e.g. a link to its children. */
   extraAction?: (item: T) => ReactNode;
-  /** A second line under the title, e.g. a status. */
-  secondary?: (item: T) => string;
+  /** Next to the title, e.g. a status. */
+  secondary?: (item: T) => ReactNode;
 }
 
 const capitalize = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** An icon button for a row. `title` shows what the icon means on hover. */
+function RowAction({
+  label,
+  icon,
+  disabled = false,
+  onClick,
+}: {
+  label: string;
+  icon: ReactNode;
+  disabled?: boolean;
+  onClick: () => void;
+}): JSX.Element {
+  return (
+    <IconButton
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      sx={{ width: 36, height: 36 }}
+    >
+      {icon}
+    </IconButton>
+  );
+}
 
 /**
  * One level of a syllabus (F-601 subjects, F-602 chapters, F-603 lessons): a titled,
@@ -164,16 +188,9 @@ export function OrderedItemsEditor<T extends SyllabusItem>({
     }
   }
 
-  // Room on the right for the row's buttons.
-  const actionsPadding = readOnly ? (extraAction ? 14 : undefined) : extraAction ? 52 : 40;
-
   return (
     <>
-      <Paper variant="outlined" sx={{ p: 2 }}>
-        <Typography variant="h6" component="h2" gutterBottom>
-          {Noun}s
-        </Typography>
-
+      <Box>
         {readOnly ? null : (
           <Box
             component="form"
@@ -189,7 +206,7 @@ export function OrderedItemsEditor<T extends SyllabusItem>({
                 setNewError(null);
               }}
               error={newError !== null}
-              helperText={newError ?? ' '}
+              helperText={newError}
               slotProps={{ htmlInput: { maxLength: 200 } }}
               sx={{ flex: 1, maxWidth: 420 }}
             />
@@ -198,6 +215,7 @@ export function OrderedItemsEditor<T extends SyllabusItem>({
               variant="contained"
               loading={adding}
               disabled={newTitle.trim() === ''}
+              sx={{ minHeight: 39 }}
             >
               Add {noun}
             </Button>
@@ -205,72 +223,80 @@ export function OrderedItemsEditor<T extends SyllabusItem>({
         )}
 
         {items.length === 0 ? (
-          <Typography color="textSecondary" sx={{ py: 2 }}>
-            {readOnly
-              ? `${capitalize(parentLabel)} has no ${noun}s.`
-              : `No ${noun}s yet. Add the first one above.`}
-          </Typography>
+          <EmptyPanel
+            title={readOnly ? `${capitalize(parentLabel)} has no ${noun}s.` : `No ${noun}s yet`}
+            hint={readOnly ? undefined : 'Add the first one above.'}
+          />
         ) : (
-          <List aria-label={`${Noun}s`} disablePadding>
+          <RowList label={`${Noun}s`}>
             {items.map((item, i) => (
-              <ListItem
+              <Box
+                component="li"
                 key={item.id}
-                divider={i < items.length - 1}
-                secondaryAction={
-                  <Stack direction="row" spacing={0.5}>
-                    {extraAction?.(item)}
-                    {readOnly ? null : (
-                      <>
-                        <Button
-                          size="small"
-                          aria-label={`Move ${item.title} up`}
-                          disabled={busy || i === 0}
-                          onClick={() => void move(i, -1)}
-                        >
-                          Up
-                        </Button>
-                        <Button
-                          size="small"
-                          aria-label={`Move ${item.title} down`}
-                          disabled={busy || i === items.length - 1}
-                          onClick={() => void move(i, 1)}
-                        >
-                          Down
-                        </Button>
-                        <Button
-                          size="small"
-                          aria-label={`Rename ${item.title}`}
-                          onClick={() => {
-                            setRenaming(item);
-                            setRenameTitle(item.title);
-                            setRenameError(null);
-                          }}
-                        >
-                          Rename
-                        </Button>
-                        <Button
-                          size="small"
-                          color="error"
-                          aria-label={`Delete ${item.title}`}
-                          onClick={() => setDeleting(item)}
-                        >
-                          Delete
-                        </Button>
-                      </>
-                    )}
-                  </Stack>
-                }
-                sx={actionsPadding === undefined ? undefined : { pr: actionsPadding }}
+                sx={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'flex-end',
+                  columnGap: 1.5,
+                  px: 2,
+                  py: 1,
+                }}
               >
-                <ListItemText
-                  primary={`${item.position}. ${item.title}`}
-                  secondary={secondary?.(item)}
-                />
-              </ListItem>
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  // Long enough to push the controls to their own line on phones.
+                  sx={{ flex: { xs: '1 0 100%', sm: '1 1 0' }, minWidth: 0, alignItems: 'center' }}
+                >
+                  <Typography variant="subtitle1" component="p" sx={{ overflowWrap: 'anywhere' }}>
+                    {`${item.position}. ${item.title}`}
+                  </Typography>
+                  {secondary?.(item)}
+                </Stack>
+                <Stack
+                  direction="row"
+                  sx={{ alignItems: 'center', flex: { xs: '1 0 auto', sm: 'none' } }}
+                >
+                  <Box sx={{ mr: 'auto', ml: { xs: -1.25, sm: 0 }, pr: 1 }}>
+                    {extraAction?.(item)}
+                  </Box>
+                  {readOnly ? null : (
+                    <>
+                      <RowAction
+                        label={`Move ${item.title} up`}
+                        disabled={busy || i === 0}
+                        onClick={() => void move(i, -1)}
+                        icon={<ArrowUpIcon fontSize="small" />}
+                      />
+                      <RowAction
+                        label={`Move ${item.title} down`}
+                        disabled={busy || i === items.length - 1}
+                        onClick={() => void move(i, 1)}
+                        icon={<ArrowDownIcon fontSize="small" />}
+                      />
+                      <RowAction
+                        label={`Rename ${item.title}`}
+                        onClick={() => {
+                          setRenaming(item);
+                          setRenameTitle(item.title);
+                          setRenameError(null);
+                        }}
+                        icon={<EditIcon fontSize="small" />}
+                      />
+                      <RowAction
+                        label={`Delete ${item.title}`}
+                        onClick={() => setDeleting(item)}
+                        icon={<DeleteIcon fontSize="small" />}
+                      />
+                    </>
+                  )}
+                </Stack>
+              </Box>
             ))}
-          </List>
+          </RowList>
         )}
-      </Paper>
+      </Box>
 
       <Dialog open={renaming !== null} onClose={() => setRenaming(null)} fullWidth maxWidth="xs">
         <Box component="form" onSubmit={(e) => void rename(e)}>

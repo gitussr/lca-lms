@@ -7,9 +7,6 @@ import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
-import List from '@mui/material/List';
-import ListItem from '@mui/material/ListItem';
-import ListItemText from '@mui/material/ListItemText';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -23,6 +20,7 @@ import {
 } from '../api/profile.js';
 import { useAuth } from '../auth/useAuth.js';
 import { ErrorState } from '../components/ErrorState.js';
+import { EmptyPanel, RowList, Section } from '../components/Panel.js';
 import { Spinner } from '../components/Spinner.js';
 
 type Field = 'fullName' | 'phone';
@@ -39,59 +37,69 @@ const STATUS_LABEL: Record<Exclude<CourseStatus, 'archived'>, string> = {
 /** F-204: the courses a teacher is assigned to. Read-only. */
 function AssignedCourses({ courses }: { courses: AssignedCourse[] }): JSX.Element {
   return (
-    <Card sx={{ maxWidth: 560 }} component="section" aria-labelledby="my-courses-heading">
-      <CardContent sx={{ p: { xs: 3, sm: 4 }, '&:last-child': { pb: { xs: 3, sm: 4 } } }}>
-        <Typography variant="h6" component="h2" id="my-courses-heading">
-          My courses
-        </Typography>
-        <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
-          The courses an administrator has assigned you to.
-        </Typography>
-        {courses.length === 0 ? (
-          <Typography variant="body2" sx={{ mt: 3 }}>
-            You are not assigned to any courses yet.
-          </Typography>
-        ) : (
-          <List aria-label="My courses" sx={{ mt: 1 }}>
-            {courses.map((c) => (
-              <ListItem key={c.id} disableGutters divider>
-                <ListItemText primary={c.title} secondary={c.slug} />
-                <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                  {c.isPrimary ? <Chip size="small" label="Primary teacher" /> : null}
-                  {c.status !== 'archived' ? (
-                    <Chip
-                      size="small"
-                      label={STATUS_LABEL[c.status]}
-                      color={c.status === 'published' ? 'success' : 'info'}
-                    />
-                  ) : null}
-                  {c.status !== 'archived' ? (
-                    <>
-                      <Button
-                        size="small"
-                        component={RouterLink}
-                        to={`/teacher/courses/${c.id}/content`}
-                        aria-label={`Content of ${c.title}`}
-                      >
-                        Content
-                      </Button>
-                      <Button
-                        size="small"
-                        component={RouterLink}
-                        to={`/teacher/courses/${c.id}/students`}
-                        aria-label={`Students of ${c.title}`}
-                      >
-                        Students
-                      </Button>
-                    </>
-                  ) : null}
-                </Stack>
-              </ListItem>
-            ))}
-          </List>
-        )}
-      </CardContent>
-    </Card>
+    <Section title="My courses">
+      {courses.length === 0 ? (
+        <EmptyPanel
+          title="You are not assigned to any courses yet."
+          hint="An administrator assigns courses to teachers."
+        />
+      ) : (
+        <RowList label="My courses">
+          {courses.map((c) => (
+            <Box
+              component="li"
+              key={c.id}
+              sx={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                columnGap: 1,
+                px: 2,
+                py: 1,
+              }}
+            >
+              <Box sx={{ flex: '1 1 200px', minWidth: 0 }}>
+                <Typography variant="subtitle1" component="p" sx={{ overflowWrap: 'anywhere' }}>
+                  {c.title}
+                </Typography>
+                {c.isPrimary ? (
+                  <Typography variant="body2" color="textSecondary">
+                    Primary teacher
+                  </Typography>
+                ) : null}
+              </Box>
+              {c.status !== 'archived' ? (
+                <>
+                  <Chip
+                    size="small"
+                    label={STATUS_LABEL[c.status]}
+                    color={c.status === 'published' ? 'success' : 'info'}
+                  />
+                  <Button
+                    size="small"
+                    color="inherit"
+                    component={RouterLink}
+                    to={`/teacher/courses/${c.id}/content`}
+                    aria-label={`Content of ${c.title}`}
+                  >
+                    Content
+                  </Button>
+                  <Button
+                    size="small"
+                    color="inherit"
+                    component={RouterLink}
+                    to={`/teacher/courses/${c.id}/students`}
+                    aria-label={`Students of ${c.title}`}
+                  >
+                    Students
+                  </Button>
+                </>
+              ) : null}
+            </Box>
+          ))}
+        </RowList>
+      )}
+    </Section>
   );
 }
 
@@ -183,20 +191,20 @@ export function ProfilePage(): JSX.Element {
   }
 
   return (
-    <Stack spacing={3}>
-      <Card sx={{ maxWidth: 560 }}>
-        <CardContent sx={{ p: { xs: 3, sm: 4 }, '&:last-child': { pb: { xs: 3, sm: 4 } } }}>
-          <Typography variant="h6" component="h1">
-            My profile
-          </Typography>
-          <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
-            Keep your name and contact number up to date.
-          </Typography>
-
+    <Stack spacing={3} sx={{ maxWidth: 640 }}>
+      <Box>
+        <Typography variant="h5" component="h1">
+          My profile
+        </Typography>
+        <Typography variant="body2" color="textSecondary">
+          Keep your name and contact number up to date.
+        </Typography>
+      </Box>
+      <Card>
+        <CardContent sx={{ p: { xs: 2.5, sm: 3 }, '&:last-child': { pb: { xs: 2.5, sm: 3 } } }}>
           <Stack
             component="form"
             spacing={2.5}
-            sx={{ mt: 3 }}
             onSubmit={(e: FormEvent<HTMLFormElement>) => void handleSubmit(e)}
             noValidate
             aria-label="My profile"

@@ -109,7 +109,7 @@ export function createLcaTheme(tokens: M3Tokens = m3Tokens) {
       MuiButton: {
         defaultProps: { disableElevation: true },
         styleOverrides: {
-          root: { borderRadius: 10, minHeight: 36, paddingInline: 14 },
+          root: { borderRadius: 10, minHeight: 36, paddingInline: 14, whiteSpace: 'nowrap' },
           sizeSmall: { minHeight: 30, paddingInline: 10, fontSize: '0.8125rem' },
           sizeLarge: { minHeight: 44, paddingInline: 20 },
           text: { paddingInline: 10 },

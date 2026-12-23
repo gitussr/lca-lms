@@ -76,13 +76,19 @@ export function StudentLessonPage(): JSX.Element {
           <Spinner label="Loading lesson" />
         </Box>
       ) : (
-        <Paper variant="outlined" component="article" sx={{ p: 3 }}>
+        <Paper variant="outlined" component="article" sx={{ p: { xs: 2.5, sm: 4 }, maxWidth: 820 }}>
           {data.lesson.body.trim() === '' ? (
             <Typography color="textSecondary">This lesson has no text yet.</Typography>
           ) : (
             <Typography
               component="div"
-              sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxWidth: '75ch' }}
+              // Larger than the interface: this is for reading.
+              sx={{
+                whiteSpace: 'pre-wrap',
+                overflowWrap: 'anywhere',
+                fontSize: '1.0625rem',
+                lineHeight: 1.65,
+              }}
             >
               {data.lesson.body}
             </Typography>

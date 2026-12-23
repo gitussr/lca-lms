@@ -139,7 +139,13 @@ export function CourseStudentsPage(): JSX.Element {
         </Button>
         <Stack
           direction="row"
-          sx={{ alignItems: 'center', justifyContent: 'space-between', mt: 1, gap: 2 }}
+          sx={{
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            mt: 1,
+            gap: 1.5,
+          }}
         >
           <Typography variant="h5" component="h1">
             {course ? `${course.title} — students` : 'Students'}
@@ -227,7 +233,9 @@ export function CourseStudentsPage(): JSX.Element {
                       <TableCell>
                         <EnrollmentStatusChip status={e.status} />
                       </TableCell>
-                      <TableCell>{formatDate(e.enrolledAt)}</TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        {formatDate(e.enrolledAt)}
+                      </TableCell>
                       <TableCell align="right">
                         {archived ? null : (
                           <Button
