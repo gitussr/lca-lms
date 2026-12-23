@@ -10,6 +10,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { CenteredScreen } from '../components/CenteredScreen.js';
 import { ErrorState } from '../components/ErrorState.js';
+import { Wordmark } from '../components/Wordmark.js';
 import { PasswordField } from '../components/PasswordField.js';
 import { useAuth } from '../auth/useAuth.js';
 import { homePathForRole } from '../auth/types.js';
@@ -60,12 +61,13 @@ export function LoginPage(): JSX.Element {
 
   return (
     <CenteredScreen>
-      <Card component="main" sx={{ width: '100%', maxWidth: 420 }}>
+      <Wordmark size={26} />
+      <Card component="main" sx={{ width: '100%', maxWidth: 380 }}>
         <CardContent sx={{ p: { xs: 3, sm: 4 }, '&:last-child': { pb: { xs: 3, sm: 4 } } }}>
-          <Typography variant="h6" component="h1">
+          <Typography variant="h5" component="h1">
             Sign in to LCA LMS
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
             Accounts are created by an administrator.
           </Typography>
 

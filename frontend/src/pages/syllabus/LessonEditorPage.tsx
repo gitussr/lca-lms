@@ -83,7 +83,7 @@ export function LessonEditorPage(): JSX.Element {
         <Typography variant="h5" component="h1" sx={{ mt: 1 }}>
           {data.lesson.title}
         </Typography>
-        <Typography color="text.secondary">
+        <Typography color="textSecondary">
           {data.course.title} › {data.subject.title} › {data.chapter.title}
         </Typography>
         {readOnly ? (
@@ -233,7 +233,7 @@ function LessonForm({ chapterId, lesson, readOnly, onSaved }: LessonFormProps): 
             >
               Save
             </Button>
-            <Typography role="status" color="text.secondary">
+            <Typography role="status" color="textSecondary">
               {saved ? 'Saved.' : dirty ? 'Unsaved changes' : ''}
             </Typography>
           </Stack>

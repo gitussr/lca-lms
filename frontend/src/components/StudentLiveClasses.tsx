@@ -58,6 +58,7 @@ export function StudentLiveClassList({
         <LiveClassCard
           key={c.id}
           liveClass={c}
+          highlight={c.meetingUrl !== null}
           about={
             <>
               <Link component={RouterLink} to={`/courses/${c.course.id}`}>
@@ -75,9 +76,9 @@ export function StudentLiveClassList({
           }
           actions={
             c.status === 'cancelled' ? null : c.meetingUrl ? (
-              <MeetingButton href={c.meetingUrl} label="Join" title={c.title} />
+              <MeetingButton href={c.meetingUrl} label="Join" title={c.title} prominent />
             ) : (
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="textSecondary">
                 You can join from {formatTime(c.joinOpensAt)}
               </Typography>
             )

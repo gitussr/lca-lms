@@ -27,6 +27,8 @@ describe('createLcaTheme', () => {
     expect(schemes.light?.palette.primary.main).toBe(light.primary);
     expect(schemes.light?.palette.primary.contrastText).toBe(light.onPrimary);
     expect(schemes.light?.palette.background.default).toBe(light.surface);
+    expect(schemes.light?.palette.background.paper).toBe(light.surfaceContainerLowest);
+    expect(schemes.dark?.palette.background.paper).toBe(dark.surfaceContainerLow);
     expect(schemes.dark?.palette.primary.main).toBe(dark.primary);
     expect(schemes.dark?.palette.text.primary).toBe(dark.onSurface);
     expect(schemes.light?.palette.m3.surfaceContainerLow).toBe(light.surfaceContainerLow);
@@ -37,13 +39,13 @@ describe('createLcaTheme', () => {
     expect(css).toContain('prefers-color-scheme: dark');
   });
 
-  it('uses M3 label-large buttons (no uppercase) and the M3 type scale', () => {
+  it('uses sentence-case buttons and the compact type scale', () => {
     expect(theme.typography.button.textTransform).toBe('none');
-    expect(theme.typography.h6.fontSize).toBe('1.5rem'); // headline-small 24px
-    expect(theme.typography.body1.fontSize).toBe('1rem'); // body-large 16px
+    expect(theme.typography.h6.fontSize).toBe('1.0625rem'); // section title, 17px
+    expect(theme.typography.body1.fontSize).toBe('0.9375rem'); // 15px
   });
 
   it('uses the M3 shape scale', () => {
-    expect(theme.shape.borderRadius).toBe(m3Shape.extraSmall);
+    expect(theme.shape.borderRadius).toBe(m3Shape.small);
   });
 });

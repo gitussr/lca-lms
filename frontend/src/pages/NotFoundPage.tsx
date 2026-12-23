@@ -14,7 +14,7 @@ export function NotFoundPage(): JSX.Element {
           <Typography variant="h6" component="h1">
             Page not found
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 3 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5, mb: 3 }}>
             The page you were looking for does not exist.
           </Typography>
           <Button variant="contained" component={Link} to="/">

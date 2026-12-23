@@ -1,11 +1,12 @@
 import type { JSX } from 'react';
+import { HomeIcon, LiveIcon, PersonIcon } from '../components/icons.js';
 import { AppShell, type NavItem } from './AppShell.js';
 
 /** Student area navigation; features add their sections here. */
 const STUDENT_NAV: NavItem[] = [
-  { to: '/', label: 'Home', end: true },
-  { to: '/live-classes', label: 'Live classes' },
-  { to: '/profile', label: 'My profile' },
+  { to: '/', label: 'Home', icon: HomeIcon, end: true },
+  { to: '/live-classes', label: 'Live classes', icon: LiveIcon },
+  { to: '/profile', label: 'My profile', icon: PersonIcon },
 ];
 
 /** Layout shell for the student area. */

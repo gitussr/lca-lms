@@ -17,6 +17,7 @@ import { liveClassesApi, type CourseLiveClasses, type LiveClass } from '../../ap
 import { useAuth } from '../../auth/useAuth.js';
 import { ErrorState } from '../../components/ErrorState.js';
 import { LiveClassCard, LiveClassList, MeetingButton } from '../../components/LiveClassCard.js';
+import { isOnNow } from '../../components/live-class-time.js';
 import { Spinner } from '../../components/Spinner.js';
 import { LiveClassFormDialog } from './LiveClassFormDialog.js';
 
@@ -143,7 +144,7 @@ export function CourseLiveClassesPage(): JSX.Element {
         </Typography>
         {data.upcoming.length === 0 ? (
           <Paper variant="outlined" sx={{ p: 4 }}>
-            <Typography color="text.secondary">No upcoming live classes.</Typography>
+            <Typography color="textSecondary">No upcoming live classes.</Typography>
           </Paper>
         ) : (
           <LiveClassList label="Upcoming live classes">
@@ -152,17 +153,19 @@ export function CourseLiveClassesPage(): JSX.Element {
                 key={c.id}
                 liveClass={c}
                 about={about(c)}
+                highlight={c.status === 'scheduled' && !readOnly && isOnNow(c)}
                 actions={
                   c.status === 'cancelled' || readOnly ? null : (
                     <>
                       <Button
+                        color={isOnNow(c) ? 'inherit' : 'primary'}
                         aria-label={`Edit ${c.title}`}
                         onClick={() => setDialog({ kind: 'form', liveClass: c })}
                       >
                         Edit
                       </Button>
                       <Button
-                        color="error"
+                        color={isOnNow(c) ? 'inherit' : 'error'}
                         aria-label={`Cancel ${c.title}`}
                         onClick={() => {
                           setCancelError(null);
@@ -171,7 +174,12 @@ export function CourseLiveClassesPage(): JSX.Element {
                       >
                         Cancel class
                       </Button>
-                      <MeetingButton href={c.meetingUrl} label="Open meeting" title={c.title} />
+                      <MeetingButton
+                        href={c.meetingUrl}
+                        label="Open meeting"
+                        title={c.title}
+                        prominent={isOnNow(c)}
+                      />
                     </>
                   )
                 }

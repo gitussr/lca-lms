@@ -43,24 +43,26 @@ describe('m3ColorRoles', () => {
     expect(contrast(r.primaryContainer, r.onPrimaryContainer)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(r.surface, r.onSurface)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(r.surface, r.onSurfaceVariant)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(r.surfaceContainerHigh, r.onSurfaceVariant)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(r.errorContainer, r.onErrorContainer)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('keeps dark surfaces neutral grey, not tinted by the seed', () => {
-    const dark = m3ColorRoles(BRAND_SEED_COLOR, 'dark');
+  it.each(['light', 'dark'] as const)('keeps %s surfaces neutral grey, not tinted', (mode) => {
+    const roles = m3ColorRoles(BRAND_SEED_COLOR, mode);
     for (const role of [
       'surface',
       'surfaceContainer',
       'surfaceContainerHigh',
       'outline',
     ] as const) {
-      const hex = dark[role];
+      const hex = roles[role];
       expect(hex.slice(1, 3), role).toBe(hex.slice(3, 5));
       expect(hex.slice(3, 5), role).toBe(hex.slice(5, 7));
     }
     // The accents still carry the brand.
     expect(
-      new Set([dark.primary.slice(1, 3), dark.primary.slice(3, 5), dark.primary.slice(5, 7)]).size,
+      new Set([roles.primary.slice(1, 3), roles.primary.slice(3, 5), roles.primary.slice(5, 7)])
+        .size,
     ).toBeGreaterThan(1);
   });
 

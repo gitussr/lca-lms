@@ -9,6 +9,8 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
+import IconButton from '@mui/material/IconButton';
+import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Paper from '@mui/material/Paper';
 import Snackbar from '@mui/material/Snackbar';
@@ -26,10 +28,81 @@ import { coursesApi, type Course, type CoursePage, type CourseStatus } from '../
 import { enrollmentsApi } from '../../api/enrollments.js';
 import { Link as RouterLink } from 'react-router-dom';
 import { ErrorState, messageForError } from '../../components/ErrorState.js';
+import { MoreIcon } from '../../components/icons.js';
 import { Spinner } from '../../components/Spinner.js';
 import { CourseFormDialog } from './CourseFormDialog.js';
 import { CourseTeacherDialog } from './CourseTeacherDialog.js';
 import { EnrollStudentDialog } from './EnrollStudentDialog.js';
+
+type CourseDialogKind = 'form' | 'teacher' | 'enroll' | 'unpublish' | 'archive';
+
+/** A course's pages as buttons, and what changes the course in a menu. */
+function CourseActions({
+  course: c,
+  busy,
+  onDialog,
+  onPublish,
+}: {
+  course: Course;
+  busy: boolean;
+  onDialog: (kind: CourseDialogKind) => void;
+  onPublish: () => void;
+}): JSX.Element {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const item = (text: string, label: string, act: () => void, color?: string): JSX.Element => (
+    <MenuItem
+      aria-label={label}
+      sx={{ color }}
+      onClick={() => {
+        setAnchor(null);
+        act();
+      }}
+    >
+      {text}
+    </MenuItem>
+  );
+  return (
+    <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
+      {(
+        [
+          ['Content', 'content'],
+          ['Students', 'students'],
+          ['Live classes', 'live-classes'],
+        ] as const
+      ).map(([text, path]) => (
+        <Button
+          key={path}
+          size="small"
+          color="inherit"
+          component={RouterLink}
+          to={`/admin/courses/${c.id}/${path}`}
+          aria-label={`${text} of ${c.title}`}
+        >
+          {text}
+        </Button>
+      ))}
+      <IconButton
+        size="small"
+        aria-label={`More actions for ${c.title}`}
+        aria-haspopup="menu"
+        aria-expanded={anchor !== null}
+        loading={busy}
+        onClick={(e) => setAnchor(e.currentTarget)}
+      >
+        <MoreIcon fontSize="small" />
+      </IconButton>
+      <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)}>
+        {item('Edit', `Edit ${c.title}`, () => onDialog('form'))}
+        {item('Set teacher', `Set teacher for ${c.title}`, () => onDialog('teacher'))}
+        {item('Enroll a student', `Enroll a student in ${c.title}`, () => onDialog('enroll'))}
+        {c.status === 'draft'
+          ? item('Publish', `Publish ${c.title}`, onPublish)
+          : item('Unpublish', `Unpublish ${c.title}`, () => onDialog('unpublish'))}
+        {item('Archive', `Archive ${c.title}`, () => onDialog('archive'), 'error.main')}
+      </Menu>
+    </Stack>
+  );
+}
 
 const PAGE_SIZES = [10, 20, 50];
 const SEARCH_DELAY_MS = 300;
@@ -210,7 +283,7 @@ export function CoursesPage(): JSX.Element {
                 {data.items.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6}>
-                      <Typography color="text.secondary" sx={{ py: 3, textAlign: 'center' }}>
+                      <Typography color="textSecondary" sx={{ py: 3, textAlign: 'center' }}>
                         {q || status
                           ? 'No courses match these filters.'
                           : 'No courses yet. Add the first one.'}
@@ -221,87 +294,22 @@ export function CoursesPage(): JSX.Element {
                   data.items.map((c) => (
                     <TableRow key={c.id} hover>
                       <TableCell>{c.title}</TableCell>
-                      <TableCell sx={{ fontFamily: 'monospace' }}>{c.slug}</TableCell>
-                      <TableCell>{teacherSummary(c)}</TableCell>
+                      <TableCell sx={{ fontFamily: 'monospace', whiteSpace: 'nowrap' }}>
+                        {c.slug}
+                      </TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{teacherSummary(c)}</TableCell>
                       <TableCell>
                         <StatusChip status={c.status} />
                       </TableCell>
-                      <TableCell>{formatDate(c.updatedAt)}</TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(c.updatedAt)}</TableCell>
                       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                         {c.status === 'archived' ? null : (
-                          <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-                            <Button
-                              size="small"
-                              aria-label={`Edit ${c.title}`}
-                              onClick={() => setDialog({ kind: 'form', course: c })}
-                            >
-                              Edit
-                            </Button>
-                            <Button
-                              size="small"
-                              aria-label={`Set teacher for ${c.title}`}
-                              onClick={() => setDialog({ kind: 'teacher', course: c })}
-                            >
-                              Teacher
-                            </Button>
-                            <Button
-                              size="small"
-                              component={RouterLink}
-                              to={`/admin/courses/${c.id}/content`}
-                              aria-label={`Content of ${c.title}`}
-                            >
-                              Content
-                            </Button>
-                            <Button
-                              size="small"
-                              component={RouterLink}
-                              to={`/admin/courses/${c.id}/live-classes`}
-                              aria-label={`Live classes of ${c.title}`}
-                            >
-                              Live classes
-                            </Button>
-                            <Button
-                              size="small"
-                              component={RouterLink}
-                              to={`/admin/courses/${c.id}/students`}
-                              aria-label={`Students of ${c.title}`}
-                            >
-                              Students
-                            </Button>
-                            <Button
-                              size="small"
-                              aria-label={`Enroll a student in ${c.title}`}
-                              onClick={() => setDialog({ kind: 'enroll', course: c })}
-                            >
-                              Enroll
-                            </Button>
-                            {c.status === 'draft' ? (
-                              <Button
-                                size="small"
-                                aria-label={`Publish ${c.title}`}
-                                loading={busyId === c.id}
-                                onClick={() => void setPublished(c, true)}
-                              >
-                                Publish
-                              </Button>
-                            ) : (
-                              <Button
-                                size="small"
-                                aria-label={`Unpublish ${c.title}`}
-                                onClick={() => setDialog({ kind: 'unpublish', course: c })}
-                              >
-                                Unpublish
-                              </Button>
-                            )}
-                            <Button
-                              size="small"
-                              color="error"
-                              aria-label={`Archive ${c.title}`}
-                              onClick={() => setDialog({ kind: 'archive', course: c })}
-                            >
-                              Archive
-                            </Button>
-                          </Stack>
+                          <CourseActions
+                            course={c}
+                            busy={busyId === c.id}
+                            onDialog={(kind) => setDialog({ kind, course: c })}
+                            onPublish={() => void setPublished(c, true)}
+                          />
                         )}
                       </TableCell>
                     </TableRow>

@@ -2,7 +2,7 @@
   "name": "@lca-lms/frontend",
   "version": "0.0.0",
   "private": true,
-  "description": "LCA LMS web client \u2014 React + TypeScript (Vite).",
+  "description": "LCA LMS web client — React + TypeScript (Vite).",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {
@@ -21,7 +21,7 @@
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
-    "@fontsource/roboto": "^5.3.1",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
     "@mui/material": "^9.6.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

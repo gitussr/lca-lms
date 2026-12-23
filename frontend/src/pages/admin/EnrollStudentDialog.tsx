@@ -108,7 +108,7 @@ export function EnrollStudentDialog({
         <DialogTitle>Enroll student</DialogTitle>
         <DialogContent>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
-            <Typography color="text.secondary">
+            <Typography color="textSecondary">
               The student gets access to {course?.title}
               {course?.status === 'draft' ? ' once the course is published' : ''}.
             </Typography>

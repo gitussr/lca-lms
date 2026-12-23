@@ -70,7 +70,7 @@ export function StudentCoursePage(): JSX.Element {
       ) : data.subjects.length === 0 ? (
         <Paper variant="outlined" sx={{ p: 4 }}>
           <Typography>This course has no lessons yet.</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
             Lessons appear here once your teacher publishes them.
           </Typography>
         </Paper>

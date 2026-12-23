@@ -221,7 +221,7 @@ export function AccountsPage({ kind }: { kind: AccountKind }): JSX.Element {
                 {data.items.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={5}>
-                      <Typography color="text.secondary" sx={{ py: 3, textAlign: 'center' }}>
+                      <Typography color="textSecondary" sx={{ py: 3, textAlign: 'center' }}>
                         {q || status || includeArchived
                           ? `No ${plural} match these filters.`
                           : `No ${plural} yet. Add the first one.`}
