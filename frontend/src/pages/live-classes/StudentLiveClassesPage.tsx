@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { JSX } from 'react';
 import Box from '@mui/material/Box';
-import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { myLiveClassesApi, type StudentLiveClass } from '../../api/live-classes.js';
 import { ErrorState } from '../../components/ErrorState.js';
 import { localTimeZone } from '../../components/live-class-time.js';
+import { EmptyPanel } from '../../components/Panel.js';
 import { Spinner } from '../../components/Spinner.js';
 import { StudentLiveClassList, useLiveClassRefresh } from '../../components/StudentLiveClasses.js';
 
@@ -51,12 +51,10 @@ export function StudentLiveClassesPage(): JSX.Element {
           <Spinner label="Loading live classes" />
         </Box>
       ) : liveClasses.length === 0 ? (
-        <Paper variant="outlined" sx={{ p: 4 }}>
-          <Typography>No live classes are planned right now.</Typography>
-          <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
-            They appear here when your teacher schedules one.
-          </Typography>
-        </Paper>
+        <EmptyPanel
+          title="No live classes are planned right now."
+          hint="They appear here when your teacher schedules one."
+        />
       ) : (
         <StudentLiveClassList liveClasses={liveClasses} />
       )}

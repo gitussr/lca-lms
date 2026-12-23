@@ -48,10 +48,7 @@ describe('CourseContentPage', () => {
       await screen.findByRole('heading', { name: 'Python Basics — content' }),
     ).toBeInTheDocument();
     expect(subjectNames()).toEqual(['1. Basics', '2. Loops', '3. Functions']);
-    expect(screen.getByRole('link', { name: '← My courses' })).toHaveAttribute(
-      'href',
-      '/teacher/profile',
-    );
+    expect(screen.getByRole('link', { name: '← My courses' })).toHaveAttribute('href', '/teacher');
     expect(screen.getByRole('button', { name: 'Move Basics up' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Move Functions down' })).toBeDisabled();
     expect(screen.getByRole('link', { name: 'Chapters of Loops' })).toHaveAttribute(

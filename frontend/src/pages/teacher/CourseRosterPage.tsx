@@ -57,7 +57,7 @@ export function CourseRosterPage(): JSX.Element {
   return (
     <Stack spacing={3}>
       <Box>
-        <Button component={RouterLink} to="/teacher/profile" size="small" sx={{ ml: -1 }}>
+        <Button component={RouterLink} to="/teacher" size="small" sx={{ ml: -1 }}>
           ← My courses
         </Button>
         <Typography variant="h5" component="h1" sx={{ mt: 1 }}>

@@ -10,6 +10,9 @@ import Typography from '@mui/material/Typography';
 import { ApiError } from '../api/client.js';
 import { mySyllabusApi, type StudentSyllabus } from '../api/syllabus.js';
 import { ErrorState } from '../components/ErrorState.js';
+import { ArrowIcon } from '../components/icons.js';
+import { EmptyPanel } from '../components/Panel.js';
+import { accentAt } from '../theme/accents.js';
 import { Spinner } from '../components/Spinner.js';
 
 /**
@@ -68,30 +71,70 @@ export function StudentCoursePage(): JSX.Element {
           <Spinner label="Loading course" />
         </Box>
       ) : data.subjects.length === 0 ? (
-        <Paper variant="outlined" sx={{ p: 4 }}>
-          <Typography>This course has no lessons yet.</Typography>
-          <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
-            Lessons appear here once your teacher publishes them.
-          </Typography>
-        </Paper>
+        <EmptyPanel
+          title="This course has no lessons yet."
+          hint="Lessons appear here once your teacher publishes them."
+        />
       ) : (
-        data.subjects.map((subject) => (
-          <Paper key={subject.id} variant="outlined" component="section" sx={{ p: 3 }}>
-            <Typography variant="h6" component="h2">
+        data.subjects.map((subject, i) => (
+          <Paper
+            key={subject.id}
+            variant="outlined"
+            component="section"
+            sx={{ overflow: 'hidden', pb: 1 }}
+          >
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                px: 2,
+                py: 1.25,
+                bgcolor: `accent.${accentAt(i)}.tint`,
+                color: `accent.${accentAt(i)}.text`,
+              }}
+            >
               {subject.title}
             </Typography>
             {subject.chapters.map((chapter) => (
-              <Box key={chapter.id} sx={{ mt: 2 }}>
-                <Typography variant="subtitle1" component="h3">
+              <Box key={chapter.id} sx={{ mt: 1.5 }}>
+                <Typography variant="subtitle2" component="h3" color="textSecondary" sx={{ px: 2 }}>
                   {chapter.title}
                 </Typography>
-                <Box component="ol" aria-label={`Lessons in ${chapter.title}`} sx={{ m: 0, pl: 3 }}>
+                <Box
+                  component="ol"
+                  aria-label={`Lessons in ${chapter.title}`}
+                  sx={{ listStyle: 'none', m: 0, p: 0, mt: 0.25 }}
+                >
                   {chapter.lessons.map((lesson) => (
-                    <Typography key={lesson.id} component="li" sx={{ py: 0.5 }}>
-                      <Link component={RouterLink} to={`/lessons/${lesson.id}`}>
+                    <Box
+                      component="li"
+                      key={lesson.id}
+                      sx={{
+                        position: 'relative',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 2,
+                        px: 2,
+                        py: 1,
+                        '&:hover': { bgcolor: 'action.hover' },
+                      }}
+                    >
+                      {/* The link covers the whole row. */}
+                      <Link
+                        component={RouterLink}
+                        to={`/lessons/${lesson.id}`}
+                        color="inherit"
+                        underline="none"
+                        sx={{
+                          overflowWrap: 'anywhere',
+                          '&::after': { content: '""', position: 'absolute', inset: 0 },
+                        }}
+                      >
                         {lesson.title}
                       </Link>
-                    </Typography>
+                      <ArrowIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+                    </Box>
                   ))}
                 </Box>
               </Box>

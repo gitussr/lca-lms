@@ -229,14 +229,18 @@ export function CoursesPage(): JSX.Element {
         </Button>
       </Stack>
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: 'center' }}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={{ xs: 1.5, sm: 2 }}
+        sx={{ alignItems: { sm: 'center' } }}
+      >
         <TextField
           label="Search title or slug"
           type="search"
           size="small"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          sx={{ flex: 1, minWidth: 220 }}
+          sx={{ flex: { sm: 1 }, minWidth: 220 }}
           slotProps={{ htmlInput: { maxLength: 100 } }}
         />
         <TextField

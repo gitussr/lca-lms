@@ -22,7 +22,7 @@ export function CourseContentPage(): JSX.Element {
   const { id = '' } = useParams();
   const { user } = useAuth();
   const area = user?.role === 'admin' ? 'admin' : 'teacher';
-  const backTo = area === 'admin' ? '/admin/courses' : '/teacher/profile';
+  const backTo = area === 'admin' ? '/admin/courses' : '/teacher';
   const backLabel = area === 'admin' ? '← Courses' : '← My courses';
 
   const [data, setData] = useState<SubjectList | null>(null);

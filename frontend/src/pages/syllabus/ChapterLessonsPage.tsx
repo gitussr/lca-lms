@@ -4,6 +4,7 @@ import { Link as RouterLink, useParams } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { lessonsApi, type LessonList, type LessonSummary } from '../../api/syllabus.js';
@@ -100,7 +101,13 @@ export function ChapterLessonsPage(): JSX.Element {
         ops={ops}
         onItems={(items) => setData((d) => (d ? { ...d, items } : d))}
         onChanged={refresh}
-        secondary={(l) => LESSON_STATUS_LABEL[l.status]}
+        secondary={(l) => (
+          <Chip
+            size="small"
+            label={LESSON_STATUS_LABEL[l.status]}
+            color={l.status === 'published' ? 'success' : 'info'}
+          />
+        )}
         extraAction={(l) => (
           <Button
             size="small"
