@@ -1,5 +1,6 @@
 import { createTheme } from '@mui/material/styles';
 import type { PaletteOptions, Theme } from '@mui/material/styles';
+import { accents, type Accents } from './accents.js';
 import type { M3ColorRoles, M3Tokens } from './m3-scheme.js';
 import { m3Tokens } from './m3-tokens.generated.js';
 
@@ -7,39 +8,45 @@ declare module '@mui/material/styles' {
   interface Palette {
     /** Every Material 3 colour role, for surfaces MUI's palette has no slot for. */
     m3: M3ColorRoles;
+    /** The eight accent colours, see `accents.ts`. */
+    accent: Accents;
   }
   interface PaletteOptions {
     m3?: M3ColorRoles;
+    accent?: Accents;
   }
 }
 
 /**
  * Map M3 roles onto MUI's palette slots so stock MUI components render with M3
  * colours. MUI derives `light`/`dark` (hover/active shades) itself; M3 container
- * roles live under `palette.m3`.
+ * roles live under `palette.m3`. `panel` is what cards, tables and dialogs are
+ * made of: one step above the page in either mode.
  */
-function paletteFromRoles(roles: M3ColorRoles): PaletteOptions {
+function paletteFromRoles(roles: M3ColorRoles, accent: Accents, panel: string): PaletteOptions {
   return {
     primary: {
-      main: roles.primary,
+      // Links, focus and text buttons: a clear orange, not the scheme's brown.
+      main: accent.orange.text,
       contrastText: roles.onPrimary,
     },
     secondary: {
       main: roles.secondary,
       contrastText: roles.onSecondary,
     },
-    error: {
-      main: roles.error,
-      contrastText: roles.onError,
-    },
-    background: { default: roles.surface, paper: roles.surface },
+    error: { main: accent.red.text, contrastText: roles.onError },
+    success: { main: accent.green.main },
+    info: { main: accent.blue.main },
+    warning: { main: accent.yellow.main },
+    background: { default: roles.surface, paper: panel },
     text: { primary: roles.onSurface, secondary: roles.onSurfaceVariant },
     divider: roles.outlineVariant,
     m3: roles,
+    accent,
   };
 }
 
-/** M3 type scale (Roboto, sizes/line-heights in px from the M3 spec) mapped to MUI variants. */
+/** Size, line height and tracking in px, as rem. */
 const typeScale = (size: number, lineHeight: number, weight: number, tracking: number) => ({
   fontSize: `${size / 16}rem`,
   lineHeight: `${lineHeight / 16}rem`,
@@ -68,58 +75,95 @@ export function createLcaTheme(tokens: M3Tokens = m3Tokens) {
     // Light/dark follow the OS setting via a CSS media query: no JS, no flash.
     cssVariables: { colorSchemeSelector: 'media' },
     colorSchemes: {
-      light: { palette: paletteFromRoles(tokens.light) },
-      dark: { palette: paletteFromRoles(tokens.dark) },
+      light: {
+        palette: paletteFromRoles(tokens.light, accents.light, tokens.light.surfaceContainerLowest),
+      },
+      dark: {
+        palette: paletteFromRoles(tokens.dark, accents.dark, tokens.dark.surfaceContainerLow),
+      },
     },
-    shape: { borderRadius: m3Shape.extraSmall },
+    shape: { borderRadius: m3Shape.small },
+    // A compact scale (redesign 2026-12-23): M3's roles, sized for a working
+    // tool rather than a phone-first page. Hierarchy comes from weight.
     typography: {
-      fontFamily: 'Roboto, system-ui, -apple-system, "Segoe UI", sans-serif',
-      h1: typeScale(57, 64, 400, -0.25), // display-large
-      h2: typeScale(45, 52, 400, 0), // display-medium
-      h3: typeScale(36, 44, 400, 0), // display-small
-      h4: typeScale(32, 40, 400, 0), // headline-large
-      h5: typeScale(28, 36, 400, 0), // headline-medium
-      h6: typeScale(24, 32, 400, 0), // headline-small
-      subtitle1: typeScale(16, 24, 500, 0.15), // title-medium
-      subtitle2: typeScale(14, 20, 500, 0.1), // title-small
-      body1: typeScale(16, 24, 400, 0.5), // body-large
-      body2: typeScale(14, 20, 400, 0.25), // body-medium
-      caption: typeScale(12, 16, 400, 0.4), // body-small
-      button: { ...typeScale(14, 20, 500, 0.1), textTransform: 'none' }, // label-large
-      overline: { ...typeScale(11, 16, 500, 0.5), textTransform: 'none' }, // label-small
+      fontFamily:
+        '"Google Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+      h1: typeScale(40, 44, 650, -1),
+      h2: typeScale(34, 38, 650, -0.8),
+      h3: typeScale(30, 34, 650, -0.7),
+      h4: typeScale(28, 32, 620, -0.6), // figures
+      h5: typeScale(22, 28, 650, -0.4), // page title
+      h6: typeScale(17, 24, 620, -0.15), // section title
+      subtitle1: typeScale(15, 20, 600, -0.05), // item title
+      subtitle2: typeScale(13, 18, 600, 0),
+      body1: typeScale(15, 22, 400, 0),
+      body2: typeScale(13.5, 20, 400, 0),
+      caption: typeScale(12.5, 16, 400, 0),
+      button: { ...typeScale(14, 20, 600, 0), textTransform: 'none' },
+      overline: { ...typeScale(12, 16, 600, 0), textTransform: 'none' },
     },
     components: {
+      MuiCssBaseline: {
+        styleOverrides: { body: { fontVariantNumeric: 'tabular-nums' } },
+      },
       MuiButton: {
         defaultProps: { disableElevation: true },
         styleOverrides: {
-          root: { borderRadius: m3Shape.full, minHeight: 40, paddingInline: 24 },
-          sizeSmall: { minHeight: 32, paddingInline: 16 },
-          sizeLarge: { minHeight: 48, paddingInline: 32 },
-          outlined: ({ theme }) => ({ borderColor: m3(theme).outline }),
+          root: { borderRadius: 10, minHeight: 36, paddingInline: 14 },
+          sizeSmall: { minHeight: 30, paddingInline: 10, fontSize: '0.8125rem' },
+          sizeLarge: { minHeight: 44, paddingInline: 20 },
+          text: { paddingInline: 10 },
+          outlined: ({ theme }) => ({ borderColor: m3(theme).outlineVariant }),
         },
+        variants: [
+          {
+            // The brand orange itself, for the one main action on a page.
+            props: { variant: 'contained', color: 'primary' },
+            style: ({ theme }) => ({
+              backgroundColor: m3(theme).primaryContainer,
+              color: m3(theme).onPrimaryContainer,
+              '&:hover': {
+                backgroundColor: `color-mix(in srgb, ${m3(theme).primaryContainer} 90%, black)`,
+              },
+            }),
+          },
+        ],
       },
       MuiIconButton: {
         styleOverrides: { root: { borderRadius: m3Shape.full } },
       },
       MuiPaper: {
-        styleOverrides: { root: { backgroundImage: 'none' } },
+        styleOverrides: {
+          root: { backgroundImage: 'none' },
+          outlined: ({ theme }) => ({
+            borderRadius: 14,
+            borderColor: m3(theme).outlineVariant,
+          }),
+        },
+      },
+      MuiTableContainer: {
+        styleOverrides: { root: { borderRadius: 14 } },
+      },
+      MuiTableCell: {
+        styleOverrides: {
+          root: ({ theme }) => ({ borderColor: m3(theme).outlineVariant, paddingInline: 16 }),
+          head: ({ theme }) => ({
+            color: m3(theme).onSurfaceVariant,
+            fontSize: '0.8125rem',
+            fontWeight: 600,
+          }),
+        },
+      },
+      MuiLink: {
+        defaultProps: { underline: 'hover' },
+        styleOverrides: { root: { fontWeight: 600 } },
       },
       MuiCard: {
         defaultProps: { variant: 'outlined' },
         styleOverrides: {
           root: ({ theme }) => ({
-            borderRadius: m3Shape.medium,
+            borderRadius: 14,
             borderColor: m3(theme).outlineVariant,
-            backgroundColor: m3(theme).surface,
-          }),
-        },
-      },
-      MuiAppBar: {
-        defaultProps: { elevation: 0, color: 'inherit' },
-        styleOverrides: {
-          root: ({ theme }) => ({
-            backgroundColor: m3(theme).surfaceContainer,
-            color: m3(theme).onSurface,
           }),
         },
       },
@@ -132,10 +176,33 @@ export function createLcaTheme(tokens: M3Tokens = m3Tokens) {
         styleOverrides: { root: { borderRadius: m3Shape.medium } },
       },
       MuiDialog: {
-        styleOverrides: { paper: { borderRadius: m3Shape.extraLarge } },
+        styleOverrides: { paper: { borderRadius: 20 } },
+      },
+      MuiSnackbar: {
+        // Clear of the bottom navigation on phones.
+        styleOverrides: {
+          root: ({ theme }) => ({ [theme.breakpoints.down('md')]: { bottom: 84 } }),
+        },
       },
       MuiChip: {
-        styleOverrides: { root: { borderRadius: m3Shape.small } },
+        styleOverrides: {
+          root: { borderRadius: 7, fontWeight: 600 },
+          sizeSmall: { height: 22, fontSize: '0.75rem' },
+        },
+        // Status colours as a tint with readable text, not solid blocks.
+        variants: (
+          [
+            ['success', 'green'],
+            ['info', 'blue'],
+            ['warning', 'yellow'],
+          ] as const
+        ).map(([color, name]) => ({
+          props: { variant: 'filled' as const, color },
+          style: ({ theme }: { theme: Theme }) => {
+            const accent = (theme.vars ?? theme).palette.accent[name];
+            return { backgroundColor: accent.tint, color: accent.text };
+          },
+        })),
       },
       MuiCircularProgress: {
         defaultProps: { thickness: 4 },

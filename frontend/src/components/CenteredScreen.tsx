@@ -13,7 +13,7 @@ export function CenteredScreen({ children }: { children: ReactNode }): JSX.Eleme
         justifyContent: 'center',
         gap: 2,
         p: 2,
-        bgcolor: 'm3.surfaceContainerLow',
+        bgcolor: 'background.default',
       }}
     >
       {children}

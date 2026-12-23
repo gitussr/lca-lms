@@ -38,7 +38,7 @@ export function StudentLiveClassesPage(): JSX.Element {
         <Typography variant="h5" component="h1">
           Live classes
         </Typography>
-        <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+        <Typography color="textSecondary" sx={{ mt: 0.5 }}>
           Times are in your time zone ({localTimeZone()}).
         </Typography>
       </Box>
@@ -53,7 +53,7 @@ export function StudentLiveClassesPage(): JSX.Element {
       ) : liveClasses.length === 0 ? (
         <Paper variant="outlined" sx={{ p: 4 }}>
           <Typography>No live classes are planned right now.</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
             They appear here when your teacher schedules one.
           </Typography>
         </Paper>

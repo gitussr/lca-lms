@@ -156,7 +156,7 @@ export function SetPasswordPage(): JSX.Element {
           <Typography variant="h6" component="h1">
             Choose your password
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
             LCA LMS — set the password you&apos;ll sign in with.
           </Typography>
           {body}

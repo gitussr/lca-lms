@@ -44,7 +44,7 @@ function AssignedCourses({ courses }: { courses: AssignedCourse[] }): JSX.Elemen
         <Typography variant="h6" component="h2" id="my-courses-heading">
           My courses
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+        <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
           The courses an administrator has assigned you to.
         </Typography>
         {courses.length === 0 ? (
@@ -189,7 +189,7 @@ export function ProfilePage(): JSX.Element {
           <Typography variant="h6" component="h1">
             My profile
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
             Keep your name and contact number up to date.
           </Typography>
 

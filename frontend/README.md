@@ -53,7 +53,7 @@ src/
 ├── pages/        # LoginPage, NotFoundPage, PlaceholderDashboard
 ├── AppRoutes.tsx # route table
 ├── App.tsx       # AppThemeProvider > ErrorBoundary > BrowserRouter > AuthProvider > AppRoutes
-└── main.tsx      # createRoot + self-hosted Roboto
+└── main.tsx      # createRoot + self-hosted Google Sans
 ```
 
 ## Design system — Material 3

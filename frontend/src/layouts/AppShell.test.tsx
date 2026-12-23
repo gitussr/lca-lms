@@ -12,8 +12,8 @@ describe('<AppShell>', () => {
       auth: { ...authedAs({ role: 'student', fullName: 'Asha Roy' }), logout },
     });
 
-    expect(screen.getByText('Asha Roy')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /sign out/i }));
+    await user.click(screen.getByRole('button', { name: 'Account menu for Asha Roy' }));
+    await user.click(await screen.findByRole('menuitem', { name: /sign out/i }));
     expect(logout).toHaveBeenCalledOnce();
   });
 
@@ -21,8 +21,12 @@ describe('<AppShell>', () => {
     ['student', '/account/password'],
     ['teacher', '/teacher/account/password'],
     ['admin', '/admin/account/password'],
-  ] as const)('links a %s to the change-password page in their own area', (role, href) => {
+  ] as const)('links a %s to the change-password page in their own area', async (role, href) => {
     renderWithAuth(<AppShell area="Area" />, { auth: authedAs({ role }) });
-    expect(screen.getByRole('link', { name: /change password/i })).toHaveAttribute('href', href);
+    await userEvent.setup().click(screen.getByRole('button', { name: /account menu/i }));
+    expect(await screen.findByRole('menuitem', { name: /change password/i })).toHaveAttribute(
+      'href',
+      href,
+    );
   });
 });

@@ -53,7 +53,7 @@ export function StudentLessonPage(): JSX.Element {
             <Typography variant="h5" component="h1" sx={{ mt: 1 }}>
               {data.lesson.title}
             </Typography>
-            <Typography color="text.secondary">
+            <Typography color="textSecondary">
               {data.subject.title} › {data.chapter.title}
             </Typography>
           </>
@@ -78,7 +78,7 @@ export function StudentLessonPage(): JSX.Element {
       ) : (
         <Paper variant="outlined" component="article" sx={{ p: 3 }}>
           {data.lesson.body.trim() === '' ? (
-            <Typography color="text.secondary">This lesson has no text yet.</Typography>
+            <Typography color="textSecondary">This lesson has no text yet.</Typography>
           ) : (
             <Typography
               component="div"

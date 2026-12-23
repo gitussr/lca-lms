@@ -67,7 +67,7 @@ export function ChangePasswordPage(): JSX.Element {
         <Typography variant="h6" component="h1">
           Change password
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+        <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
           You&apos;ll stay signed in here. Every other device will be signed out.
         </Typography>
 

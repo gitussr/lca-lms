@@ -115,7 +115,7 @@ export function CourseTeacherDialog({
         <DialogTitle>Course teacher</DialogTitle>
         <DialogContent>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
-            <Typography color="text.secondary">
+            <Typography color="textSecondary">
               The teacher of {course?.title} can manage its content. Changing or removing them ends
               the previous teacher’s access right away.
             </Typography>
@@ -141,7 +141,7 @@ export function CourseTeacherDialog({
               )}
             />
             {coTeachers.length > 0 ? (
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="textSecondary">
                 Also assigned: {coTeachers.map((t) => t.fullName).join(', ')}.
                 {picked ? '' : ' Without a teacher picked here, the first of them takes over.'}
               </Typography>

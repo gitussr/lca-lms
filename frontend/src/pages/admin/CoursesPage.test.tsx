@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { ApiError } from '../../api/client.js';
 import {
   courseListPath,
@@ -99,6 +99,18 @@ describe('slugify / courseListPath', () => {
   });
 });
 
+/** Opens the course's "More actions" menu. */
+async function openActions(user: UserEvent): Promise<void> {
+  await user.click(await screen.findByRole('button', { name: 'More actions for Python Basics' }));
+  await screen.findByRole('menu');
+}
+
+/** Picks an action from that menu. */
+async function courseAction(user: UserEvent, name: string): Promise<void> {
+  await openActions(user);
+  await user.click(screen.getByRole('menuitem', { name }));
+}
+
 describe('CoursesPage', () => {
   it('lists courses with their status', async () => {
     setup(page([course(), course({ id: 'c-2', title: 'Web', slug: 'web', status: 'published' })]));
@@ -164,7 +176,7 @@ describe('CoursesPage', () => {
   it('edits a course with the form prefilled', async () => {
     const { user } = setup(page([course({ description: 'Intro' })]));
     const update = vi.spyOn(coursesApi, 'update').mockResolvedValue(course());
-    await user.click(await screen.findByRole('button', { name: 'Edit Python Basics' }));
+    await courseAction(user, 'Edit Python Basics');
     const dialog = await screen.findByRole('dialog');
     const title = within(dialog).getByLabelText(/^title/i);
     expect(title).toHaveValue('Python Basics');
@@ -185,11 +197,11 @@ describe('CoursesPage', () => {
     );
     const archive = vi.spyOn(coursesApi, 'archive').mockResolvedValue(course());
     expect(
-      await screen.findByRole('button', { name: 'Archive Python Basics' }),
+      await screen.findByRole('button', { name: 'More actions for Python Basics' }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Edit Old' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'More actions for Old' })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Archive Python Basics' }));
+    await courseAction(user, 'Archive Python Basics');
     const dialog = await screen.findByRole('dialog', { name: 'Archive course?' });
     expect(archive).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole('button', { name: 'Archive' }));
@@ -202,8 +214,11 @@ describe('CoursesPage', () => {
     const publish = vi
       .spyOn(coursesApi, 'publish')
       .mockResolvedValue(course({ status: 'published' }));
-    expect(screen.queryByRole('button', { name: /^unpublish/i })).not.toBeInTheDocument();
-    await user.click(await screen.findByRole('button', { name: 'Publish Python Basics' }));
+    await openActions(user);
+    expect(
+      screen.queryByRole('menuitem', { name: 'Unpublish Python Basics' }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: 'Publish Python Basics' }));
     expect(publish).toHaveBeenCalledWith('c-1');
     expect(await screen.findByText('Python Basics is published.')).toBeInTheDocument();
   });
@@ -211,8 +226,11 @@ describe('CoursesPage', () => {
   it('unpublishes only after confirmation', async () => {
     const { user } = setup(page([course({ status: 'published' })]));
     const unpublish = vi.spyOn(coursesApi, 'unpublish').mockResolvedValue(course());
-    expect(screen.queryByRole('button', { name: 'Publish Python Basics' })).not.toBeInTheDocument();
-    await user.click(await screen.findByRole('button', { name: 'Unpublish Python Basics' }));
+    await openActions(user);
+    expect(
+      screen.queryByRole('menuitem', { name: 'Publish Python Basics' }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: 'Unpublish Python Basics' }));
     const dialog = await screen.findByRole('dialog', { name: 'Unpublish course?' });
     expect(unpublish).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole('button', { name: 'Unpublish' }));
@@ -225,7 +243,7 @@ describe('CoursesPage', () => {
     vi.spyOn(coursesApi, 'publish').mockRejectedValue(
       new ApiError(409, 'CONFLICT', 'Archived courses cannot be published'),
     );
-    await user.click(await screen.findByRole('button', { name: 'Publish Python Basics' }));
+    await courseAction(user, 'Publish Python Basics');
     expect(await screen.findByText('Archived courses cannot be published')).toBeInTheDocument();
   });
 
@@ -246,7 +264,7 @@ describe('CoursesPage', () => {
     const setTeachers = vi
       .spyOn(coursesApi, 'setTeachers')
       .mockResolvedValue(course({ teachers: [assigned('t-1', 'Meera Sen')] }));
-    await user.click(await screen.findByRole('button', { name: 'Set teacher for Python Basics' }));
+    await courseAction(user, 'Set teacher for Python Basics');
     const dialog = await screen.findByRole('dialog', { name: 'Course teacher' });
     expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled();
 
@@ -276,7 +294,7 @@ describe('CoursesPage', () => {
     );
     listTeachers(['t-3', 'Zoe Das']);
     const setTeachers = vi.spyOn(coursesApi, 'setTeachers').mockResolvedValue(course());
-    await user.click(await screen.findByRole('button', { name: 'Set teacher for Python Basics' }));
+    await courseAction(user, 'Set teacher for Python Basics');
     const dialog = await screen.findByRole('dialog', { name: 'Course teacher' });
     const input = within(dialog).getByRole('combobox', { name: 'Teacher' });
     expect(input).toHaveValue('Meera Sen (t-1@example.test)');
@@ -297,7 +315,7 @@ describe('CoursesPage', () => {
       .spyOn(coursesApi, 'setTeachers')
       .mockRejectedValueOnce(new ApiError(409, 'CONFLICT', 'Archived courses cannot be edited'))
       .mockResolvedValueOnce(course());
-    await user.click(await screen.findByRole('button', { name: 'Set teacher for Python Basics' }));
+    await courseAction(user, 'Set teacher for Python Basics');
     const dialog = await screen.findByRole('dialog', { name: 'Course teacher' });
     await user.clear(within(dialog).getByRole('combobox', { name: 'Teacher' }));
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -312,9 +330,7 @@ describe('CoursesPage', () => {
     const { user } = setup();
     const students = listStudents(['s-1', 'Riya Das'], ['s-2', 'Old Kid', 'inactive']);
     const enroll = vi.spyOn(enrollmentsApi, 'enroll').mockResolvedValue({} as Enrollment);
-    await user.click(
-      await screen.findByRole('button', { name: 'Enroll a student in Python Basics' }),
-    );
+    await courseAction(user, 'Enroll a student in Python Basics');
     const dialog = await screen.findByRole('dialog', { name: 'Enroll student' });
     expect(within(dialog).getByText(/once the course is published/i)).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Enroll' })).toBeDisabled();
@@ -349,9 +365,7 @@ describe('CoursesPage', () => {
         },
       }),
     );
-    await user.click(
-      await screen.findByRole('button', { name: 'Enroll a student in Python Basics' }),
-    );
+    await courseAction(user, 'Enroll a student in Python Basics');
     const dialog = await screen.findByRole('dialog', { name: 'Enroll student' });
     expect(within(dialog).queryByText(/once the course is published/i)).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole('combobox', { name: 'Student' }));
@@ -373,9 +387,7 @@ describe('CoursesPage', () => {
     vi.spyOn(enrollmentsApi, 'enroll').mockRejectedValue(
       new ApiError(409, 'CONFLICT', 'Archived courses cannot take new enrollments'),
     );
-    await user.click(
-      await screen.findByRole('button', { name: 'Enroll a student in Python Basics' }),
-    );
+    await courseAction(user, 'Enroll a student in Python Basics');
     const dialog = await screen.findByRole('dialog', { name: 'Enroll student' });
     await user.click(within(dialog).getByRole('combobox', { name: 'Student' }));
     await user.click(await screen.findByRole('option', { name: /Riya Das/ }));

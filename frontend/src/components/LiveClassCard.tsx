@@ -1,25 +1,30 @@
 import type { JSX, ReactNode } from 'react';
-import Chip from '@mui/material/Chip';
-import Button from '@mui/material/Button';
-import Paper from '@mui/material/Paper';
-import Stack from '@mui/material/Stack';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { formatClassTime, isOnNow } from './live-class-time.js';
+import { formatDay, formatTimeRange, isOnNow } from './live-class-time.js';
+import { RowList } from './Panel.js';
+import { visuallyHidden } from './visually-hidden.js';
 
 /** Opens the meeting in a new tab, without telling the meeting service where it came from. */
 export function MeetingButton({
   href,
   label,
   title,
+  prominent = false,
 }: {
   href: string;
   label: string;
   title: string;
+  /** Filled: for a class to go to now. */
+  prominent?: boolean;
 }): JSX.Element {
   return (
     <Button
-      variant="contained"
+      variant={prominent ? 'contained' : 'outlined'}
+      color={prominent ? 'primary' : 'inherit'}
       href={href}
       target="_blank"
       rel="noopener noreferrer"
@@ -38,35 +43,62 @@ export interface LiveClassCardProps {
     status: 'scheduled' | 'cancelled';
     hostName: string | null;
   };
+  /** Fill the row with the live-class colour: this is the class to go to now. */
+  highlight?: boolean;
   /** The course, the lesson: whatever tells this reader what the class is about. */
   about?: ReactNode;
   actions?: ReactNode;
 }
 
-/** One live class in a list (Epic 8): what, when, its state, and what can be done. */
-export function LiveClassCard({ liveClass: c, about, actions }: LiveClassCardProps): JSX.Element {
+/**
+ * One live class in a list (Epic 8), like a line in a diary: the day, what
+ * and when, its state, and what can be done.
+ */
+export function LiveClassCard({
+  liveClass: c,
+  highlight = false,
+  about,
+  actions,
+}: LiveClassCardProps): JSX.Element {
   const cancelled = c.status === 'cancelled';
+  const day = formatDay(c.startsAt);
+  const secondary = highlight ? 'inherit' : 'textSecondary';
   return (
-    <Paper
+    <Box
       component="li"
-      variant="outlined"
       sx={{
-        p: 2.5,
         display: 'flex',
         flexWrap: 'wrap',
-        gap: 2,
         alignItems: 'center',
-        justifyContent: 'space-between',
+        columnGap: 2,
+        rowGap: 1,
+        px: 2,
+        py: 1.25,
+        ...(highlight
+          ? {
+              bgcolor: 'accent.orange.tint',
+              color: 'accent.orange.text',
+              '& a:not([class*="MuiButton"])': { color: 'inherit', textDecoration: 'underline' },
+            }
+          : {}),
       }}
     >
-      <Box sx={{ minWidth: 0, flex: '1 1 260px' }}>
+      <Box aria-hidden="true" sx={{ width: 36, textAlign: 'center', flex: 'none' }}>
+        <Typography variant="caption" component="div" color={secondary}>
+          {day.month}
+        </Typography>
+        <Typography component="div" sx={{ fontSize: 20, lineHeight: '24px', fontWeight: 650 }}>
+          {day.date}
+        </Typography>
+      </Box>
+      <Box sx={{ minWidth: 0, flex: '1 1 200px' }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <Typography
             variant="subtitle1"
             component="h3"
             sx={{
               overflowWrap: 'anywhere',
-              textDecoration: cancelled ? 'line-through' : undefined,
+              ...(cancelled ? { textDecoration: 'line-through', color: 'text.secondary' } : {}),
             }}
           >
             {c.title}
@@ -74,38 +106,36 @@ export function LiveClassCard({ liveClass: c, about, actions }: LiveClassCardPro
           {cancelled ? (
             <Chip size="small" variant="outlined" label="Cancelled" />
           ) : isOnNow(c) ? (
-            <Chip size="small" color="success" label="On now" />
+            <Chip
+              size="small"
+              label="On now"
+              sx={{ bgcolor: 'accent.orange.text', color: 'background.paper' }}
+            />
           ) : null}
         </Stack>
-        <Typography variant="body2">{formatClassTime(c.startsAt, c.endsAt)}</Typography>
-        {about || c.hostName ? (
-          <Typography variant="body2" color="text.secondary" component="div">
-            {about}
-            {about && c.hostName ? ' · ' : null}
-            {c.hostName ? `with ${c.hostName}` : null}
-          </Typography>
-        ) : null}
+        <Typography variant="body2" color={secondary} component="div">
+          <Box component="span" sx={visuallyHidden}>
+            {day.full},{' '}
+          </Box>
+          <span aria-hidden="true">{day.weekday} </span>
+          {formatTimeRange(c.startsAt, c.endsAt)}
+          {about ? <> · {about}</> : null}
+          {c.hostName ? <> · with {c.hostName}</> : null}
+        </Typography>
       </Box>
       {actions ? (
-        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
+        <Stack
+          direction="row"
+          spacing={0.5}
+          // Wrapped below on phones, it lines up with the text.
+          sx={{ flexWrap: 'wrap', alignItems: 'center', ml: { xs: 6.5, sm: 0 } }}
+        >
           {actions}
         </Stack>
       ) : null}
-    </Paper>
+    </Box>
   );
 }
 
-/** The list around the cards. */
-export function LiveClassList({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}): JSX.Element {
-  return (
-    <Stack component="ul" aria-label={label} spacing={1.5} sx={{ listStyle: 'none', m: 0, p: 0 }}>
-      {children}
-    </Stack>
-  );
-}
+/** The panel around the classes. */
+export const LiveClassList = RowList;

@@ -12,7 +12,7 @@ export function LoadingScreen({ message = 'Loading…' }: LoadingScreenProps): J
   return (
     <CenteredScreen>
       <Spinner size={40} />
-      <Typography color="text.secondary" aria-hidden="true">
+      <Typography color="textSecondary" aria-hidden="true">
         {message}
       </Typography>
     </CenteredScreen>

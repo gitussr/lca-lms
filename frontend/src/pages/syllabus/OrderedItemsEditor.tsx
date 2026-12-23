@@ -205,7 +205,7 @@ export function OrderedItemsEditor<T extends SyllabusItem>({
         )}
 
         {items.length === 0 ? (
-          <Typography color="text.secondary" sx={{ py: 2 }}>
+          <Typography color="textSecondary" sx={{ py: 2 }}>
             {readOnly
               ? `${capitalize(parentLabel)} has no ${noun}s.`
               : `No ${noun}s yet. Add the first one above.`}

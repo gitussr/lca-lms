@@ -1,10 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.js';
-// Roboto (M3 typeface), self-hosted, Latin subset, regular + medium only — keeps the
-// first load small for low-bandwidth students; system fonts show until it arrives.
-import '@fontsource/roboto/latin-400.css';
-import '@fontsource/roboto/latin-500.css';
+// Google Sans, self-hosted: one variable file covers weights 400–700, and the browser
+// only downloads the alphabets a page uses. System fonts show until it arrives.
+import '@fontsource-variable/google-sans/wght.css';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Root container #root not found');

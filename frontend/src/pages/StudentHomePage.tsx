@@ -3,18 +3,17 @@ import type { JSX } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { myDashboardApi, type StudentDashboard } from '../api/enrollments.js';
 import { useAuth } from '../auth/useAuth.js';
 import { ErrorState } from '../components/ErrorState.js';
+import { ArrowIcon } from '../components/icons.js';
+import { EmptyPanel, Greeting, Section } from '../components/Panel.js';
 import { Spinner } from '../components/Spinner.js';
+import { Tile, TileGrid, tileLink } from '../components/Tile.js';
+import { accentAt } from '../theme/accents.js';
 import { StudentLiveClassList, useLiveClassRefresh } from '../components/StudentLiveClasses.js';
-
-const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
 
 /**
  * Student dashboard (F-1101): the student's courses. The server lists exactly the
@@ -49,88 +48,80 @@ export function StudentHomePage(): JSX.Element {
   useLiveClassRefresh(liveClasses, refresh);
 
   const courses = data?.courses ?? null;
-  const firstName = user?.fullName.split(' ')[0];
 
   return (
     <Stack spacing={3}>
-      <Box>
-        <Typography variant="h5" component="h1">
-          {firstName ? `Welcome, ${firstName}` : 'Welcome'}
-        </Typography>
-      </Box>
+      <Greeting fullName={user?.fullName} />
 
       {liveClasses && liveClasses.length > 0 ? (
-        <Box component="section">
-          <Stack
-            direction="row"
-            sx={{ alignItems: 'baseline', justifyContent: 'space-between', mb: 1.5 }}
-          >
-            <Typography variant="h6" component="h2">
-              Upcoming live classes
-            </Typography>
-            <Link component={RouterLink} to="/live-classes">
+        <Section
+          title="Upcoming live classes"
+          action={
+            <Link component={RouterLink} to="/live-classes" variant="body2">
               See all
             </Link>
-          </Stack>
+          }
+        >
           <StudentLiveClassList liveClasses={liveClasses} />
-        </Box>
+        </Section>
       ) : null}
 
-      <Typography variant="h6" component="h2">
-        Your courses
-      </Typography>
-
-      {/* A failed background refresh keeps what is already there. */}
-      {error && data === null ? (
-        <ErrorState error={error} title="Could not load your courses" onRetry={refresh} />
-      ) : courses === null ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-          <Spinner label="Loading your courses" />
-        </Box>
-      ) : courses.length === 0 ? (
-        <Card variant="outlined">
-          <CardContent sx={{ p: 4 }}>
-            <Typography>You are not enrolled in any courses yet.</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              Your courses appear here once an administrator enrolls you.
-            </Typography>
-          </CardContent>
-        </Card>
-      ) : (
-        <Box
-          component="ul"
-          aria-label="My courses"
-          sx={{
-            listStyle: 'none',
-            m: 0,
-            p: 0,
-            display: 'grid',
-            gap: 2,
-            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))',
-          }}
-        >
-          {courses.map((c) => (
-            <Card component="li" key={c.id} variant="outlined">
-              <CardContent sx={{ p: 3, '&:last-child': { pb: 3 } }}>
-                <Typography variant="h6" component="h2">
-                  <Link component={RouterLink} to={`/courses/${c.id}`}>
+      <Section title="Your courses">
+        {/* A failed background refresh keeps what is already there. */}
+        {error && data === null ? (
+          <ErrorState error={error} title="Could not load your courses" onRetry={refresh} />
+        ) : courses === null ? (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+            <Spinner label="Loading your courses" />
+          </Box>
+        ) : courses.length === 0 ? (
+          <EmptyPanel
+            title="You are not enrolled in any courses yet."
+            hint="Your courses appear here once an administrator enrolls you."
+          />
+        ) : (
+          <TileGrid label="My courses">
+            {courses.map((c, i) => (
+              <Tile key={c.id} accent={accentAt(i)} link>
+                <Typography variant="h5" component="h3" sx={{ overflowWrap: 'anywhere' }}>
+                  <Link
+                    component={RouterLink}
+                    to={`/courses/${c.id}`}
+                    color="inherit"
+                    underline="none"
+                    sx={{ ...tileLink, fontWeight: 'inherit' }}
+                  >
                     {c.title}
                   </Link>
                 </Typography>
-                {c.teacherName ? (
-                  <Typography variant="body2" color="text.secondary">
-                    with {c.teacherName}
+                {c.description ? (
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      mt: 0.5,
+                      display: '-webkit-box',
+                      WebkitBoxOrient: 'vertical',
+                      WebkitLineClamp: 2,
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {c.description}
                   </Typography>
                 ) : null}
-                {c.description ? <Typography sx={{ mt: 1.5 }}>{c.description}</Typography> : null}
-                <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 2 }}>
-                  Enrolled {formatDate(c.enrolledAt)}
-                </Typography>
-              </CardContent>
-            </Card>
-          ))}
-        </Box>
-      )}
+                <Stack
+                  direction="row"
+                  sx={{ mt: 'auto', pt: 2, alignItems: 'center', justifyContent: 'space-between' }}
+                >
+                  <Typography variant="subtitle2" component="span">
+                    {c.teacherName ? `with ${c.teacherName}` : null}
+                  </Typography>
+                  <ArrowIcon className="tile-arrow" sx={{ fontSize: 20 }} />
+                </Stack>
+              </Tile>
+            ))}
+          </TileGrid>
+        )}
+      </Section>
     </Stack>
   );
 }

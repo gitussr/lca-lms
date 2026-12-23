@@ -2,13 +2,27 @@
 
 const MINUTE = 60_000;
 
-/** "Mon, 11 Jan 2027, 10:00 – 11:00" in the reader's language. */
-export function formatClassTime(startsAt: string, endsAt: string): string {
+/** The parts of a class's day, in the reader's language. */
+export function formatDay(iso: string): {
+  weekday: string;
+  date: string;
+  month: string;
+  full: string;
+} {
+  const d = new Date(iso);
+  const part = (options: Intl.DateTimeFormatOptions): string =>
+    d.toLocaleDateString(undefined, options);
+  return {
+    weekday: part({ weekday: 'short' }),
+    date: String(d.getDate()),
+    month: part({ month: 'short' }),
+    full: part({ dateStyle: 'full' }),
+  };
+}
+
+/** "10:00 – 11:00 AM"; names the days too when the class runs past midnight. */
+export function formatTimeRange(startsAt: string, endsAt: string): string {
   return new Intl.DateTimeFormat(undefined, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
   }).formatRange(new Date(startsAt), new Date(endsAt));

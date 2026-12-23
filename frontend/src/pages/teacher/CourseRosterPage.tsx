@@ -103,7 +103,7 @@ export function CourseRosterPage(): JSX.Element {
                 {data.items.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={3}>
-                      <Typography color="text.secondary" sx={{ py: 3, textAlign: 'center' }}>
+                      <Typography color="textSecondary" sx={{ py: 3, textAlign: 'center' }}>
                         {showWithdrawn ? 'No withdrawn students.' : 'No students enrolled yet.'}
                       </Typography>
                     </TableCell>

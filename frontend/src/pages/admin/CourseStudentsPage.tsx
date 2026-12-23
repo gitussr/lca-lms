@@ -204,7 +204,7 @@ export function CourseStudentsPage(): JSX.Element {
                 {data.items.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={5}>
-                      <Typography color="text.secondary" sx={{ py: 3, textAlign: 'center' }}>
+                      <Typography color="textSecondary" sx={{ py: 3, textAlign: 'center' }}>
                         {status ? 'No enrollments with this status.' : 'No students enrolled yet.'}
                       </Typography>
                     </TableCell>
