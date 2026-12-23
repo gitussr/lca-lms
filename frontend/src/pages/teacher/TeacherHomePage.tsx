@@ -11,8 +11,10 @@ import { useAuth } from '../../auth/useAuth.js';
 import { ErrorState } from '../../components/ErrorState.js';
 import { LiveClassCard, LiveClassList, MeetingButton } from '../../components/LiveClassCard.js';
 import { isOnNow } from '../../components/live-class-time.js';
-import { EmptyPanel, Greeting, RowList, Section } from '../../components/Panel.js';
+import { EmptyPanel, Greeting, Section } from '../../components/Panel.js';
 import { Spinner } from '../../components/Spinner.js';
+import { Tile, TileGrid } from '../../components/Tile.js';
+import { accentAt } from '../../theme/accents.js';
 
 /**
  * Teacher dashboard (F-1103): the courses the teacher is assigned to, each
@@ -85,78 +87,57 @@ export function TeacherHomePage(): JSX.Element {
             hint="Your courses appear here once an administrator assigns you."
           />
         ) : (
-          <RowList label="My courses">
-            {courses.map((c) => (
-              <Box
-                component="li"
-                key={c.id}
-                sx={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  columnGap: 2,
-                  rowGap: 0.5,
-                  px: 2,
-                  py: 1.25,
-                }}
-              >
-                <Box sx={{ minWidth: 0, flex: '1 1 240px' }}>
-                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                    <Typography
-                      variant="subtitle1"
-                      component="h3"
-                      sx={{ overflowWrap: 'anywhere' }}
-                    >
-                      {c.title}
-                    </Typography>
-                    <Chip
-                      size="small"
-                      label={c.status === 'published' ? 'Published' : 'Draft'}
-                      color={c.status === 'published' ? 'success' : 'info'}
-                    />
-                  </Stack>
-                  <Typography variant="body2" color="textSecondary" component="div">
-                    <span>
-                      {c.activeStudents.toLocaleString()} active{' '}
-                      {c.activeStudents === 1 ? 'student' : 'students'}
-                    </span>
-                    {c.isPrimary ? (
-                      <>
-                        {' · '}
-                        <span>Primary teacher</span>
-                      </>
-                    ) : null}
+          <TileGrid label="My courses" minWidth={290}>
+            {courses.map((c, i) => (
+              <Tile key={c.id} accent={accentAt(i)}>
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  sx={{ alignItems: 'flex-start', justifyContent: 'space-between' }}
+                >
+                  <Typography variant="h5" component="h3" sx={{ overflowWrap: 'anywhere' }}>
+                    {c.title}
                   </Typography>
-                </Box>
-                <Stack direction="row" spacing={0.5} sx={{ ml: { xs: -1.25, sm: 0 } }}>
-                  <Button
-                    color="inherit"
-                    component={RouterLink}
-                    to={`/teacher/courses/${c.id}/content`}
-                    aria-label={`Content of ${c.title}`}
-                  >
-                    Content
-                  </Button>
-                  <Button
-                    color="inherit"
-                    component={RouterLink}
-                    to={`/teacher/courses/${c.id}/students`}
-                    aria-label={`Students of ${c.title}`}
-                  >
-                    Students
-                  </Button>
-                  <Button
-                    color="inherit"
-                    component={RouterLink}
-                    to={`/teacher/courses/${c.id}/live-classes`}
-                    aria-label={`Live classes of ${c.title}`}
-                  >
-                    Live classes
-                  </Button>
+                  <Chip
+                    size="small"
+                    label={c.status === 'published' ? 'Published' : 'Draft'}
+                    sx={{ mt: 0.5, bgcolor: 'background.paper', color: 'inherit' }}
+                  />
                 </Stack>
-              </Box>
+                <Typography variant="body2" component="div" sx={{ mt: 0.5 }}>
+                  <span>
+                    {c.activeStudents.toLocaleString()} active{' '}
+                    {c.activeStudents === 1 ? 'student' : 'students'}
+                  </span>
+                  {c.isPrimary ? (
+                    <>
+                      {' · '}
+                      <span>Primary teacher</span>
+                    </>
+                  ) : null}
+                </Typography>
+                <Stack direction="row" sx={{ mt: 'auto', pt: 1.5, ml: -1.25, mb: -0.75 }}>
+                  {(
+                    [
+                      ['Content', 'content'],
+                      ['Students', 'students'],
+                      ['Live classes', 'live-classes'],
+                    ] as const
+                  ).map(([text, path]) => (
+                    <Button
+                      key={path}
+                      color="inherit"
+                      component={RouterLink}
+                      to={`/teacher/courses/${c.id}/${path}`}
+                      aria-label={`${text} of ${c.title}`}
+                    >
+                      {text}
+                    </Button>
+                  ))}
+                </Stack>
+              </Tile>
             ))}
-          </RowList>
+          </TileGrid>
         )}
       </Section>
     </Stack>

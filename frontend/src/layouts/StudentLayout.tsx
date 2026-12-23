@@ -4,9 +4,9 @@ import { AppShell, type NavItem } from './AppShell.js';
 
 /** Student area navigation; features add their sections here. */
 const STUDENT_NAV: NavItem[] = [
-  { to: '/', label: 'Home', icon: HomeIcon, end: true },
-  { to: '/live-classes', label: 'Live classes', icon: LiveIcon },
-  { to: '/profile', label: 'My profile', icon: PersonIcon },
+  { to: '/', label: 'Home', icon: HomeIcon, kind: 'home', end: true },
+  { to: '/live-classes', label: 'Live classes', icon: LiveIcon, kind: 'liveClass' },
+  { to: '/profile', label: 'My profile', icon: PersonIcon, kind: 'profile' },
 ];
 
 /** Layout shell for the student area. */

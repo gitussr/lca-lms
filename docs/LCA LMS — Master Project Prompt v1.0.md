@@ -1374,7 +1374,8 @@ This section must be updated after every meaningful development session.
   LCA orange `#FF7810`), M3 type/shape scales, OS-driven light/dark, self-hosted Roboto.
   Redesigned 2026-12-23 (user request): sidebar navigation (bottom bar on phones), neutral grey
   surfaces in light mode too, a compact type scale in Hanken Grotesk instead of Roboto, and the
-  brand orange kept for the main action and the live class that is on now.
+  brand orange kept for the main action. Eight accent colours chosen by LCA (pale tint + vivid
+  text, `frontend/src/theme/accents.ts`) colour tiles, icons, navigation and status.
   Login, app shell, not-found and the loading/error primitives migrated; legacy CSS removed)
 - **F-101 — User & Role data model** (PR #1. `users`: case-insensitive unique email incl.
   soft-deleted rows, check-constrained role/status, `pending` default, `active` requires a

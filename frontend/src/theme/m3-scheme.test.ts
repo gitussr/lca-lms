@@ -1,19 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { contrast } from '../test/contrast.js';
 import { m3ColorRoles } from './m3-scheme.js';
 import { BRAND_SEED_COLOR } from './brand.js';
-
-/** WCAG 2.x relative luminance contrast ratio between two #RRGGBB colours. */
-function contrast(a: string, b: string): number {
-  const lum = (hex: string): number => {
-    const [r, g, b2] = [1, 3, 5].map((i) => {
-      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    }) as [number, number, number];
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b2;
-  };
-  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x) as [number, number];
-  return (hi + 0.05) / (lo + 0.05);
-}
 
 describe('m3ColorRoles', () => {
   it('returns every role as a #rrggbb string', () => {

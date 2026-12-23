@@ -8,9 +8,11 @@ import Typography from '@mui/material/Typography';
 import { myDashboardApi, type StudentDashboard } from '../api/enrollments.js';
 import { useAuth } from '../auth/useAuth.js';
 import { ErrorState } from '../components/ErrorState.js';
-import { ChevronRightIcon } from '../components/icons.js';
-import { EmptyPanel, Greeting, RowList, Section } from '../components/Panel.js';
+import { ArrowIcon } from '../components/icons.js';
+import { EmptyPanel, Greeting, Section } from '../components/Panel.js';
 import { Spinner } from '../components/Spinner.js';
+import { Tile, TileGrid, tileLink } from '../components/Tile.js';
+import { accentAt } from '../theme/accents.js';
 import { StudentLiveClassList, useLiveClassRefresh } from '../components/StudentLiveClasses.js';
 
 /**
@@ -78,74 +80,46 @@ export function StudentHomePage(): JSX.Element {
             hint="Your courses appear here once an administrator enrolls you."
           />
         ) : (
-          <RowList label="My courses">
-            {courses.map((c) => (
-              <Box
-                component="li"
-                key={c.id}
-                sx={{
-                  position: 'relative',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 2,
-                  px: 2,
-                  py: 1.5,
-                  '&:hover': { bgcolor: 'action.hover' },
-                }}
-              >
-                <Box
-                  sx={{
-                    minWidth: 0,
-                    flex: 1,
-                    display: 'flex',
-                    flexDirection: { xs: 'column', sm: 'row' },
-                    alignItems: { sm: 'center' },
-                    columnGap: 2,
-                  }}
+          <TileGrid label="My courses">
+            {courses.map((c, i) => (
+              <Tile key={c.id} accent={accentAt(i)} link>
+                <Typography variant="h5" component="h3" sx={{ overflowWrap: 'anywhere' }}>
+                  <Link
+                    component={RouterLink}
+                    to={`/courses/${c.id}`}
+                    color="inherit"
+                    underline="none"
+                    sx={{ ...tileLink, fontWeight: 'inherit' }}
+                  >
+                    {c.title}
+                  </Link>
+                </Typography>
+                {c.description ? (
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      mt: 0.5,
+                      display: '-webkit-box',
+                      WebkitBoxOrient: 'vertical',
+                      WebkitLineClamp: 2,
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {c.description}
+                  </Typography>
+                ) : null}
+                <Stack
+                  direction="row"
+                  sx={{ mt: 'auto', pt: 2, alignItems: 'center', justifyContent: 'space-between' }}
                 >
-                  <Box sx={{ minWidth: 0, flex: 1 }}>
-                    <Typography
-                      variant="subtitle1"
-                      component="h3"
-                      sx={{ overflowWrap: 'anywhere' }}
-                    >
-                      {/* The link covers the whole row. */}
-                      <Link
-                        component={RouterLink}
-                        to={`/courses/${c.id}`}
-                        color="inherit"
-                        underline="none"
-                        sx={{ '&::after': { content: '""', position: 'absolute', inset: 0 } }}
-                      >
-                        {c.title}
-                      </Link>
-                    </Typography>
-                    {c.description ? (
-                      <Typography
-                        variant="body2"
-                        color="textSecondary"
-                        sx={{
-                          display: '-webkit-box',
-                          WebkitBoxOrient: 'vertical',
-                          WebkitLineClamp: 2,
-                          overflow: 'hidden',
-                          maxWidth: '70ch',
-                        }}
-                      >
-                        {c.description}
-                      </Typography>
-                    ) : null}
-                  </Box>
-                  {c.teacherName ? (
-                    <Typography variant="body2" color="textSecondary" sx={{ flex: 'none' }}>
-                      with {c.teacherName}
-                    </Typography>
-                  ) : null}
-                </Box>
-                <ChevronRightIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
-              </Box>
+                  <Typography variant="subtitle2" component="span">
+                    {c.teacherName ? `with ${c.teacherName}` : null}
+                  </Typography>
+                  <ArrowIcon className="tile-arrow" sx={{ fontSize: 20 }} />
+                </Stack>
+              </Tile>
             ))}
-          </RowList>
+          </TileGrid>
         )}
       </Section>
     </Stack>

@@ -10,6 +10,7 @@ import MenuItem from '@mui/material/MenuItem';
 import Typography from '@mui/material/Typography';
 import { changePasswordPathForRole } from '../auth/types.js';
 import { useAuth } from '../auth/useAuth.js';
+import { KIND_ACCENT } from '../theme/accents.js';
 import { Wordmark } from '../components/Wordmark.js';
 
 export interface NavItem {
@@ -17,6 +18,8 @@ export interface NavItem {
   label: string;
   /** An icon component from `components/icons.tsx`. */
   icon: ElementType;
+  /** What the page is about; gives the item its colour. */
+  kind: keyof typeof KIND_ACCENT;
   /** `end` matches the path exactly (used for index routes). */
   end?: boolean;
 }
@@ -177,7 +180,7 @@ export function AppShell({ area, nav = [] }: AppShellProps): JSX.Element {
               borderColor: { xs: 'divider', md: 'divider' },
             }}
           >
-            {nav.map(({ to, label, icon: Icon, end }) => (
+            {nav.map(({ to, label, icon: Icon, kind, end }) => (
               <ButtonBase
                 key={to}
                 component={NavLink}
@@ -197,9 +200,8 @@ export function AppShell({ area, nav = [] }: AppShellProps): JSX.Element {
                   '&:hover': { color: 'text.primary' },
                   '&.Mui-focusVisible': { bgcolor: 'm3.surfaceContainerHigh' },
                   '&.active': {
-                    color: 'text.primary',
-                    bgcolor: { md: 'm3.surfaceContainerHigh' },
-                    '& svg': { color: 'm3.primaryContainer' },
+                    color: `accent.${KIND_ACCENT[kind]}.text`,
+                    bgcolor: { md: `accent.${KIND_ACCENT[kind]}.tint` },
                   },
                 }}
               >

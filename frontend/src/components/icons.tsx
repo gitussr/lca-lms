@@ -55,7 +55,7 @@ export const EnrollIcon = outline(
   'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17m-3.7-8.3 2.6 2.6 4.9-5.3',
   'Enroll',
 );
-export const ChevronRightIcon = outline('m9.5 6 6 6-6 6', 'ChevronRight');
+export const ArrowIcon = outline('M4.5 12h15m-5.5-5.5 5.5 5.5-5.5 5.5', 'Arrow');
 export const MoreIcon = createSvgIcon(
   <path d="M5.5 13.6a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2m6.5 0a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2m6.5 0a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2" />,
   'More',

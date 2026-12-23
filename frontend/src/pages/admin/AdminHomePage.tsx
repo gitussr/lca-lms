@@ -3,7 +3,6 @@ import type { JSX } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
-import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import {
@@ -13,9 +12,17 @@ import {
 } from '../../api/dashboards.js';
 import { useAuth } from '../../auth/useAuth.js';
 import { ErrorState } from '../../components/ErrorState.js';
-import { CourseIcon, EnrollIcon, StudentsIcon, TeacherIcon } from '../../components/icons.js';
+import {
+  ArrowIcon,
+  CourseIcon,
+  EnrollIcon,
+  StudentsIcon,
+  TeacherIcon,
+} from '../../components/icons.js';
 import { EmptyPanel, Greeting, RowList, Section } from '../../components/Panel.js';
 import { Spinner } from '../../components/Spinner.js';
+import { Tile, TileGrid, tileLink } from '../../components/Tile.js';
+import { KIND_ACCENT } from '../../theme/accents.js';
 
 const formatDateTime = (iso: string): string =>
   new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -38,12 +45,17 @@ const ACTIVITY_ICON = {
   enrollment: EnrollIcon,
 } as const;
 
-const COUNTS: { key: keyof AdminDashboard['counts']; label: string; to?: string }[] = [
-  { key: 'students', label: 'Students', to: '/admin/students' },
-  { key: 'teachers', label: 'Teachers', to: '/admin/teachers' },
-  { key: 'courses', label: 'Courses', to: '/admin/courses' },
+const COUNTS: {
+  key: keyof AdminDashboard['counts'];
+  label: string;
+  kind: 'student' | 'teacher' | 'course' | 'enrollment';
+  to?: string;
+}[] = [
+  { key: 'students', kind: 'student', label: 'Students', to: '/admin/students' },
+  { key: 'teachers', kind: 'teacher', label: 'Teachers', to: '/admin/teachers' },
+  { key: 'courses', kind: 'course', label: 'Courses', to: '/admin/courses' },
   // Enrollments are listed per course, so there is no page to link to.
-  { key: 'activeEnrollments', label: 'Active enrollments' },
+  { key: 'activeEnrollments', kind: 'enrollment', label: 'Active enrollments' },
 ];
 
 const ACTIVITY_LABEL: Record<RecentActivity['type'], Record<RecentActivity['action'], string>> = {
@@ -91,53 +103,47 @@ export function AdminHomePage(): JSX.Element {
         </Box>
       ) : (
         <>
-          {/* One strip: the 1px gaps between the cells show the panel's divider colour. */}
-          <Paper
-            variant="outlined"
-            component="ul"
-            aria-label="Totals"
-            sx={{
-              listStyle: 'none',
-              m: 0,
-              p: 0,
-              overflow: 'hidden',
-              display: 'grid',
-              gap: '1px',
-              bgcolor: 'divider',
-              gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(4, 1fr)' },
-            }}
-          >
-            {COUNTS.map(({ key, label, to }) => (
-              <Box
-                component="li"
-                key={key}
-                sx={{ position: 'relative', bgcolor: 'background.paper', px: 2, py: 1.75 }}
-              >
-                <Typography variant="h4" component="p">
+          <TileGrid label="Totals" minWidth={150} stretch>
+            {COUNTS.map(({ key, label, to, kind }) => (
+              <Tile key={key} accent={KIND_ACCENT[kind]} link={to !== undefined}>
+                <Typography
+                  component="p"
+                  sx={{
+                    fontSize: 40,
+                    lineHeight: '44px',
+                    fontWeight: 750,
+                    letterSpacing: '-0.03em',
+                  }}
+                >
                   {data.counts[key].toLocaleString()}
                 </Typography>
-                {to ? (
-                  <Link
-                    component={RouterLink}
-                    to={to}
-                    variant="body2"
-                    color="textSecondary"
-                    sx={{
-                      fontWeight: 400,
-                      '&::after': { content: '""', position: 'absolute', inset: 0 },
-                      '&:hover::after': { bgcolor: 'action.hover' },
-                    }}
-                  >
-                    {label}
-                  </Link>
-                ) : (
-                  <Typography variant="body2" color="textSecondary">
-                    {label}
-                  </Typography>
-                )}
-              </Box>
+                <Stack
+                  direction="row"
+                  sx={{ alignItems: 'center', justifyContent: 'space-between', mt: 0.5 }}
+                >
+                  {to ? (
+                    <>
+                      <Link
+                        component={RouterLink}
+                        to={to}
+                        variant="subtitle1"
+                        color="inherit"
+                        underline="none"
+                        sx={tileLink}
+                      >
+                        {label}
+                      </Link>
+                      <ArrowIcon className="tile-arrow" sx={{ fontSize: 20 }} />
+                    </>
+                  ) : (
+                    <Typography variant="subtitle1" component="span">
+                      {label}
+                    </Typography>
+                  )}
+                </Stack>
+              </Tile>
             ))}
-          </Paper>
+          </TileGrid>
 
           <Section title="Recent activity">
             {data.recentActivity.length === 0 ? (
@@ -157,16 +163,27 @@ export function AdminHomePage(): JSX.Element {
                         display: 'grid',
                         // Phones: the label goes under the name.
                         gridTemplateColumns: {
-                          xs: '20px minmax(0, 1fr) auto',
-                          sm: '20px minmax(0, 1fr) 160px 96px',
+                          xs: '28px minmax(0, 1fr) auto',
+                          sm: '28px minmax(0, 1fr) 160px 96px',
                         },
                         alignItems: 'center',
                         columnGap: 1.5,
                         px: 2,
-                        py: 1.125,
+                        py: 0.875,
                       }}
                     >
-                      <Icon sx={{ fontSize: 18, color: 'text.secondary' }} />
+                      <Box
+                        sx={{
+                          display: 'grid',
+                          placeItems: 'center',
+                          height: 28,
+                          borderRadius: '8px',
+                          bgcolor: `accent.${KIND_ACCENT[a.type]}.tint`,
+                          color: `accent.${KIND_ACCENT[a.type]}.main`,
+                        }}
+                      >
+                        <Icon sx={{ fontSize: 18 }} />
+                      </Box>
                       <Typography sx={{ fontWeight: 550, overflowWrap: 'anywhere' }}>
                         {a.course ? `${a.name} in ${a.course.title}` : a.name}
                       </Typography>

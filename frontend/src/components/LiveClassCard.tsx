@@ -24,20 +24,11 @@ export function MeetingButton({
   return (
     <Button
       variant={prominent ? 'contained' : 'outlined'}
-      color="inherit"
+      color={prominent ? 'primary' : 'inherit'}
       href={href}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`${label}: ${title} (opens in a new tab)`}
-      sx={
-        prominent
-          ? {
-              bgcolor: 'm3.onPrimaryContainer',
-              color: 'common.white',
-              '&:hover': { bgcolor: 'common.black' },
-            }
-          : undefined
-      }
     >
       {label}
     </Button>
@@ -52,7 +43,7 @@ export interface LiveClassCardProps {
     status: 'scheduled' | 'cancelled';
     hostName: string | null;
   };
-  /** Fill the row with the brand colour: this is the class to go to now. */
+  /** Fill the row with the live-class colour: this is the class to go to now. */
   highlight?: boolean;
   /** The course, the lesson: whatever tells this reader what the class is about. */
   about?: ReactNode;
@@ -85,8 +76,8 @@ export function LiveClassCard({
         py: 1.25,
         ...(highlight
           ? {
-              bgcolor: 'm3.primaryContainer',
-              color: 'm3.onPrimaryContainer',
+              bgcolor: 'accent.orange.tint',
+              color: 'accent.orange.text',
               '& a:not([class*="MuiButton"])': { color: 'inherit', textDecoration: 'underline' },
             }
           : {}),
@@ -118,10 +109,7 @@ export function LiveClassCard({
             <Chip
               size="small"
               label="On now"
-              color={highlight ? 'default' : 'success'}
-              sx={
-                highlight ? { bgcolor: 'm3.onPrimaryContainer', color: 'common.white' } : undefined
-              }
+              sx={{ bgcolor: 'accent.orange.text', color: 'background.paper' }}
             />
           ) : null}
         </Stack>

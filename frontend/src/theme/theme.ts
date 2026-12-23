@@ -1,5 +1,6 @@
 import { createTheme } from '@mui/material/styles';
 import type { PaletteOptions, Theme } from '@mui/material/styles';
+import { accents, type Accents } from './accents.js';
 import type { M3ColorRoles, M3Tokens } from './m3-scheme.js';
 import { m3Tokens } from './m3-tokens.generated.js';
 
@@ -7,9 +8,12 @@ declare module '@mui/material/styles' {
   interface Palette {
     /** Every Material 3 colour role, for surfaces MUI's palette has no slot for. */
     m3: M3ColorRoles;
+    /** The eight accent colours, see `accents.ts`. */
+    accent: Accents;
   }
   interface PaletteOptions {
     m3?: M3ColorRoles;
+    accent?: Accents;
   }
 }
 
@@ -19,24 +23,26 @@ declare module '@mui/material/styles' {
  * roles live under `palette.m3`. `panel` is what cards, tables and dialogs are
  * made of: one step above the page in either mode.
  */
-function paletteFromRoles(roles: M3ColorRoles, panel: string): PaletteOptions {
+function paletteFromRoles(roles: M3ColorRoles, accent: Accents, panel: string): PaletteOptions {
   return {
     primary: {
-      main: roles.primary,
+      // Links, focus and text buttons: a clear orange, not the scheme's brown.
+      main: accent.orange.text,
       contrastText: roles.onPrimary,
     },
     secondary: {
       main: roles.secondary,
       contrastText: roles.onSecondary,
     },
-    error: {
-      main: roles.error,
-      contrastText: roles.onError,
-    },
+    error: { main: accent.red.text, contrastText: roles.onError },
+    success: { main: accent.green.main },
+    info: { main: accent.blue.main },
+    warning: { main: accent.yellow.main },
     background: { default: roles.surface, paper: panel },
     text: { primary: roles.onSurface, secondary: roles.onSurfaceVariant },
     divider: roles.outlineVariant,
     m3: roles,
+    accent,
   };
 }
 
@@ -69,8 +75,12 @@ export function createLcaTheme(tokens: M3Tokens = m3Tokens) {
     // Light/dark follow the OS setting via a CSS media query: no JS, no flash.
     cssVariables: { colorSchemeSelector: 'media' },
     colorSchemes: {
-      light: { palette: paletteFromRoles(tokens.light, tokens.light.surfaceContainerLowest) },
-      dark: { palette: paletteFromRoles(tokens.dark, tokens.dark.surfaceContainerLow) },
+      light: {
+        palette: paletteFromRoles(tokens.light, accents.light, tokens.light.surfaceContainerLowest),
+      },
+      dark: {
+        palette: paletteFromRoles(tokens.dark, accents.dark, tokens.dark.surfaceContainerLow),
+      },
     },
     shape: { borderRadius: m3Shape.small },
     // A compact scale (redesign 2026-12-23): M3's roles, sized for a working
@@ -180,14 +190,17 @@ export function createLcaTheme(tokens: M3Tokens = m3Tokens) {
           sizeSmall: { height: 22, fontSize: '0.75rem' },
         },
         // Status colours as a tint with readable text, not solid blocks.
-        variants: (['success', 'info', 'warning'] as const).map((color) => ({
+        variants: (
+          [
+            ['success', 'green'],
+            ['info', 'blue'],
+            ['warning', 'yellow'],
+          ] as const
+        ).map(([color, name]) => ({
           props: { variant: 'filled' as const, color },
           style: ({ theme }: { theme: Theme }) => {
-            const main = (theme.vars ?? theme).palette[color].main;
-            return {
-              backgroundColor: `color-mix(in srgb, ${main} 14%, transparent)`,
-              color: `color-mix(in srgb, ${main} 60%, ${m3(theme).onSurface})`,
-            };
+            const accent = (theme.vars ?? theme).palette.accent[name];
+            return { backgroundColor: accent.tint, color: accent.text };
           },
         })),
       },
