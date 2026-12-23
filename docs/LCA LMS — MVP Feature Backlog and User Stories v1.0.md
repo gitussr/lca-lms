@@ -1507,32 +1507,44 @@ Master Prompt.
   optional lesson, title, start time, duration, meeting link) so that students know when and
   where to join (§11).
 - **Acceptance criteria:**
-  - [ ] `live_classes` table: course_id, lesson_id (nullable), title, starts_at, ends_at/duration, meeting_url, host, status, timestamps, `deleted_at`.
-  - [ ] Create/list/update endpoints; teacher restricted to assigned courses.
-  - [ ] `meeting_url` validated as a URL; stored encrypted at rest is a nice-to-have (decision).
-  - [ ] Tests: teacher cannot schedule for a non-assigned course; validation on times.
+  - [x] `live_classes` table: course_id, lesson_id (nullable), title, starts_at, ends_at/duration, meeting_url, host, status, timestamps, `deleted_at`.
+  - [x] Create/list/update endpoints; teacher restricted to assigned courses.
+  - [x] `meeting_url` validated as a URL; stored encrypted at rest is a nice-to-have (decision: plain column, never logged).
+  - [x] Tests: teacher cannot schedule for a non-assigned course; validation on times.
 - **Security:** meeting link treated as sensitive — not returned to students outside the join window (F-803).
+- **Status:** ✅ Implemented 2026-12-23, together with F-802 and F-803. Module `live-classes`:
+  `GET/POST /courses/:courseId/live-classes`, access through F-601's `authorizeSyllabusCourse`.
+  https links only, without credentials; a start may be up to 10 minutes past and a year ahead;
+  5–480 minutes. The host is the teacher who schedules it, or the course's primary teacher when
+  an admin does. One shared page, `/admin|/teacher/courses/:id/live-classes`.
 
 #### F-802 — Edit / cancel a live class
 - **Priority:** P1 · **Estimate:** S · **Depends on:** F-801
 - **User story:** As an admin or assigned teacher, I want to reschedule or cancel a live
   class so that students see accurate information.
 - **Acceptance criteria:**
-  - [ ] `PATCH` (time/link/title) and `POST :id/cancel`.
-  - [ ] Cancelled classes are marked, not deleted; remain visible as "cancelled".
-  - [ ] Tests: authorization; cancelled class cannot be joined.
+  - [x] `PATCH` (time/link/title) and `POST :id/cancel`.
+  - [x] Cancelled classes are marked, not deleted; remain visible as "cancelled".
+  - [x] Tests: authorization; cancelled class cannot be joined.
 - **Security:** state-changing, audited.
+- **Status:** ✅ Implemented 2026-12-23. `PATCH …/:liveClassId`, `POST …/:liveClassId/cancel`.
+  Cancelling is final; a class that is cancelled or over can't be changed (409). Changes are
+  logged as `live_class.*` with ids only, until F-1201's audit table.
 
 #### F-803 — Student: view & join live classes
 - **Priority:** P1 · **Estimate:** M · **Depends on:** F-801, F-504
 - **User story:** As a student, I want to see upcoming live classes for my enrolled courses
   and get the join link near the start time so that I can attend (§11, §39).
 - **Acceptance criteria:**
-  - [ ] `GET /api/v1/me/live-classes` lists upcoming/ongoing classes for active enrollments.
-  - [ ] `meeting_url` is only included from `starts_at − N minutes` until `ends_at` (configurable window); before that, only schedule metadata.
-  - [ ] Cancelled classes shown as cancelled without a link.
-  - [ ] Tests: unenrolled student sees nothing; link hidden outside the window; link present inside it.
+  - [x] `GET /api/v1/me/live-classes` lists upcoming/ongoing classes for active enrollments.
+  - [x] `meeting_url` is only included from `starts_at − N minutes` until `ends_at` (configurable window); before that, only schedule metadata.
+  - [x] Cancelled classes shown as cancelled without a link.
+  - [x] Tests: unenrolled student sees nothing; link hidden outside the window; link present inside it.
 - **Security:** §13 chain applied; link exposure minimized (§9 spirit).
+- **Status:** ✅ Implemented 2026-12-23. The window opens `LIVE_CLASS_JOIN_MINUTES` (default 15)
+  before the start; until then the answer has `joinOpensAt` and a null link. Courses come from
+  F-504's `listStudentCourses`. Also fills the student and teacher dashboards' live-class slots
+  (next 5). The page asks again once a minute only while a class is about to open.
 
 ### Epic 9 — Learning Resources
 

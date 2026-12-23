@@ -4,14 +4,14 @@ Runbook for running LCA LMS on a single Linux server. Caddy (HTTPS, the frontend
 proxy), the API, Postgres 16 and Redis 7 run in Docker Compose. Only Caddy is reachable from
 outside.
 
-| File | What it is |
-|------|------------|
-| `lms.sh` | Everything you run on the server. `./lms.sh help` lists the commands. |
-| `.env.example` | The settings. `./lms.sh init` makes the real `.env`, which is never committed. |
-| `compose.yml`, `Dockerfile`, `Caddyfile` | The stack, its two images, and the web server. |
-| `postgres-init/` | Creates the app's database and its non-superuser role on first start. |
-| `smoke-test.sh` | CI only: runs this whole page against a throwaway stack on every pull request. |
-| `state/` | Created on the server: backups and the list of deployed versions. |
+| File                                     | What it is                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------ |
+| `lms.sh`                                 | Everything you run on the server. `./lms.sh help` lists the commands.          |
+| `.env.example`                           | The settings. `./lms.sh init` makes the real `.env`, which is never committed. |
+| `compose.yml`, `Dockerfile`, `Caddyfile` | The stack, its two images, and the web server.                                 |
+| `postgres-init/`                         | Creates the app's database and its non-superuser role on first start.          |
+| `smoke-test.sh`                          | CI only: runs this whole page against a throwaway stack on every pull request. |
+| `state/`                                 | Created on the server: backups and the list of deployed versions.              |
 
 ## Before you start
 
@@ -112,7 +112,7 @@ The replaced database is kept as `lca_lms_before_<time>`. Once you are sure you 
 LCA_VERSION=none docker compose exec postgres dropdb -U postgres lca_lms_before_<time>
 ```
 
-**The server is gone:** follow *First deployment* on a new one up to `deploy`, fetch the newest
+**The server is gone:** follow _First deployment_ on a new one up to `deploy`, fetch the newest
 backup with `rclone copy`, then `restore`. Skip `create-admin`: the accounts are in the backup.
 
 ## Good to know

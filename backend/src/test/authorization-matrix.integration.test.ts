@@ -40,6 +40,9 @@ const inChapter = (w: World) => ({ params: { chapterId: w.chapterId } });
 const oneSubject = (w: World) => ({ params: { courseId: w.courseId, subjectId: w.subjectId } });
 const oneChapter = (w: World) => ({ params: { subjectId: w.subjectId, chapterId: w.chapterId } });
 const oneLesson = (w: World) => ({ params: { chapterId: w.chapterId, lessonId: w.lessonId } });
+const oneLiveClass = (w: World) => ({
+  params: { courseId: w.courseId, liveClassId: w.liveClassId },
+});
 const user = (who: 'student' | 'teacher') => (w: World) => ({ params: { id: w.users[who].id } });
 const newAccount = (w: World) => ({
   payload: { email: `new-${w.unique}@example.test`, fullName: 'New Person' },
@@ -184,6 +187,30 @@ const MATRIX: Record<string, Entry> = {
     expect: access.courseEditors(204),
     request: oneLesson,
   },
+
+  // Live classes
+  'GET /courses/:courseId/live-classes': { expect: access.courseEditors(), request: inCourse },
+  'POST /courses/:courseId/live-classes': {
+    expect: access.courseEditors(201),
+    request: (w) => ({
+      ...inCourse(w),
+      payload: {
+        title: 'New class',
+        startsAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+        durationMinutes: 60,
+        meetingUrl: 'https://meet.example/new',
+      },
+    }),
+  },
+  'PATCH /courses/:courseId/live-classes/:liveClassId': {
+    expect: access.courseEditors(),
+    request: (w) => ({ ...oneLiveClass(w), payload: { title: 'Renamed' } }),
+  },
+  'POST /courses/:courseId/live-classes/:liveClassId/cancel': {
+    expect: access.courseEditors(),
+    request: oneLiveClass,
+  },
+  'GET /me/live-classes': { expect: access.students() },
 
   // Student reading
   'GET /me/courses/:courseId/syllabus': { expect: access.enrolledStudent(), request: inCourse },

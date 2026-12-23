@@ -270,3 +270,14 @@ test('TRUST_PROXY refuses "true" and malformed values', () => {
   assert.throws(() => buildConfig(env({ TRUST_PROXY: 'proxy.example' })), /TRUST_PROXY: expected/);
   assert.throws(() => buildConfig(env({ TRUST_PROXY: '0' })), /TRUST_PROXY: hop count/);
 });
+
+test('LIVE_CLASS_JOIN_MINUTES defaults to 15 and accepts 0 to 120', () => {
+  assert.equal(buildConfig(env({})).liveClassJoinMinutes, 15);
+  assert.equal(buildConfig(env({ LIVE_CLASS_JOIN_MINUTES: '0' })).liveClassJoinMinutes, 0);
+  for (const bad of ['-1', '121', 'soon', '1.5']) {
+    assert.throws(
+      () => buildConfig(env({ LIVE_CLASS_JOIN_MINUTES: bad })),
+      /LIVE_CLASS_JOIN_MINUTES/,
+    );
+  }
+});

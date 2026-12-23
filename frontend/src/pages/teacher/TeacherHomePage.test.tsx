@@ -65,7 +65,37 @@ describe('TeacherHomePage', () => {
     expect(second.getByText('Draft')).toBeInTheDocument();
     expect(second.queryByText('Primary teacher')).not.toBeInTheDocument();
     // Hidden while there is nothing to put in them.
-    expect(screen.queryByText(/live classes|progress/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/upcoming live classes|progress/i)).not.toBeInTheDocument();
+    expect(first.getByRole('link', { name: 'Live classes of Python Basics' })).toHaveAttribute(
+      'href',
+      '/teacher/courses/c-1/live-classes',
+    );
+  });
+
+  it('shows upcoming live classes with the meeting link', async () => {
+    vi.spyOn(teacherDashboardApi, 'get').mockResolvedValue({
+      ...dashboard(course()),
+      upcomingLiveClasses: [
+        {
+          id: 'lc-1',
+          title: 'Loops, live',
+          course: { id: 'c-1', title: 'Python Basics' },
+          lesson: null,
+          hostName: 'Meera Sen',
+          startsAt: '2099-01-10T10:00:00.000Z',
+          endsAt: '2099-01-10T11:00:00.000Z',
+          status: 'scheduled',
+          meetingUrl: 'https://meet.example/abc',
+        },
+      ],
+    });
+    render();
+    const list = within(await screen.findByRole('list', { name: 'Upcoming live classes' }));
+    expect(list.getByText(/Python Basics · with Meera Sen/)).toBeInTheDocument();
+    expect(list.getByRole('link', { name: /open meeting: loops, live/i })).toHaveAttribute(
+      'href',
+      'https://meet.example/abc',
+    );
   });
 
   it('shows an empty state', async () => {

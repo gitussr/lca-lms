@@ -58,6 +58,30 @@ describe('StudentHomePage', () => {
     expect(screen.queryByText(/continue learning|live classes/i)).not.toBeInTheDocument();
   });
 
+  it('puts upcoming live classes first, with a link to all of them', async () => {
+    vi.spyOn(myDashboardApi, 'get').mockResolvedValue({
+      ...dashboard(course()),
+      upcomingLiveClasses: [
+        {
+          id: 'lc-1',
+          title: 'Loops, live',
+          course: { id: 'c-1', title: 'Python Basics' },
+          lesson: null,
+          hostName: 'Meera Sen',
+          startsAt: '2099-01-10T10:00:00.000Z',
+          endsAt: '2099-01-10T11:00:00.000Z',
+          status: 'scheduled',
+          joinOpensAt: '2099-01-10T09:45:00.000Z',
+          meetingUrl: null,
+        },
+      ],
+    });
+    render();
+    const list = within(await screen.findByRole('list', { name: 'Live classes' }));
+    expect(list.getByText('Loops, live')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See all' })).toHaveAttribute('href', '/live-classes');
+  });
+
   it('shows an empty state', async () => {
     vi.spyOn(myDashboardApi, 'get').mockResolvedValue(dashboard());
     render();

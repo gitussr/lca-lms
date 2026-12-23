@@ -47,6 +47,8 @@ export interface CourseTree {
   /** Published. */
   lessonId: string;
   enrollmentId: string;
+  /** On now, so its students are given the meeting link. */
+  liveClassId: string;
 }
 
 export interface World extends CourseTree {
@@ -79,6 +81,7 @@ export async function createWorld(pool: Pool, passwordHash: string): Promise<Wor
     chapterId: randomUUID(),
     lessonId: randomUUID(),
     enrollmentId: randomUUID(),
+    liveClassId: randomUUID(),
   });
   const own = tree();
   const other = tree();
@@ -165,6 +168,20 @@ export async function createWorld(pool: Pool, passwordHash: string): Promise<Wor
       position: 1,
     })),
   );
+  await insert(
+    'live_classes',
+    trees.map((t) => ({
+      id: t.liveClassId,
+      course_id: t.courseId,
+      lesson_id: t.lessonId,
+      host_id: t.teacher,
+      title: 'Live class',
+      starts_at: new Date(Date.now() - 60 * 1000),
+      ends_at: new Date(Date.now() + 60 * 60 * 1000),
+      meeting_url: `https://meet.example/${t.liveClassId}`,
+      created_by: admin,
+    })),
+  );
   await insert('password_set_tokens', [
     {
       user_id: users.student.id,
@@ -186,6 +203,7 @@ export function protectedIds(world: World): string[] {
     world.chapterId,
     world.lessonId,
     world.enrollmentId,
+    world.liveClassId,
   ];
 }
 

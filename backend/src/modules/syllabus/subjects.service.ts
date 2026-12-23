@@ -118,7 +118,7 @@ export async function authorizeSyllabusCourse(
   }
 
   if (write && course.status === 'archived') {
-    throw new ConflictError("An archived course's syllabus cannot be changed");
+    throw new ConflictError('An archived course cannot be changed');
   }
   return course;
 }

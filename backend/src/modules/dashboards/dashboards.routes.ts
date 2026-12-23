@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 
+import { config } from '../../shared/config.js';
 import { requireRole } from '../auth/authorize.js';
 import { getAdminDashboard } from './admin-dashboard.service.js';
 import {
@@ -26,7 +27,11 @@ export const dashboardsRoutes: FastifyPluginAsync = async (app) => {
       preHandler: requireRole('student'),
       schema: { response: { 200: studentDashboardResponse } },
     },
-    async (request) => getStudentDashboard(request.user!.id, app.services.pool),
+    async (request) =>
+      getStudentDashboard(request.user!.id, app.services.pool, {
+        now: app.services.clock(),
+        joinMinutes: config.liveClassJoinMinutes,
+      }),
   );
 
   app.get(
@@ -44,6 +49,7 @@ export const dashboardsRoutes: FastifyPluginAsync = async (app) => {
       preHandler: requireRole('teacher'),
       schema: { response: { 200: teacherDashboardResponse } },
     },
-    async (request) => getTeacherDashboard(request.user!.id, app.services.pool),
+    async (request) =>
+      getTeacherDashboard(request.user!.id, app.services.pool, app.services.clock()),
   );
 };

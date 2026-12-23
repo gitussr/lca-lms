@@ -24,6 +24,7 @@ x-api: &api
     DATABASE_URL: postgresql://lca_lms:${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}@postgres:5432/lca_lms
     REDIS_URL: redis://redis:6379
     TRUST_PROXY: '1'
+    LIVE_CLASS_JOIN_MINUTES: ${LIVE_CLASS_JOIN_MINUTES:-15}
   networks: [backend]
   read_only: true
   tmpfs: [/tmp]
