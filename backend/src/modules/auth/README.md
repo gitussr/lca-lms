@@ -172,15 +172,8 @@ never return anyone else's record.
 
 ```json
 {
-  "user": {
-    "id": "…",
-    "email": "…",
-    "fullName": "…",
-    "role": "student",
-    "status": "active",
-    "createdAt": "…",
-    "updatedAt": "…"
-  },
+  "user": { "id": "…", "email": "…", "fullName": "…", "role": "student", "status": "active",
+            "createdAt": "…", "updatedAt": "…" },
   "profile": { "phone": null }
 }
 ```
@@ -240,16 +233,16 @@ the password.
 ## Rate limits (F-1301)
 
 Request limits live in `shared/rate-limit.ts` (all values in `RATE_LIMITS`); they count
-_requests_, on top of the login throttle above, which counts _failures_.
+*requests*, on top of the login throttle above, which counts *failures*.
 
-| Rule                             | Limit       | Key                                       |
-| -------------------------------- | ----------- | ----------------------------------------- |
-| Global (every `/api/v1` request) | 600/min     | signed-in user                            |
-| Global                           | 300/min     | client IP, when anonymous                 |
-| `POST /auth/login`               | 100/min     | client IP                                 |
-| `POST /auth/login`               | 10/min      | account (SHA-256 of the normalized email) |
-| `POST /auth/change-password`     | 10 / 15 min | signed-in user                            |
-| set-password (F-109)             | 20 / 15 min | client IP                                 |
+| Rule | Limit | Key |
+|---|---|---|
+| Global (every `/api/v1` request) | 600/min | signed-in user |
+| Global | 300/min | client IP, when anonymous |
+| `POST /auth/login` | 100/min | client IP |
+| `POST /auth/login` | 10/min | account (SHA-256 of the normalized email) |
+| `POST /auth/change-password` | 10 / 15 min | signed-in user |
+| set-password (F-109) | 20 / 15 min | client IP |
 
 Over a limit → 429 `TOO_MANY_REQUESTS` + `Retry-After`, logged as `rate_limit.exceeded`.
 Limits run in `preValidation`, so malformed requests count. `GET /health` is exempt. A new
