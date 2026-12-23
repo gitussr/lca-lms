@@ -87,7 +87,7 @@ export function createLcaTheme(tokens: M3Tokens = m3Tokens) {
     // tool rather than a phone-first page. Hierarchy comes from weight.
     typography: {
       fontFamily:
-        '"Hanken Grotesk Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+        '"Google Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
       h1: typeScale(40, 44, 650, -1),
       h2: typeScale(34, 38, 650, -0.8),
       h3: typeScale(30, 34, 650, -0.7),
