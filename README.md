@@ -23,7 +23,7 @@ Read the Master Project Prompt before contributing.
 LCA-LMS/
 ├── backend/    # Fastify API — modular monolith         (skeleton: F-002)
 ├── frontend/   # React + TypeScript + Vite web client   (skeleton: F-007)
-├── infra/      # docker-compose, CI, deployment configs  (scaffolded in F-008/F-009)
+├── infra/      # local services (docker-compose) and the production setup
 ├── docs/       # project documents
 └── (root)      # npm workspace root + shared tooling: ESLint, Prettier, EditorConfig
 ```
@@ -96,7 +96,8 @@ npm run dev:frontend       # web client on :5173
   not containing your email or name — see `backend/src/modules/auth/README.md`) and is stored
   only as an argon2id hash. Re-running is safe: if the email is already taken, nothing changes.
 
-Backend and frontend each have their own `README` with more detail.
+Backend and frontend each have their own `README` with more detail. To run the system on a real
+server, see [`infra/production/README.md`](infra/production/README.md).
 
 ## Scripts (root)
 

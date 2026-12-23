@@ -46,3 +46,6 @@ desktop.ini
 .eslintcache
 .cache/
 *.pid
+
+# Production server state (backups, deployed versions)
+infra/production/state/

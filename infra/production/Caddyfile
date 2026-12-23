@@ -1,0 +1,47 @@
+# HTTPS (automatic certificates), the frontend, and the /api proxy, all on one
+# origin: the __Host- session cookie and the Origin check (F-1302) need that.
+#
+# Caddy replaces any X-Forwarded-For sent by a client, so the API can trust
+# exactly one hop (TRUST_PROXY=1) for rate limiting.
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# The API sets its own security headers (helmet).
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	handle {
+		root * /srv
+
+		header {
+			# 'unsafe-inline' for styles only: MUI/Emotion injects <style> tags.
+			Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+			X-Content-Type-Options nosniff
+			X-Frame-Options DENY
+			Referrer-Policy same-origin
+			Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		}
+
+		# Build files have a content hash in their name, so they never change.
+		# A missing one is a real 404, not the app page.
+		handle /assets/* {
+			@found file
+			header @found Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+
+		# Every other path is a page of the app: serve index.html, always fresh.
+		handle {
+			header Cache-Control no-cache
+			try_files {path} /index.html
+			file_server
+		}
+	}
+}

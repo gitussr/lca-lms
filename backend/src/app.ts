@@ -15,7 +15,7 @@ import { enforceRouteGuards } from './modules/auth/authorize.js';
 import { resolveSession } from './modules/auth/session.middleware.js';
 import { RedisSessionStore, type SessionStore } from './modules/auth/session.store.js';
 import { config } from './shared/config.js';
-import { getRedis } from './shared/redis.js';
+import { getRedis, pingRedis } from './shared/redis.js';
 import { MemoryCounterStore, RedisCounterStore } from './shared/counter-store.js';
 import { originCheck } from './shared/origin-check.js';
 import { globalRateLimit, RateLimiter } from './shared/rate-limit.js';
@@ -76,6 +76,8 @@ export interface AppServices {
   loginThrottle: LoginThrottle;
   /** F-1301 request rate limits (Redis; in-memory under NODE_ENV=test). */
   rateLimiter: RateLimiter;
+  /** Resolves when Redis answers, rejects when it doesn't (`GET /health/ready`). */
+  pingRedis: () => Promise<void>;
   /** Current time. Injectable so session-expiry tests don't have to wait. */
   clock: () => Date;
 }
@@ -95,6 +97,7 @@ function resolveServices(overrides: Partial<AppServices>): AppServices {
     rateLimiter:
       overrides.rateLimiter ??
       new RateLimiter(config.isTest ? new MemoryCounterStore() : new RedisCounterStore(getRedis())),
+    pingRedis: overrides.pingRedis ?? pingRedis,
     clock: overrides.clock ?? (() => new Date()),
   };
 }
