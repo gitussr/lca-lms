@@ -3,6 +3,7 @@
  * own courses). Shapes mirror the backend's
  * `enrollment/enrollment.service.ts` `Enrollment`.
  */
+import type { StudentLiveClass } from './live-classes.js';
 import { api } from './client.js';
 import type { CourseStatus } from './courses.js';
 import type { UserStatus } from '../auth/types.js';
@@ -109,8 +110,8 @@ export interface StudentDashboard {
   courses: StudentCourse[];
   /** Always null until progress tracking (F-1003). */
   continueLearning: null;
-  /** Always empty until live classes (F-803). */
-  upcomingLiveClasses: never[];
+  /** The next few classes, soonest first; the full list is `myLiveClassesApi`. */
+  upcomingLiveClasses: StudentLiveClass[];
 }
 
 export const myDashboardApi = {

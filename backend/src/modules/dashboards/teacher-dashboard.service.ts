@@ -7,12 +7,19 @@
  * same rule as the admin dashboard's total (decision 2026-12-22). The class
  * list also has suspended and completed students, so it can be longer.
  *
- * The other two are placeholders the page hides while empty: live classes
- * (F-803) and progress tracking (Epic 10) don't exist yet.
+ * `upcomingLiveClasses`: the next scheduled classes in those courses, with
+ * their links (F-801). `progressSnapshot` is a placeholder the page hides:
+ * progress tracking (Epic 10) doesn't exist yet.
  */
 import type { Pool } from 'pg';
 
 import { listAssignedCourses, type AssignedCourse } from '../courses/course-teachers.service.js';
+import {
+  listUpcomingForCourses,
+  type TeacherUpcomingClass,
+} from '../live-classes/live-classes.service.js';
+
+export const DASHBOARD_LIVE_CLASSES = 5;
 
 export interface TeacherDashboardCourse extends AssignedCourse {
   activeStudents: number;
@@ -20,13 +27,14 @@ export interface TeacherDashboardCourse extends AssignedCourse {
 
 export interface TeacherDashboard {
   courses: TeacherDashboardCourse[];
-  upcomingLiveClasses: never[];
+  upcomingLiveClasses: TeacherUpcomingClass[];
   progressSnapshot: null;
 }
 
 export async function getTeacherDashboard(
   teacherId: string,
   pool: Pool,
+  now: Date,
 ): Promise<TeacherDashboard> {
   const courses = await listAssignedCourses(pool, teacherId);
   const { rows } = await pool.query<{ course_id: string; active: number }>(
@@ -40,7 +48,7 @@ export async function getTeacherDashboard(
   const active = new Map(rows.map((r) => [r.course_id, r.active]));
   return {
     courses: courses.map((c) => ({ ...c, activeStudents: active.get(c.id) ?? 0 })),
-    upcomingLiveClasses: [],
+    upcomingLiveClasses: await listUpcomingForCourses(pool, courses, now, DASHBOARD_LIVE_CLASSES),
     progressSnapshot: null,
   };
 }

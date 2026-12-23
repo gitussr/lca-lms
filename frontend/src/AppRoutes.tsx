@@ -17,6 +17,8 @@ import { CourseStudentsPage } from './pages/admin/CourseStudentsPage.js';
 import { CoursesPage } from './pages/admin/CoursesPage.js';
 import { StudentsPage } from './pages/admin/StudentsPage.js';
 import { TeachersPage } from './pages/admin/TeachersPage.js';
+import { CourseLiveClassesPage } from './pages/live-classes/CourseLiveClassesPage.js';
+import { StudentLiveClassesPage } from './pages/live-classes/StudentLiveClassesPage.js';
 import { ChapterLessonsPage } from './pages/syllabus/ChapterLessonsPage.js';
 import { CourseContentPage } from './pages/syllabus/CourseContentPage.js';
 import { LessonEditorPage } from './pages/syllabus/LessonEditorPage.js';
@@ -44,6 +46,7 @@ export function AppRoutes(): JSX.Element {
           <Route index element={<StudentHomePage />} />
           <Route path="courses/:courseId" element={<StudentCoursePage />} />
           <Route path="lessons/:lessonId" element={<StudentLessonPage />} />
+          <Route path="live-classes" element={<StudentLiveClassesPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="account/password" element={<ChangePasswordPage />} />
         </Route>
@@ -55,6 +58,7 @@ export function AppRoutes(): JSX.Element {
           <Route path="profile" element={<ProfilePage />} />
           <Route path="courses/:id/students" element={<CourseRosterPage />} />
           <Route path="courses/:id/content" element={<CourseContentPage />} />
+          <Route path="courses/:id/live-classes" element={<CourseLiveClassesPage />} />
           <Route path="subjects/:subjectId/chapters" element={<SubjectChaptersPage />} />
           <Route path="chapters/:chapterId/lessons" element={<ChapterLessonsPage />} />
           <Route path="chapters/:chapterId/lessons/:lessonId" element={<LessonEditorPage />} />
@@ -70,6 +74,7 @@ export function AppRoutes(): JSX.Element {
           <Route path="courses" element={<CoursesPage />} />
           <Route path="courses/:id/students" element={<CourseStudentsPage />} />
           <Route path="courses/:id/content" element={<CourseContentPage />} />
+          <Route path="courses/:id/live-classes" element={<CourseLiveClassesPage />} />
           <Route path="subjects/:subjectId/chapters" element={<SubjectChaptersPage />} />
           <Route path="chapters/:chapterId/lessons" element={<ChapterLessonsPage />} />
           <Route path="chapters/:chapterId/lessons/:lessonId" element={<LessonEditorPage />} />

@@ -9,21 +9,22 @@ import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { teacherDashboardApi, type TeacherDashboardCourse } from '../../api/dashboards.js';
+import { teacherDashboardApi, type TeacherDashboard } from '../../api/dashboards.js';
 import { useAuth } from '../../auth/useAuth.js';
 import { ErrorState } from '../../components/ErrorState.js';
+import { LiveClassCard, LiveClassList, MeetingButton } from '../../components/LiveClassCard.js';
 import { Spinner } from '../../components/Spinner.js';
 
 /**
  * Teacher dashboard (F-1103): the courses the teacher is assigned to, each
  * with its number of active students and links to its content and class list.
- * The server scopes the list, so this page never filters. Upcoming live
- * classes (F-803) and progress (Epic 10) get their sections when the
- * dashboard has something to put in them.
+ * The next live classes come first when there are any (F-801). The server
+ * scopes both lists, so this page never filters. Progress (Epic 10) gets its
+ * section when the dashboard has something to put in it.
  */
 export function TeacherHomePage(): JSX.Element {
   const { user } = useAuth();
-  const [courses, setCourses] = useState<TeacherDashboardCourse[] | null>(null);
+  const [data, setData] = useState<TeacherDashboard | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [reload, setReload] = useState(0);
 
@@ -32,13 +33,14 @@ export function TeacherHomePage(): JSX.Element {
     setError(null);
     teacherDashboardApi
       .get(controller.signal)
-      .then((d) => setCourses(d.courses))
+      .then(setData)
       .catch((err: unknown) => {
         if (!controller.signal.aborted) setError(err);
       });
     return () => controller.abort();
   }, [reload]);
 
+  const courses = data?.courses ?? null;
   const firstName = user?.fullName.split(' ')[0];
 
   return (
@@ -47,10 +49,29 @@ export function TeacherHomePage(): JSX.Element {
         <Typography variant="h5" component="h1">
           {firstName ? `Welcome, ${firstName}` : 'Welcome'}
         </Typography>
-        <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-          Your courses
-        </Typography>
       </Box>
+
+      {data && data.upcomingLiveClasses.length > 0 ? (
+        <Box component="section">
+          <Typography variant="h6" component="h2" sx={{ mb: 1.5 }}>
+            Upcoming live classes
+          </Typography>
+          <LiveClassList label="Upcoming live classes">
+            {data.upcomingLiveClasses.map((c) => (
+              <LiveClassCard
+                key={c.id}
+                liveClass={c}
+                about={c.course.title}
+                actions={<MeetingButton href={c.meetingUrl} label="Open meeting" title={c.title} />}
+              />
+            ))}
+          </LiveClassList>
+        </Box>
+      ) : null}
+
+      <Typography variant="h6" component="h2">
+        Your courses
+      </Typography>
 
       {error ? (
         <ErrorState
@@ -122,6 +143,13 @@ export function TeacherHomePage(): JSX.Element {
                   aria-label={`Students of ${c.title}`}
                 >
                   Students
+                </Button>
+                <Button
+                  component={RouterLink}
+                  to={`/teacher/courses/${c.id}/live-classes`}
+                  aria-label={`Live classes of ${c.title}`}
+                >
+                  Live classes
                 </Button>
               </CardActions>
             </Card>

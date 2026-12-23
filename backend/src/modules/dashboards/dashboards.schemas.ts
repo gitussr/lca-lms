@@ -3,6 +3,10 @@
  * allow-lists: Fastify's serializer drops anything not listed here.
  */
 import { studentCoursesResponse } from '../enrollment/enrollment.schemas.js';
+import {
+  studentLiveClassSchema,
+  teacherUpcomingClassSchema,
+} from '../live-classes/live-classes.schemas.js';
 import { ACTIVITY_TYPES, RECENT_ACTIVITY_LIMIT } from './admin-dashboard.service.js';
 
 export const studentDashboardResponse = {
@@ -11,9 +15,9 @@ export const studentDashboardResponse = {
   additionalProperties: false,
   properties: {
     courses: studentCoursesResponse.properties.courses,
-    // Always empty for now: F-1003 and F-803 define what goes in these.
+    // Always null for now: F-1003 defines what goes in it.
     continueLearning: { type: 'null' },
-    upcomingLiveClasses: { type: 'array', maxItems: 0 },
+    upcomingLiveClasses: { type: 'array', items: studentLiveClassSchema },
   },
 } as const;
 
@@ -77,8 +81,8 @@ export const teacherDashboardResponse = {
         },
       },
     },
-    // Always empty for now: F-803 and Epic 10 define what goes in these.
-    upcomingLiveClasses: { type: 'array', maxItems: 0 },
+    upcomingLiveClasses: { type: 'array', items: teacherUpcomingClassSchema },
+    // Always null for now: Epic 10 defines what goes in it.
     progressSnapshot: { type: 'null' },
   },
 } as const;

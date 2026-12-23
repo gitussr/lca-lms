@@ -33,6 +33,7 @@ const SENSITIVE_KEYS = new Set([
   'authorization',
   'cookie',
   'setcookie',
+  'meetingurl',
 ]);
 
 const REDACTED = '[REDACTED]';

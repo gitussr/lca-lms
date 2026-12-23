@@ -68,6 +68,8 @@ export interface AppConfig {
    * proxy addresses/CIDRs. Never `true`, which would let any client pick its IP.
    */
   trustProxy: false | number | string[];
+  /** How long before a live class starts its students get the link (F-803). */
+  liveClassJoinMinutes: number;
 }
 
 export class ConfigError extends Error {
@@ -91,6 +93,7 @@ const envSchema = z.object({
   REDIS_URL: z.string().min(1).optional(),
   SESSION_COOKIE_SECURE: z.enum(['true', 'false']).default('true'),
   TRUST_PROXY: z.string().default('false'),
+  LIVE_CLASS_JOIN_MINUTES: z.coerce.number().int().min(0).max(120).default(15),
   PASSWORD_HASH_MEMORY_KIB: z.coerce
     .number()
     .int()
@@ -312,6 +315,7 @@ export function buildConfig(env: NodeJS.ProcessEnv): AppConfig {
     passwordHash,
     sessionCookieSecure,
     trustProxy,
+    liveClassJoinMinutes: parsed.data.LIVE_CLASS_JOIN_MINUTES,
   };
 }
 

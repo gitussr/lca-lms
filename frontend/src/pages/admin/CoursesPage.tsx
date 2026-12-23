@@ -255,6 +255,14 @@ export function CoursesPage(): JSX.Element {
                             <Button
                               size="small"
                               component={RouterLink}
+                              to={`/admin/courses/${c.id}/live-classes`}
+                              aria-label={`Live classes of ${c.title}`}
+                            >
+                              Live classes
+                            </Button>
+                            <Button
+                              size="small"
+                              component={RouterLink}
                               to={`/admin/courses/${c.id}/students`}
                               aria-label={`Students of ${c.title}`}
                             >

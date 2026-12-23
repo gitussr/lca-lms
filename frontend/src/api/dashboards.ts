@@ -1,5 +1,6 @@
 /** Admin (F-1102) and teacher (F-1103) dashboards. Mirrors the backend's `dashboards` module. */
 import { api } from './client.js';
+import type { TeacherUpcomingClass } from './live-classes.js';
 import type { AssignedCourse } from './profile.js';
 
 export interface RecentActivity {
@@ -30,8 +31,8 @@ export interface TeacherDashboardCourse extends AssignedCourse {
 
 export interface TeacherDashboard {
   courses: TeacherDashboardCourse[];
-  /** Always empty until live classes (F-803). */
-  upcomingLiveClasses: never[];
+  /** The next few scheduled classes, soonest first. */
+  upcomingLiveClasses: TeacherUpcomingClass[];
   /** Always null until progress tracking (Epic 10). */
   progressSnapshot: null;
 }
