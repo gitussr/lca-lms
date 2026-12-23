@@ -302,7 +302,11 @@ test(
     });
 
     await t.test('create is logged with ids only', async () => {
-      const s = await created({ fullName: 'Asha', email: 'asha@example.test', phone: '555' });
+      const s = await created({
+        fullName: 'Asha',
+        email: 'asha@example.test',
+        phone: '+91 55555 00000',
+      });
       const line = raw
         .map((l) => JSON.parse(l) as Record<string, unknown>)
         .find((l) => l.event === 'admin.account.created');
@@ -310,7 +314,7 @@ test(
       assert.equal(line.actorId, adminId);
       assert.equal(line.targetUserId, s.id);
       assert.equal(line.targetRole, 'student');
-      assert.doesNotMatch(JSON.stringify(line), /asha|555/i);
+      assert.doesNotMatch(JSON.stringify(line), /asha|55555 00000/i);
     });
   },
 );
