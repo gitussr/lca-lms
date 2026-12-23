@@ -54,7 +54,8 @@ lock() {
 current_version() { tail -n 1 "$STATE/versions" 2>/dev/null || echo none; }
 compose() { docker compose "$@"; }
 pg() { compose exec -T postgres "$@"; }
-sql() { pg psql -v ON_ERROR_STOP=1 -qAt -U postgres -d postgres -c "$1"; }
+# </dev/null: otherwise docker exec swallows what is typed for a later question.
+sql() { pg psql -v ON_ERROR_STOP=1 -qAt -U postgres -d postgres -c "$1" </dev/null; }
 
 cmd_init() {
   [[ ! -e .env ]] || die '.env already exists; not touching it'
@@ -131,7 +132,7 @@ do_backup() {
 
   say "Backing up to $file"
   # Written under another name first, so a failed dump never looks like a backup.
-  if ! pg pg_dump -U lca_lms -Fc lca_lms | age -r "$BACKUP_AGE_RECIPIENT" -o "$file.partial"; then
+  if ! pg pg_dump -U lca_lms -Fc lca_lms </dev/null | age -r "$BACKUP_AGE_RECIPIENT" -o "$file.partial"; then
     rm -f "$file.partial"
     die 'the backup failed'
   fi
@@ -164,7 +165,7 @@ load_temp_db() {
     SELECT 'users', count(*) FROM users
     UNION ALL SELECT 'courses', count(*) FROM courses
     UNION ALL SELECT 'enrollments', count(*) FROM enrollments
-    UNION ALL SELECT 'lessons', count(*) FROM lessons"
+    UNION ALL SELECT 'lessons', count(*) FROM lessons" </dev/null
 }
 
 cmd_check_backup() {
