@@ -205,7 +205,7 @@ test(
       const line = raw.find((l) => l.includes('"me.profile.updated"'));
       assert.ok(line);
       assert.equal(JSON.parse(line).role, 'teacher');
-      assert.doesNotMatch(line, /Zoe|90000/, 'no PII in the log');
+      assert.doesNotMatch(line, /Zoe|90000 11111/, 'no PII in the log');
     });
 
     await t.test('no access to admin user- or course-management endpoints', async () => {

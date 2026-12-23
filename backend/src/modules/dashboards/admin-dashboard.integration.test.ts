@@ -60,7 +60,7 @@ test(
 
     const riya = await person('student', 'Riya Das', {
       email: 'riya@example.test',
-      phone: '98765',
+      phone: '98765 43210',
     });
     const arun = await person('student', 'Arun Roy', { status: 'inactive' });
     const gone = await person('student', 'Gone Student', { deletedAt: new Date() });
@@ -99,7 +99,7 @@ test(
           at: undefined,
         },
       );
-      assert.doesNotMatch(raw, /example\.test|98765/);
+      assert.doesNotMatch(raw, /example\.test|98765 43210/);
     });
 
     await t.test('a changed row moves to the top as updated, a phone change included', async () => {

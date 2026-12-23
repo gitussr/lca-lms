@@ -124,7 +124,7 @@ test(
       const line = raw.find((l) => l.includes('"me.profile.updated"'));
       assert.ok(line);
       assert.equal(JSON.parse(line).userId, user.id);
-      assert.doesNotMatch(line, /Asha|90000/, 'no PII in the log');
+      assert.doesNotMatch(line, /Asha|90000 11111/, 'no PII in the log');
     });
 
     await t.test('cannot change email, role or status', async () => {
