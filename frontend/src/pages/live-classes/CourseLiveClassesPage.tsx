@@ -173,8 +173,9 @@ export function CourseLiveClassesPage(): JSX.Element {
                         Cancel class
                       </Button>
                       <MeetingButton
-                        href={c.meetingUrl}
-                        label="Open meeting"
+                        meetingUrl={c.meetingUrl}
+                        callPath={`/${isAdmin ? 'admin' : 'teacher'}/courses/${id}/live-classes/${c.id}/call`}
+                        label={c.inApp ? 'Join class' : 'Open meeting'}
                         title={c.title}
                         prominent={isOnNow(c)}
                       />
@@ -204,6 +205,7 @@ export function CourseLiveClassesPage(): JSX.Element {
         open={dialog.kind === 'form'}
         liveClass={dialog.kind === 'form' ? dialog.liveClass : null}
         lessons={data.lessons}
+        callsAvailable={data.callsAvailable}
         onClose={closeDialog}
         onSubmit={async (input) => {
           const editing = dialog.kind === 'form' ? dialog.liveClass : null;
@@ -220,8 +222,10 @@ export function CourseLiveClassesPage(): JSX.Element {
         <DialogContent>
           <DialogContentText>
             Students will see {dialog.kind === 'cancel' ? dialog.liveClass.title : 'it'} marked as
-            cancelled and won’t get the link. This can’t be undone. The meeting itself stays open on
-            the service you made it with.
+            cancelled and can’t join. This can’t be undone.
+            {dialog.kind === 'cancel' && !dialog.liveClass.inApp
+              ? ' The meeting itself stays open on the service you made it with.'
+              : ''}
           </DialogContentText>
           {cancelError ? (
             <ErrorState error={cancelError} title="Could not cancel the live class" />

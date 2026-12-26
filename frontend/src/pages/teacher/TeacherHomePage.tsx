@@ -58,8 +58,9 @@ export function TeacherHomePage(): JSX.Element {
                 about={c.course.title}
                 actions={
                   <MeetingButton
-                    href={c.meetingUrl}
-                    label="Open meeting"
+                    meetingUrl={c.meetingUrl}
+                    callPath={`/teacher/courses/${c.course.id}/live-classes/${c.id}/call`}
+                    label={c.inApp ? 'Join class' : 'Open meeting'}
                     title={c.title}
                     prominent={isOnNow(c)}
                   />

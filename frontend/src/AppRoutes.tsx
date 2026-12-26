@@ -1,5 +1,7 @@
+import { lazy, Suspense } from 'react';
 import type { JSX } from 'react';
 import { Route, Routes } from 'react-router-dom';
+import { LoadingScreen } from './components/LoadingScreen.js';
 import { ProtectedRoute } from './auth/ProtectedRoute.js';
 import { StudentLayout } from './layouts/StudentLayout.js';
 import { TeacherLayout } from './layouts/TeacherLayout.js';
@@ -26,6 +28,16 @@ import { SubjectChaptersPage } from './pages/syllabus/SubjectChaptersPage.js';
 import { CourseRosterPage } from './pages/teacher/CourseRosterPage.js';
 import { TeacherHomePage } from './pages/teacher/TeacherHomePage.js';
 
+// Only loaded for a class: the video code is as large as the rest of the app's own.
+const LiveCallPage = lazy(async () => ({
+  default: (await import('./pages/live-classes/call/LiveCallPage.js')).LiveCallPage,
+}));
+const liveCall = (
+  <Suspense fallback={<LoadingScreen />}>
+    <LiveCallPage />
+  </Suspense>
+);
+
 /**
  * Route table for the whole app.
  *
@@ -33,7 +45,8 @@ import { TeacherHomePage } from './pages/teacher/TeacherHomePage.js';
  *   are the public routes.
  * - Each role area sits behind <ProtectedRoute> with an explicit `allow`
  *   list, then its layout shell, then the area's pages. Every area has its
- *   own `account/password` page (F-108).
+ *   own `account/password` page (F-108). A live call has no layout: it fills
+ *   the screen.
  */
 export function AppRoutes(): JSX.Element {
   return (
@@ -42,6 +55,7 @@ export function AppRoutes(): JSX.Element {
       <Route path="/set-password" element={<SetPasswordPage />} />
 
       <Route element={<ProtectedRoute allow={['student']} />}>
+        <Route path="/live-classes/:liveClassId/call" element={liveCall} />
         <Route path="/" element={<StudentLayout />}>
           <Route index element={<StudentHomePage />} />
           <Route path="courses/:courseId" element={<StudentCoursePage />} />
@@ -53,6 +67,7 @@ export function AppRoutes(): JSX.Element {
       </Route>
 
       <Route element={<ProtectedRoute allow={['teacher']} />}>
+        <Route path="/teacher/courses/:id/live-classes/:liveClassId/call" element={liveCall} />
         <Route path="/teacher" element={<TeacherLayout />}>
           <Route index element={<TeacherHomePage />} />
           <Route path="profile" element={<ProfilePage />} />
@@ -67,6 +82,7 @@ export function AppRoutes(): JSX.Element {
       </Route>
 
       <Route element={<ProtectedRoute allow={['admin']} />}>
+        <Route path="/admin/courses/:id/live-classes/:liveClassId/call" element={liveCall} />
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminHomePage />} />
           <Route path="students" element={<StudentsPage />} />

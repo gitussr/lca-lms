@@ -23,6 +23,8 @@ export interface LiveClassFormDialogProps {
   /** The class being edited, or `null` to schedule one. */
   liveClass: LiveClass | null;
   lessons: { id: string; title: string }[];
+  /** Whether a class can be held in the LMS itself. */
+  callsAvailable: boolean;
   onClose: () => void;
   /** Sends the form; throws an `ApiError` to show server-side field errors. */
   onSubmit: (input: LiveClassInput) => Promise<void>;
@@ -44,12 +46,14 @@ export function LiveClassFormDialog({
   open,
   liveClass,
   lessons,
+  callsAvailable,
   onClose,
   onSubmit,
 }: LiveClassFormDialogProps): JSX.Element {
   const [title, setTitle] = useState('');
   const [start, setStart] = useState('');
   const [duration, setDuration] = useState('60');
+  const [inApp, setInApp] = useState(true);
   const [meetingUrl, setMeetingUrl] = useState('');
   const [lessonId, setLessonId] = useState('');
   const [error, setError] = useState<unknown>(null);
@@ -60,10 +64,11 @@ export function LiveClassFormDialog({
     setTitle(liveClass?.title ?? '');
     setStart(liveClass ? toLocalInput(liveClass.startsAt) : '');
     setDuration(liveClass ? String(durationMinutes(liveClass)) : '60');
+    setInApp(liveClass ? liveClass.inApp : callsAvailable);
     setMeetingUrl(liveClass?.meetingUrl ?? '');
     setLessonId(liveClass?.lesson?.id ?? '');
     setError(null);
-  }, [open, liveClass]);
+  }, [open, liveClass, callsAvailable]);
 
   const fieldError = (field: Field): string | undefined => {
     if (!(error instanceof ApiError)) return undefined;
@@ -83,7 +88,7 @@ export function LiveClassFormDialog({
     startsAt !== null &&
     Number.isInteger(minutes) &&
     minutes > 0 &&
-    meetingUrl.trim() !== '';
+    (inApp || meetingUrl.trim() !== '');
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -95,7 +100,7 @@ export function LiveClassFormDialog({
         title,
         startsAt,
         durationMinutes: minutes,
-        meetingUrl: meetingUrl.trim(),
+        meetingUrl: inApp ? null : meetingUrl.trim(),
         lessonId: lessonId || null,
       });
     } catch (err) {
@@ -148,21 +153,39 @@ export function LiveClassFormDialog({
               helperText={fieldError('durationMinutes')}
               slotProps={{ htmlInput: { min: 5, max: 480, step: 5 } }}
             />
-            <TextField
-              label="Meeting link"
-              name="meetingUrl"
-              type="url"
-              required
-              fullWidth
-              value={meetingUrl}
-              onChange={(e) => setMeetingUrl(e.target.value)}
-              error={Boolean(fieldError('meetingUrl'))}
-              helperText={
-                fieldError('meetingUrl') ??
-                'From Google Meet, Zoom or similar. Students get it shortly before the class starts.'
-              }
-              slotProps={{ htmlInput: { maxLength: 2000, spellCheck: false } }}
-            />
+            {callsAvailable || liveClass?.inApp ? (
+              <TextField
+                select
+                label="Where"
+                name="where"
+                fullWidth
+                value={inApp ? 'app' : 'link'}
+                onChange={(e) => setInApp(e.target.value === 'app')}
+                helperText={
+                  inApp ? 'Students join here in LCA LMS, shortly before the class starts.' : null
+                }
+              >
+                <MenuItem value="app">In LCA LMS</MenuItem>
+                <MenuItem value="link">Another service, with a link</MenuItem>
+              </TextField>
+            ) : null}
+            {inApp ? null : (
+              <TextField
+                label="Meeting link"
+                name="meetingUrl"
+                type="url"
+                required
+                fullWidth
+                value={meetingUrl}
+                onChange={(e) => setMeetingUrl(e.target.value)}
+                error={Boolean(fieldError('meetingUrl'))}
+                helperText={
+                  fieldError('meetingUrl') ??
+                  'From Google Meet, Zoom or similar. Students get it shortly before the class starts.'
+                }
+                slotProps={{ htmlInput: { maxLength: 2000, spellCheck: false } }}
+              />
+            )}
             <TextField
               select
               label="Lesson (optional)"

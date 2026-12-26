@@ -20,6 +20,7 @@ const liveClass = (overrides: Partial<LiveClass> = {}): LiveClass => ({
   status: 'scheduled',
   hostName: 'Meera Sen',
   lesson: null,
+  inApp: false,
   meetingUrl: 'https://meet.example/abc',
   ...overrides,
 });
@@ -29,6 +30,7 @@ const page = (overrides: Partial<CourseLiveClasses> = {}): CourseLiveClasses => 
   upcoming: [liveClass()],
   past: [],
   lessons: [{ id: 'l-1', title: 'Range' }],
+  callsAvailable: false,
   ...overrides,
 });
 
@@ -70,6 +72,47 @@ describe('CourseLiveClassesPage', () => {
       }),
     );
     expect(await screen.findByText('Live class scheduled.')).toBeInTheDocument();
+  });
+
+  it('schedules in the app by default, or with a link', async () => {
+    const schedule = vi.spyOn(liveClassesApi, 'schedule').mockResolvedValue(liveClass());
+    const user = await render(page({ upcoming: [], callsAvailable: true }));
+    await user.click(screen.getByRole('button', { name: 'Schedule live class' }));
+    const form = within(await screen.findByRole('form', { name: 'Schedule live class' }));
+    fireEvent.change(form.getByLabelText(/title/i), { target: { value: 'Loops' } });
+    fireEvent.change(form.getByLabelText(/starts/i), { target: { value: '2099-01-10T10:00' } });
+    expect(form.queryByLabelText(/meeting link/i)).not.toBeInTheDocument();
+
+    await user.click(form.getByRole('combobox', { name: 'Where' }));
+    await user.click(await screen.findByRole('option', { name: /another service/i }));
+    expect(form.getByLabelText(/meeting link/i)).toBeInTheDocument();
+    expect(form.getByRole('button', { name: 'Schedule' })).toBeDisabled();
+
+    await user.click(form.getByRole('combobox', { name: 'Where' }));
+    await user.click(await screen.findByRole('option', { name: 'In LCA LMS' }));
+    await user.click(form.getByRole('button', { name: 'Schedule' }));
+    await waitFor(() =>
+      expect(schedule).toHaveBeenCalledWith('c-1', expect.objectContaining({ meetingUrl: null })),
+    );
+  });
+
+  it('links to the class: here for one in the app, elsewhere for the rest', async () => {
+    await render(
+      page({
+        upcoming: [
+          liveClass(),
+          liveClass({ id: 'lc-2', title: 'Here', inApp: true, meetingUrl: null }),
+        ],
+      }),
+    );
+    expect(screen.getByRole('link', { name: 'Join class: Here' })).toHaveAttribute(
+      'href',
+      '/teacher/courses/c-1/live-classes/lc-2/call',
+    );
+    expect(screen.getByRole('link', { name: /open meeting: loops/i })).toHaveAttribute(
+      'href',
+      'https://meet.example/abc',
+    );
   });
 
   it('edits with the current values, leaving an untouched start exactly as it was', async () => {

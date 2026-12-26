@@ -153,7 +153,14 @@ adaptive streaming remain P2 (§7).
 
 ---
 
-### D6 — Live-class delivery → **External provider, store link only**
+### D6 — Live-class delivery → **In the LMS, with LiveKit** (was: external provider, store link only)
+
+**Changed 2026-12-26 by the owner:** live classes are held inside LCA LMS (F-804). The call screen,
+access and roles are ours; the media server is LiveKit (Apache-2.0, WebRTC), self-hosted or LiveKit
+Cloud by configuration only. Writing our own media server was not considered: it would add a large
+risk and nothing a student would notice. A link to an outside service stays as an option, and is the
+only one where no media server is configured. The price is a media server with a public address and
+the bandwidth to send the class to every student. The original decision follows.
 
 **Decision:** The LMS stores schedule metadata and a `meeting_url` for each live class. The
 actual meeting runs on an external service (Zoom / Google Meet / Jitsi — provider choice is
@@ -166,7 +173,7 @@ one-column feature that fully satisfies the MVP user flow (§39). Time-windowing
 exposure limits leakage of a URL that often has no auth of its own.
 
 **Affects:** Epic 8 (F-801–F-803). `live_classes.meeting_url` is a plain column; encrypting
-it at rest is a nice-to-have, not a blocker. Native classroom stays P2.
+it at rest is a nice-to-have, not a blocker.
 
 ---
 
@@ -1566,6 +1573,24 @@ Master Prompt.
   F-504's `listStudentCourses`. Also fills the student and teacher dashboards' live-class slots
   (next 5). The page asks again once a minute only while a class is about to open.
 
+#### F-804 — In-app live classroom
+- **Priority:** P1 · **Estimate:** L · **Depends on:** F-801–F-803, D6 as changed 2026-12-26
+- **User story:** As a teacher, I want to hold my live class inside LCA LMS, and as a student I want
+  to attend it there, so that nobody needs another service or account.
+- **Acceptance criteria:**
+  - [x] A class can be scheduled "in LCA LMS" (the default) or with an outside link, and changed over.
+  - [x] Teacher: camera, microphone, screen share; end the class for everyone.
+  - [x] Student: sees and hears the class, raises a hand, chats; speaks only once a teacher allows it.
+  - [x] Students join only while enrolled and inside F-803's window; nobody after the end or a cancellation.
+  - [x] Tests: access, window, roles in the pass, speaker and hand changes, ending, no media server.
+- **Security:** the pass is signed per person and room, lasts 5 minutes, and is never logged. What a
+  student may send is enforced by the media server, not by hidden buttons.
+- **Status:** ✅ Implemented 2026-12-26. `POST …/:liveClassId/join|end`, `PUT …/speakers/:userId`,
+  `POST /me/live-classes/:liveClassId/join`, `PUT …/hand`. Settings: `LIVEKIT_URL`, `LIVEKIT_API_KEY`,
+  `LIVEKIT_API_SECRET`. Known limits: unenrolling a student doesn't cut them off mid-class; a student
+  can use an unexpired pass for up to 5 minutes after the end, in an empty room; no recording, no
+  attendance, chat isn't stored.
+
 ### Epic 9 — Learning Resources
 
 #### F-901 — Attach resources to a lesson
@@ -1659,7 +1684,7 @@ Listed only so architecture does not foreclose them (§7, §29 of the Master Pro
 implement during MVP.**
 
 - Video transcoding, multiple resolutions, adaptive bitrate streaming, CDN integration
-- Native live classroom (WebRTC / SFU), attendance capture
+- Live class recording, attendance capture, breakout rooms (the live classroom itself is F-804)
 - Assignments, quizzes, examinations, grading, certificates
 - Payments, subscriptions, invoicing, coupons
 - Notifications (email / SMS / WhatsApp), digests, reminders
@@ -1735,7 +1760,7 @@ infrastructure. Re-plan after each milestone using real feedback (§27, §42).
 45. F-703 Controlled video playback
 46. F-704 Playback progress & resume
 47. F-801 Schedule live class  ·  48. F-802 Edit/cancel live class
-49. F-803 Student: view & join live classes
+49. F-803 Student: view & join live classes  ·  F-804 In-app live classroom
 50. F-901 Attach resources  ·  51. F-902 Student: access resources
 52. F-1001 Lesson completion  ·  53. F-1002 Course progress summary
 54. F-1003 Dashboard progress  ·  55. F-1004 Teacher: student progress

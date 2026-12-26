@@ -72,6 +72,8 @@ describe('StudentHomePage', () => {
           endsAt: '2099-01-10T11:00:00.000Z',
           status: 'scheduled',
           joinOpensAt: '2099-01-10T09:45:00.000Z',
+          canJoin: false,
+          inApp: false,
           meetingUrl: null,
         },
       ],

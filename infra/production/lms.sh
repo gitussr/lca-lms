@@ -40,9 +40,24 @@ load_env() {
   set +a
   [[ ${SITE_DOMAIN:-} ]] || die 'set SITE_DOMAIN in .env'
   [[ $SITE_DOMAIN != *[/:]* ]] || die 'SITE_DOMAIN must be only the name, like lms.example.com'
+  set_calls_csp
   mkdir -p "$BACKUPS"
   LCA_VERSION=$(current_version)
   export LCA_VERSION
+}
+
+# What the browser may connect to for live classes. LiveKit Cloud moves calls
+# between hosts of its own; a server of ours is one host.
+set_calls_csp() {
+  local host=${LIVEKIT_URL:-}
+  CALLS_CSP=
+  if [[ $host ]]; then
+    [[ $host =~ ^wss://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || die 'LIVEKIT_URL must look like wss://calls.example.com'
+    host=${host#wss://}
+    [[ $host != *.livekit.cloud ]] || host='*.livekit.cloud'
+    CALLS_CSP="wss://$host https://$host"
+  fi
+  export CALLS_CSP
 }
 
 # One command that changes things at a time (cron backup vs. deploy).

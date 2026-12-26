@@ -1,4 +1,5 @@
 import type { JSX, ReactNode } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -8,24 +9,41 @@ import { formatDay, formatTimeRange, isOnNow } from './live-class-time.js';
 import { RowList } from './Panel.js';
 import { visuallyHidden } from './visually-hidden.js';
 
-/** Opens the meeting in a new tab, without telling the meeting service where it came from. */
+/**
+ * Goes to the class. An outside meeting opens in a new tab, without telling
+ * that service where the visitor came from.
+ */
 export function MeetingButton({
-  href,
+  meetingUrl,
+  callPath,
   label,
   title,
   prominent = false,
 }: {
-  href: string;
+  /** The outside meeting, or null for a class held in the LMS. */
+  meetingUrl: string | null;
+  /** This app's page for a class held in the LMS. */
+  callPath: string;
   label: string;
   title: string;
   /** Filled: for a class to go to now. */
   prominent?: boolean;
 }): JSX.Element {
+  const look = {
+    variant: prominent ? 'contained' : 'outlined',
+    color: prominent ? 'primary' : 'inherit',
+  } as const;
+  if (meetingUrl === null) {
+    return (
+      <Button {...look} component={RouterLink} to={callPath} aria-label={`${label}: ${title}`}>
+        {label}
+      </Button>
+    );
+  }
   return (
     <Button
-      variant={prominent ? 'contained' : 'outlined'}
-      color={prominent ? 'primary' : 'inherit'}
-      href={href}
+      {...look}
+      href={meetingUrl}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`${label}: ${title} (opens in a new tab)`}

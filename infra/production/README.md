@@ -115,6 +115,26 @@ LCA_VERSION=none docker compose exec postgres dropdb -U postgres lca_lms_before_
 **The server is gone:** follow *First deployment* on a new one up to `deploy`, fetch the newest
 backup with `rclone copy`, then `restore`. Skip `create-admin`: the accounts are in the backup.
 
+## Live classes in LCA LMS
+
+Classes held in the app need a [LiveKit](https://livekit.io) server (open source), which passes video
+and sound between the people in a class. Without one, live classes still work with a link to an
+outside service. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` in `.env`, then
+deploy. It can be:
+
+- **LiveKit Cloud:** nothing to install. Create a project and copy its three values.
+- **A LiveKit server of your own**, on a machine with a public IP address:
+  [LiveKit's guide](https://docs.livekit.io/transport/self-hosting/vm/). It needs its own domain name
+  and certificate, and these ports open: 443 (TCP), 7881 (TCP), and the UDP ports in its settings.
+
+Good to know:
+
+- **Video and sound can't go through a Cloudflare Tunnel.** Browsers send them straight to LiveKit,
+  mostly over UDP.
+- Plan the LiveKit server's upload at about 1.5 Mbit/s for each student who watches the teacher in
+  720p, so 30 students need about 45 Mbit/s. Phones and small windows get a smaller picture.
+- Nothing is recorded, and chat isn't kept.
+
 ## Lesson videos
 
 Videos are files in the `videos` Docker volume. Teachers upload them in the lesson editor; the API
@@ -131,6 +151,7 @@ serves them, checking access on every request. `VIDEO_MAX_MB` sets the largest o
 ## Good to know
 
 - The database passwords in `.env` are applied only when the database is first created.
+- Only the API can call out to the internet, to manage video rooms on the LiveKit server.
 - Postgres and Redis have no published ports, and their network has no route to the internet. Redis
   has no password for that reason.
 - Logs are kept to 50 MB per container.

@@ -1,7 +1,7 @@
 /**
  * Scheduling live classes (F-801, F-802): for admins, and for teachers in the
- * courses they're assigned to. The meeting itself runs on an outside service;
- * the LMS keeps the schedule and the link (D6).
+ * courses they're assigned to. A class is held in the LMS itself (see
+ * calls.service.ts) when it has no link, or on an outside service when it has.
  *
  * - Who may do what is F-601's `authorizeSyllabusCourse`: 403 for a teacher
  *   who isn't assigned, 404 for an admin's unknown course, 409 for a change to
@@ -24,6 +24,7 @@ import {
   type SyllabusActor,
   type SyllabusCourse,
 } from '../syllabus/subjects.service.js';
+import type { CallServer } from './call-server.js';
 import {
   addMinutes,
   normalizeMeetingUrl,
@@ -40,6 +41,7 @@ export interface LiveClassDeps {
   pool: Pool;
   log: FastifyBaseLogger;
   now: Date;
+  calls: CallServer | null;
 }
 
 export interface LiveClass {
@@ -48,7 +50,9 @@ export interface LiveClass {
   startsAt: string;
   endsAt: string;
   status: LiveClassStatus;
-  meetingUrl: string;
+  /** Null exactly when `inApp`. */
+  meetingUrl: string | null;
+  inApp: boolean;
   hostName: string | null;
   lesson: { id: string; title: string } | null;
 }
@@ -58,7 +62,8 @@ export interface LiveClassInput {
   /** ISO 8601 with an offset. */
   startsAt: string;
   durationMinutes: number;
-  meetingUrl: string;
+  /** Null or left out: held in the LMS itself. */
+  meetingUrl?: string | null;
   lessonId?: string | null;
 }
 export type LiveClassChanges = Partial<LiveClassInput>;
@@ -71,6 +76,8 @@ export interface CourseLiveClasses {
   past: LiveClass[];
   /** The course's lessons, in syllabus order, to choose `lessonId` from. */
   lessons: { id: string; title: string }[];
+  /** Whether a class can be held in the LMS itself. */
+  callsAvailable: boolean;
 }
 
 interface LiveClassRow {
@@ -79,7 +86,7 @@ interface LiveClassRow {
   starts_at: Date;
   ends_at: Date;
   status: LiveClassStatus;
-  meeting_url: string;
+  meeting_url: string | null;
   host_name: string | null;
   lesson_id: string | null;
   lesson_title: string | null;
@@ -99,6 +106,7 @@ const toLiveClass = (row: LiveClassRow): LiveClass => ({
   endsAt: row.ends_at.toISOString(),
   status: row.status,
   meetingUrl: row.meeting_url,
+  inApp: row.meeting_url === null,
   hostName: row.host_name,
   lesson:
     row.lesson_id !== null && row.lesson_title !== null
@@ -109,7 +117,12 @@ const toLiveClass = (row: LiveClassRow): LiveClass => ({
 const invalid = (path: keyof LiveClassInput, message: string): ValidationError =>
   new ValidationError([{ location: 'body', path, message }]);
 
-function parseMeetingUrl(value: string): string {
+/** The link to store; null for a class in the LMS, which needs a media server. */
+function parseMeetingUrl(value: string | null, calls: CallServer | null): string | null {
+  if (value === null) {
+    if (!calls) throw invalid('meetingUrl', 'is required: video calls are not set up here');
+    return null;
+  }
   const url = normalizeMeetingUrl(value);
   if (url === null) throw invalid('meetingUrl', 'must be a link that starts with https://');
   return url;
@@ -149,6 +162,7 @@ interface CurrentClass {
   ends_at: Date;
   status: LiveClassStatus;
   lesson_id: string | null;
+  meeting_url: string | null;
 }
 
 /** The class if it belongs to the course. The course row lock serializes changes. */
@@ -158,7 +172,7 @@ async function fetchCurrent(
   liveClassId: string,
 ): Promise<CurrentClass> {
   const { rows } = await client.query<CurrentClass>(
-    `SELECT starts_at, ends_at, status, lesson_id FROM live_classes
+    `SELECT starts_at, ends_at, status, lesson_id, meeting_url FROM live_classes
       WHERE id = $1 AND course_id = $2 AND deleted_at IS NULL`,
     [liveClassId, courseId],
   );
@@ -169,7 +183,7 @@ async function fetchCurrent(
 export async function listCourseLiveClasses(
   actor: SyllabusActor,
   courseId: string,
-  { pool, log, now }: LiveClassDeps,
+  { pool, log, now, calls }: LiveClassDeps,
 ): Promise<CourseLiveClasses> {
   const course = await authorizeSyllabusCourse(pool, actor, courseId, { write: false, log });
   const [upcoming, past, lessons] = await Promise.all([
@@ -197,6 +211,7 @@ export async function listCourseLiveClasses(
     upcoming: upcoming.rows.map(toLiveClass),
     past: past.rows.map(toLiveClass),
     lessons: lessons.rows,
+    callsAvailable: calls !== null,
   };
 }
 
@@ -204,7 +219,7 @@ export async function scheduleLiveClass(
   actor: SyllabusActor,
   courseId: string,
   input: LiveClassInput,
-  { pool, log, now }: LiveClassDeps,
+  { pool, log, now, calls }: LiveClassDeps,
 ): Promise<LiveClass> {
   const liveClass = await inTransaction(pool, async (client) => {
     // Access first: someone who isn't assigned learns nothing from field errors.
@@ -212,7 +227,7 @@ export async function scheduleLiveClass(
     const startsAt = parseStart(input.startsAt, now);
     const endsAt = addMinutes(startsAt, input.durationMinutes);
     if (endsAt <= now) throw invalid('startsAt', 'is in the past');
-    const meetingUrl = parseMeetingUrl(input.meetingUrl);
+    const meetingUrl = parseMeetingUrl(input.meetingUrl ?? null, calls);
     const lessonId = input.lessonId ?? null;
     await checkLesson(client, courseId, lessonId);
 
@@ -259,7 +274,7 @@ export async function updateLiveClass(
   courseId: string,
   liveClassId: string,
   changes: LiveClassChanges,
-  { pool, log, now }: LiveClassDeps,
+  { pool, log, now, calls }: LiveClassDeps,
 ): Promise<LiveClass> {
   const liveClass = await inTransaction(pool, async (client) => {
     await authorizeSyllabusCourse(client, actor, courseId, { write: true, log });
@@ -285,7 +300,9 @@ export async function updateLiveClass(
     if (endsAt <= now) throw invalid('durationMinutes', 'would end the class in the past');
 
     const meetingUrl =
-      changes.meetingUrl === undefined ? null : parseMeetingUrl(changes.meetingUrl);
+      changes.meetingUrl === undefined || changes.meetingUrl === current.meeting_url
+        ? current.meeting_url
+        : parseMeetingUrl(changes.meetingUrl, calls);
     // Kept as it is even if that lesson has been deleted since.
     let lessonId = current.lesson_id;
     if (changes.lessonId !== undefined && changes.lessonId !== lessonId) {
@@ -296,7 +313,7 @@ export async function updateLiveClass(
     await client.query(
       `UPDATE live_classes
           SET title = COALESCE($2, title), starts_at = $3, ends_at = $4,
-              meeting_url = COALESCE($5, meeting_url), lesson_id = $6
+              meeting_url = $5, lesson_id = $6
         WHERE id = $1`,
       [liveClassId, changes.title?.trim() ?? null, startsAt, endsAt, meetingUrl, lessonId],
     );
@@ -319,7 +336,7 @@ export async function cancelLiveClass(
   actor: SyllabusActor,
   courseId: string,
   liveClassId: string,
-  { pool, log, now }: LiveClassDeps,
+  { pool, log, now, calls }: LiveClassDeps,
 ): Promise<LiveClass> {
   const { liveClass, changed } = await inTransaction(pool, async (client) => {
     await authorizeSyllabusCourse(client, actor, courseId, { write: true, log });
@@ -336,6 +353,12 @@ export async function cancelLiveClass(
     return { liveClass: await fetchOne(client, liveClassId), changed: !already };
   });
   if (changed) {
+    if (liveClass.inApp && calls) {
+      // It is cancelled either way; anyone already in the room is sent out.
+      await calls.closeRoom(liveClassId).catch((err: unknown) => {
+        log.error({ event: 'live_class.close_failed', liveClassId, err }, 'room not closed');
+      });
+    }
     log.info(
       { event: 'live_class.cancelled', actorId: actor.id, courseId, liveClassId },
       'live class cancelled',

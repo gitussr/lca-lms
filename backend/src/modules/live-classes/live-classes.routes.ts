@@ -4,12 +4,18 @@ import { config } from '../../shared/config.js';
 import { ValidationError } from '../../shared/errors.js';
 import { requireRole } from '../auth/authorize.js';
 import type { SyllabusActor } from '../syllabus/subjects.service.js';
+import { endClass, joinAsEditor, joinAsStudent, setHand, setSpeaker } from './calls.service.js';
 import {
   courseLiveClassesResponse,
   courseParamsSchema,
+  handBodySchema,
+  joinedClassResponse,
   liveClassParamsSchema,
+  myLiveClassParamsSchema,
   scheduleBodySchema,
   singleLiveClassResponse,
+  speakerBodySchema,
+  speakerParamsSchema,
   studentLiveClassesResponse,
   updateBodySchema,
 } from './live-classes.schemas.js';
@@ -24,8 +30,8 @@ import {
 import { listStudentLiveClasses } from './student-live-classes.service.js';
 
 /**
- * Live classes (Epic 8). The meeting runs on an outside service such as
- * Google Meet or Zoom; the LMS keeps the schedule and the link (D6).
+ * Live classes (Epic 8), held in the LMS itself or, with a link, on an outside
+ * service such as Google Meet or Zoom (D6).
  *
  * Registered at the /api/v1 prefix by src/app.ts (D9 route groups):
  *
@@ -33,6 +39,13 @@ import { listStudentLiveClasses } from './student-live-classes.service.js';
  *   POST  /courses/:courseId/live-classes                       schedule one (F-801)
  *   PATCH /courses/:courseId/live-classes/:liveClassId          change it (F-802)
  *   POST  /courses/:courseId/live-classes/:liveClassId/cancel   cancel it (F-802)
+ *
+ *   For classes held in the LMS (calls.service.ts):
+ *   POST  /courses/:courseId/live-classes/:liveClassId/join               a pass for the video room
+ *   POST  /courses/:courseId/live-classes/:liveClassId/end                end it for everyone
+ *   PUT   /courses/:courseId/live-classes/:liveClassId/speakers/:userId   let a student speak: { allowed }
+ *   POST  /me/live-classes/:liveClassId/join                              student: a pass
+ *   PUT   /me/live-classes/:liveClassId/hand                              student: { raised }
  *
  *   GET   /me/live-classes                                      student: what's coming up (F-803)
  *
@@ -47,6 +60,7 @@ export const liveClassesRoutes: FastifyPluginAsync = async (app) => {
     pool: app.services.pool,
     log: request.log,
     now: app.services.clock(),
+    calls: app.services.calls,
   });
   const actor = (request: FastifyRequest): SyllabusActor => request.user!;
 
@@ -123,6 +137,77 @@ export const liveClassesRoutes: FastifyPluginAsync = async (app) => {
       return {
         liveClass: await cancelLiveClass(actor(request), courseId, liveClassId, deps(request)),
       };
+    },
+  );
+
+  // --- In-app calls ---------------------------------------------------------
+
+  app.post<{ Params: LiveClassParams }>(
+    '/courses/:courseId/live-classes/:liveClassId/join',
+    {
+      preHandler: editors,
+      schema: { params: liveClassParamsSchema, response: { 200: joinedClassResponse } },
+    },
+    async (request, reply) => {
+      const { courseId, liveClassId } = request.params;
+      void reply.header('cache-control', 'no-store');
+      return joinAsEditor(request.user!, courseId, liveClassId, deps(request));
+    },
+  );
+
+  app.post<{ Params: LiveClassParams }>(
+    '/courses/:courseId/live-classes/:liveClassId/end',
+    { preHandler: editors, schema: { params: liveClassParamsSchema } },
+    async (request, reply) => {
+      const { courseId, liveClassId } = request.params;
+      await endClass(actor(request), courseId, liveClassId, deps(request));
+      return reply.code(204).send();
+    },
+  );
+
+  app.put<{ Params: LiveClassParams & { userId: string }; Body: { allowed: boolean } }>(
+    '/courses/:courseId/live-classes/:liveClassId/speakers/:userId',
+    { preHandler: editors, schema: { params: speakerParamsSchema, body: speakerBodySchema } },
+    async (request, reply) => {
+      const { courseId, liveClassId, userId } = request.params;
+      const { allowed } = request.body;
+      await setSpeaker(actor(request), courseId, liveClassId, userId, allowed, deps(request));
+      return reply.code(204).send();
+    },
+  );
+
+  app.post<{ Params: { liveClassId: string } }>(
+    '/me/live-classes/:liveClassId/join',
+    {
+      preHandler: requireRole('student'),
+      schema: { params: myLiveClassParamsSchema, response: { 200: joinedClassResponse } },
+    },
+    async (request, reply) => {
+      void reply.header('cache-control', 'no-store');
+      return joinAsStudent(
+        request.user!.id,
+        request.params.liveClassId,
+        config.liveClassJoinMinutes,
+        deps(request),
+      );
+    },
+  );
+
+  app.put<{ Params: { liveClassId: string }; Body: { raised: boolean } }>(
+    '/me/live-classes/:liveClassId/hand',
+    {
+      preHandler: requireRole('student'),
+      schema: { params: myLiveClassParamsSchema, body: handBodySchema },
+    },
+    async (request, reply) => {
+      await setHand(
+        request.user!.id,
+        request.params.liveClassId,
+        request.body.raised,
+        config.liveClassJoinMinutes,
+        deps(request),
+      );
+      return reply.code(204).send();
     },
   );
 

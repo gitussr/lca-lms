@@ -281,6 +281,34 @@ test('TRUST_PROXY refuses "true" and malformed values', () => {
   assert.throws(() => buildConfig(env({ TRUST_PROXY: '0' })), /TRUST_PROXY: hop count/);
 });
 
+test('LIVEKIT_* must be set together, and safely in production', () => {
+  const all = {
+    LIVEKIT_URL: 'ws://localhost:7880',
+    LIVEKIT_API_KEY: 'devkey',
+    LIVEKIT_API_SECRET: 'secret',
+  };
+  assert.equal(buildConfig(env({})).liveKit, null);
+  assert.deepEqual(buildConfig(env(all)).liveKit, {
+    url: 'ws://localhost:7880',
+    apiKey: 'devkey',
+    apiSecret: 'secret',
+  });
+  assert.throws(
+    () => buildConfig(env({ ...all, LIVEKIT_API_SECRET: '' })),
+    /set all three or none/,
+  );
+  assert.throws(
+    () => buildConfig(env({ ...all, LIVEKIT_URL: 'https://x.example' })),
+    /LIVEKIT_URL/,
+  );
+  assert.throws(
+    () => buildConfig(env({ ...all, NODE_ENV: 'production' })),
+    (err: Error) =>
+      /LIVEKIT_URL: must be wss/.test(err.message) &&
+      /LIVEKIT_API_SECRET: must be at least 32/.test(err.message),
+  );
+});
+
 test('LIVE_CLASS_JOIN_MINUTES defaults to 15 and accepts 0 to 120', () => {
   assert.equal(buildConfig(env({})).liveClassJoinMinutes, 15);
   assert.equal(buildConfig(env({ LIVE_CLASS_JOIN_MINUTES: '0' })).liveClassJoinMinutes, 0);
