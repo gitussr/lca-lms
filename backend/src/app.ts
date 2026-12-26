@@ -32,6 +32,7 @@ import { batchesRoutes } from './modules/batches/batches.routes.js';
 import { enrollmentRoutes } from './modules/enrollment/enrollment.routes.js';
 import { syllabusRoutes } from './modules/syllabus/syllabus.routes.js';
 import { lessonsRoutes } from './modules/lessons/lessons.routes.js';
+import { VideoStore } from './modules/videos/video.store.js';
 import { videosRoutes } from './modules/videos/videos.routes.js';
 import { liveClassesRoutes } from './modules/live-classes/live-classes.routes.js';
 import { dashboardsRoutes } from './modules/dashboards/dashboards.routes.js';
@@ -39,7 +40,7 @@ import { progressRoutes } from './modules/progress/progress.routes.js';
 
 const API_PREFIX = '/api/v1';
 
-/** Maximum request body size. Large media uploads (F-702) use their own route config. */
+/** Maximum request body size. Video uploads (F-702) are streamed, with a limit of their own. */
 const BODY_LIMIT_BYTES = 1_048_576; // 1 MiB
 
 /**
@@ -76,6 +77,8 @@ export interface AppServices {
   loginThrottle: LoginThrottle;
   /** F-1301 request rate limits (Redis; in-memory under NODE_ENV=test). */
   rateLimiter: RateLimiter;
+  /** Uploaded video files (F-702). `server.ts` calls its `prepare()` before listening. */
+  videoStore: VideoStore;
   /** Resolves when Redis answers, rejects when it doesn't (`GET /health/ready`). */
   pingRedis: () => Promise<void>;
   /** Current time. Injectable so session-expiry tests don't have to wait. */
@@ -97,6 +100,9 @@ function resolveServices(overrides: Partial<AppServices>): AppServices {
     rateLimiter:
       overrides.rateLimiter ??
       new RateLimiter(config.isTest ? new MemoryCounterStore() : new RedisCounterStore(getRedis())),
+    videoStore:
+      overrides.videoStore ??
+      new VideoStore({ dir: config.videoDir, maxBytes: config.videoMaxMb * 1024 * 1024 }),
     pingRedis: overrides.pingRedis ?? pingRedis,
     clock: overrides.clock ?? (() => new Date()),
   };

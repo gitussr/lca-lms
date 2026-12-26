@@ -47,5 +47,8 @@ desktop.ini
 .cache/
 *.pid
 
+# Uploaded videos in development
+backend/var/
+
 # Production server state (backups, deployed versions)
 infra/production/state/

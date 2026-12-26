@@ -4,6 +4,7 @@
  * particular a list never carries lesson bodies.
  */
 import { courseSummarySchema } from '../syllabus/syllabus.schemas.js';
+import { lessonVideoSchema } from '../videos/videos.schemas.js';
 import {
   LESSON_STATUSES,
   MAX_LESSON_BODY_LENGTH,
@@ -98,8 +99,12 @@ export const singleLessonResponse = {
 
 export const lessonDetailResponse = {
   type: 'object',
-  required: ['course', 'subject', 'chapter', 'lesson'],
-  properties: { ...scopeProperties, lesson: lessonSchema },
+  required: ['course', 'subject', 'chapter', 'lesson', 'video'],
+  properties: {
+    ...scopeProperties,
+    lesson: lessonSchema,
+    video: { ...lessonVideoSchema, type: ['object', 'null'] },
+  },
 } as const;
 
 export const lessonListResponse = {
@@ -125,7 +130,7 @@ export const studentLessonParamsSchema = {
 /** What a student reads: no status, position or timestamps. */
 export const studentLessonResponse = {
   type: 'object',
-  required: ['course', 'subject', 'chapter', 'lesson'],
+  required: ['course', 'subject', 'chapter', 'lesson', 'video'],
   properties: {
     course: parentSchema,
     subject: parentSchema,
@@ -138,6 +143,11 @@ export const studentLessonResponse = {
         title: { type: 'string' },
         body: { type: 'string' },
       },
+    },
+    video: {
+      type: ['object', 'null'],
+      required: ['id', 'sizeBytes'],
+      properties: { id: { type: 'string' }, sizeBytes: { type: 'integer' } },
     },
   },
 } as const;

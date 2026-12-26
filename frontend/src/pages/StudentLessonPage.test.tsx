@@ -16,6 +16,7 @@ const LESSON: StudentLesson = {
   subject: { id: 's-1', title: 'Basics' },
   chapter: { id: 'ch-1', title: 'Variables' },
   lesson: { id: 'l-1', title: 'Naming', body: 'First\n  <b>second</b>' },
+  video: null,
 };
 
 const render = () =>
@@ -47,6 +48,24 @@ describe('StudentLessonPage', () => {
     });
     render();
     expect(await screen.findByText('This lesson has no text yet.')).toBeInTheDocument();
+  });
+
+  it('plays the video, above the text if there is any', async () => {
+    const video = { id: 'v-1', sizeBytes: 42 * 1024 * 1024 };
+    const get = vi.spyOn(myLessonsApi, 'get').mockResolvedValue({ ...LESSON, video });
+    const { unmount } = render();
+    expect(await screen.findByLabelText('Video: Naming')).toHaveAttribute(
+      'src',
+      '/api/v1/me/lessons/l-1/video?v=v-1',
+    );
+    expect(screen.getByText(/about 42 MB of data/)).toBeInTheDocument();
+    expect(screen.getByRole('article')).toBeInTheDocument();
+    unmount();
+
+    get.mockResolvedValue({ ...LESSON, lesson: { ...LESSON.lesson, body: '' }, video });
+    render();
+    expect(await screen.findByLabelText('Video: Naming')).toBeInTheDocument();
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
   });
 
   it('a lesson the student may not open is unavailable, with no retry', async () => {

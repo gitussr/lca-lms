@@ -30,6 +30,7 @@ async function main(): Promise<void> {
   }
 
   try {
+    await app.services.videoStore.prepare();
     await app.listen({ host: config.host, port: config.port });
   } catch (err) {
     app.log.error({ err }, 'failed to start server');

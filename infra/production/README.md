@@ -72,7 +72,7 @@ Then remove the made-up data by starting over. **This deletes everything in the 
 
 ```bash
 LCA_VERSION=none docker compose down
-docker volume rm lca-lms-production_pgdata lca-lms-production_redisdata
+docker volume rm lca-lms-production_pgdata lca-lms-production_redisdata lca-lms-production_videos
 rm state/versions
 ./lms.sh deploy && ./lms.sh create-admin
 ```
@@ -114,6 +114,19 @@ LCA_VERSION=none docker compose exec postgres dropdb -U postgres lca_lms_before_
 
 **The server is gone:** follow *First deployment* on a new one up to `deploy`, fetch the newest
 backup with `rclone copy`, then `restore`. Skip `create-admin`: the accounts are in the backup.
+
+## Lesson videos
+
+Videos are files in the `videos` Docker volume. Teachers upload them in the lesson editor; the API
+serves them, checking access on every request. `VIDEO_MAX_MB` sets the largest one allowed.
+
+- **`./lms.sh backup` does not include them**, only the database. Teachers must keep their original
+  files. After moving to a new server, or restoring a backup older than a replaced or removed
+  video, those lessons say the video can't be played until it is uploaded again.
+- Plan disk space: ten hours of video is roughly 10 GB. Uploads are refused when less than 2 GB
+  would be left, so that the database never runs out. Check with `df -h`.
+- Every viewing uses the server's bandwidth. Compare the provider's monthly allowance with
+  (students × hours × about 1 GB).
 
 ## Good to know
 

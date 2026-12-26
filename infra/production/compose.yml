@@ -25,6 +25,8 @@ x-api: &api
     REDIS_URL: redis://redis:6379
     TRUST_PROXY: '1'
     LIVE_CLASS_JOIN_MINUTES: ${LIVE_CLASS_JOIN_MINUTES:-15}
+    VIDEO_DIR: /data/videos
+    VIDEO_MAX_MB: ${VIDEO_MAX_MB:-2048}
   networks: [backend]
   read_only: true
   tmpfs: [/tmp]
@@ -77,6 +79,8 @@ services:
       context: ../..
       dockerfile: infra/production/Dockerfile
       target: api
+    volumes:
+      - videos:/data/videos
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -127,5 +131,6 @@ networks:
 volumes:
   pgdata:
   redisdata:
+  videos:
   caddydata:
   caddyconfig:

@@ -1,5 +1,6 @@
 import { api } from './client.js';
 import type { CourseStatus } from './courses.js';
+import type { LessonVideo } from './videos.js';
 
 /**
  * Syllabus (F-601 subjects, F-602 chapters, F-603 lessons). Shapes mirror
@@ -63,6 +64,7 @@ export interface LessonList extends LessonScope {
 
 export interface LessonDetail extends LessonScope {
   lesson: Lesson;
+  video: LessonVideo | null;
 }
 
 const subjects = (courseId: string): string => `/courses/${courseId}/subjects`;
@@ -140,6 +142,7 @@ export interface StudentLesson {
   chapter: { id: string; title: string };
   /** `body` is plain text: render it as text, never as HTML. */
   lesson: { id: string; title: string; body: string };
+  video: { id: string; sizeBytes: number } | null;
 }
 
 export const myLessonsApi = {

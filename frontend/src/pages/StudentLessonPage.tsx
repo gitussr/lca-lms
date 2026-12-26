@@ -8,11 +8,13 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { ApiError } from '../api/client.js';
 import { myLessonsApi, type StudentLesson } from '../api/syllabus.js';
+import { formatFileSize, studentVideoUrl } from '../api/videos.js';
 import { ErrorState } from '../components/ErrorState.js';
 import { Spinner } from '../components/Spinner.js';
+import { VideoPlayer } from '../components/VideoPlayer.js';
 
 /**
- * A student reads a lesson (F-605), reached from the course page. The body is
+ * A student reads a lesson (F-605) and watches its video (F-703), reached from the course page. The body is
  * plain text: rendered as text with its line breaks kept, never as HTML.
  */
 export function StudentLessonPage(): JSX.Element {
@@ -76,24 +78,40 @@ export function StudentLessonPage(): JSX.Element {
           <Spinner label="Loading lesson" />
         </Box>
       ) : (
-        <Paper variant="outlined" component="article" sx={{ p: { xs: 2.5, sm: 4 }, maxWidth: 820 }}>
-          {data.lesson.body.trim() === '' ? (
-            <Typography color="textSecondary">This lesson has no text yet.</Typography>
-          ) : (
-            <Typography
-              component="div"
-              // Larger than the interface: this is for reading.
-              sx={{
-                whiteSpace: 'pre-wrap',
-                overflowWrap: 'anywhere',
-                fontSize: '1.0625rem',
-                lineHeight: 1.65,
-              }}
-            >
-              {data.lesson.body}
-            </Typography>
+        <Stack spacing={2} sx={{ maxWidth: 820 }}>
+          {data.video ? (
+            <Box>
+              <VideoPlayer
+                key={data.video.id}
+                src={studentVideoUrl(data.lesson.id, data.video.id)}
+                title={data.lesson.title}
+              />
+              <Typography variant="body2" color="textSecondary" sx={{ mt: 0.75 }}>
+                Watching all of it uses about {formatFileSize(data.video.sizeBytes)} of data.
+              </Typography>
+            </Box>
+          ) : null}
+          {data.video && data.lesson.body.trim() === '' ? null : (
+            <Paper variant="outlined" component="article" sx={{ p: { xs: 2.5, sm: 4 } }}>
+              {data.lesson.body.trim() === '' ? (
+                <Typography color="textSecondary">This lesson has no text yet.</Typography>
+              ) : (
+                <Typography
+                  component="div"
+                  // Larger than the interface: this is for reading.
+                  sx={{
+                    whiteSpace: 'pre-wrap',
+                    overflowWrap: 'anywhere',
+                    fontSize: '1.0625rem',
+                    lineHeight: 1.65,
+                  }}
+                >
+                  {data.lesson.body}
+                </Typography>
+              )}
+            </Paper>
           )}
-        </Paper>
+        </Stack>
       )}
     </Stack>
   );

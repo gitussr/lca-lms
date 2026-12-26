@@ -21,10 +21,11 @@ import {
 import { useAuth } from '../../auth/useAuth.js';
 import { ErrorState } from '../../components/ErrorState.js';
 import { Spinner } from '../../components/Spinner.js';
+import { LessonVideoEditor } from './LessonVideoEditor.js';
 
 /**
  * One lesson (F-603): its title, plain text and whether it is published,
- * saved together. Reached from the chapter's Lessons page; same access rules.
+ * saved together, and its video (F-701). Reached from the chapter's Lessons page; same access rules.
  */
 export function LessonEditorPage(): JSX.Element {
   const { chapterId = '', lessonId = '' } = useParams();
@@ -49,6 +50,11 @@ export function LessonEditorPage(): JSX.Element {
   }, [chapterId, lessonId, reload]);
 
   const onSaved = useCallback((lesson: Lesson) => setData((d) => (d ? { ...d, lesson } : d)), []);
+
+  const onVideo = useCallback(
+    (video: LessonDetail['video']) => setData((d) => (d ? { ...d, video } : d)),
+    [],
+  );
 
   if (loadError) {
     return (
@@ -98,6 +104,15 @@ export function LessonEditorPage(): JSX.Element {
         lesson={data.lesson}
         readOnly={readOnly}
         onSaved={onSaved}
+      />
+      <LessonVideoEditor
+        key={`video-${data.lesson.id}`}
+        chapterId={chapterId}
+        lessonId={data.lesson.id}
+        lessonTitle={data.lesson.title}
+        video={data.video}
+        readOnly={readOnly}
+        onChange={onVideo}
       />
     </Stack>
   );

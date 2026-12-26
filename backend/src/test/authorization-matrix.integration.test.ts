@@ -18,6 +18,7 @@ import {
 } from './authorization-matrix.js';
 import { createTestDatabase, isServerReachable, maintenanceUrl, redactUrl } from './db.js';
 import { MemoryCounterStore, MemorySessionStore } from './memory-stores.js';
+import { createTestVideoStore, fakeMp4 } from './video.js';
 
 /**
  * F-1304: every /api/v1 route, tried by every kind of caller, against a real
@@ -188,6 +189,29 @@ const MATRIX: Record<string, Entry> = {
     request: oneLesson,
   },
 
+  // Lesson video
+  'PUT /chapters/:chapterId/lessons/:lessonId/video': {
+    expect: access.courseEditors(),
+    request: (w) => ({
+      ...oneLesson(w),
+      query: { filename: 'new.mp4' },
+      headers: { 'content-type': 'application/octet-stream' },
+      payload: fakeMp4(100),
+    }),
+  },
+  'GET /chapters/:chapterId/lessons/:lessonId/video': {
+    expect: access.courseEditors(),
+    request: oneLesson,
+  },
+  'DELETE /chapters/:chapterId/lessons/:lessonId/video': {
+    expect: access.courseEditors(204),
+    request: oneLesson,
+  },
+  'GET /me/lessons/:lessonId/video': {
+    expect: access.enrolledStudent(),
+    request: (w) => ({ params: { lessonId: w.lessonId } }),
+  },
+
   // Live classes
   'GET /courses/:courseId/live-classes': { expect: access.courseEditors(), request: inCourse },
   'POST /courses/:courseId/live-classes': {
@@ -259,17 +283,20 @@ test(
   async (t) => {
     const db = await createTestDatabase();
     t.after(() => db.drop());
+    const videos = await createTestVideoStore();
+    t.after(videos.cleanUp);
     const app = await buildApp({
       services: {
         pool: db.pool,
         sessions: new MemorySessionStore(),
         loginThrottle: new LoginThrottle(new MemoryCounterStore()),
+        videoStore: videos.store,
         pingRedis: async () => {},
       },
     });
     t.after(() => app.close());
     const passwordHash = await hashPassword(PASSWORD);
-    const world = () => createWorld(db.pool, passwordHash);
+    const world = () => createWorld(db.pool, passwordHash, videos.dir);
 
     for (const [route, { expect, request = () => ({}) }] of Object.entries(MATRIX)) {
       await t.test(route, async () => {

@@ -8,6 +8,8 @@
  * `actAs`, so the whole authentication path is part of every check.
  */
 import { randomBytes, randomUUID } from 'node:crypto';
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import type { Pool } from 'pg';
 
@@ -49,6 +51,8 @@ export interface CourseTree {
   enrollmentId: string;
   /** On now, so its students are given the meeting link. */
   liveClassId: string;
+  /** The lesson's video. */
+  videoId: string;
 }
 
 export interface World extends CourseTree {
@@ -62,7 +66,11 @@ export interface World extends CourseTree {
 }
 
 /** Every world has its own rows, so worlds can share one database. */
-export async function createWorld(pool: Pool, passwordHash: string): Promise<World> {
+export async function createWorld(
+  pool: Pool,
+  passwordHash: string,
+  videoDir: string,
+): Promise<World> {
   const unique = randomBytes(6).toString('hex');
   const user = (caller: SignedIn) => ({
     id: randomUUID(),
@@ -82,6 +90,7 @@ export async function createWorld(pool: Pool, passwordHash: string): Promise<Wor
     lessonId: randomUUID(),
     enrollmentId: randomUUID(),
     liveClassId: randomUUID(),
+    videoId: randomUUID(),
   });
   const own = tree();
   const other = tree();
@@ -182,6 +191,20 @@ export async function createWorld(pool: Pool, passwordHash: string): Promise<Wor
       created_by: admin,
     })),
   );
+  await insert(
+    'lesson_videos',
+    trees.map((t) => ({
+      id: t.videoId,
+      lesson_id: t.lessonId,
+      // The file's name on disk. Any generated id will do, so this row's own.
+      storage_key: t.videoId,
+      original_filename: 'lesson.mp4',
+      content_type: 'video/mp4',
+      size_bytes: 5,
+      uploaded_by: t.teacher,
+    })),
+  );
+  await Promise.all(trees.map((t) => writeFile(join(videoDir, t.videoId), 'video')));
   await insert('password_set_tokens', [
     {
       user_id: users.student.id,
@@ -204,6 +227,7 @@ export function protectedIds(world: World): string[] {
     world.lessonId,
     world.enrollmentId,
     world.liveClassId,
+    world.videoId,
   ];
 }
 
@@ -211,6 +235,8 @@ export interface MatrixRequest {
   /** Values for the `:params` in the route's URL. */
   params?: Record<string, string>;
   payload?: object;
+  query?: Record<string, string>;
+  headers?: Record<string, string>;
 }
 
 let nextAddress = 0;
@@ -229,7 +255,7 @@ export async function runAs(
     if (value === undefined) throw new Error(`${route}: no value for :${name}`);
     return value;
   });
-  const headers: Record<string, string> = { ...fromSpa };
+  const headers: Record<string, string> = { ...fromSpa, ...request.headers };
   if (caller !== 'anonymous') {
     const session = await app.services.sessions.create({
       userId: world.users[caller].id,
@@ -245,6 +271,7 @@ export async function runAs(
     url: `/api/v1${url}`,
     headers,
     remoteAddress,
+    ...(request.query ? { query: request.query } : {}),
     ...(request.payload ? { payload: request.payload } : {}),
   });
 }

@@ -107,7 +107,8 @@ export interface RequestOptions {
   signal?: AbortSignal;
 }
 
-function buildUrl(path: string): string {
+/** The full address of an API path, for what can't go through `apiRequest` (video). */
+export function apiUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
   return `${BASE_URL}/${path.replace(/^\/+/, '')}`;
 }
@@ -127,6 +128,19 @@ function looksLikeErrorBody(value: unknown): value is ApiErrorBody {
   );
 }
 
+/** The backend's standard error body as an {@link ApiError}; `null` if `payload` isn't one. */
+export function apiErrorFrom(
+  status: number,
+  payload: unknown,
+  requestId?: string,
+): ApiError | null {
+  if (!looksLikeErrorBody(payload)) return null;
+  return new ApiError(status, payload.error.code, payload.error.message, {
+    details: payload.error.details,
+    requestId: payload.requestId ?? requestId,
+  });
+}
+
 async function toApiError(response: Response): Promise<ApiError> {
   let payload: unknown;
   try {
@@ -135,12 +149,9 @@ async function toApiError(response: Response): Promise<ApiError> {
     payload = undefined;
   }
 
-  if (looksLikeErrorBody(payload)) {
-    return new ApiError(response.status, payload.error.code, payload.error.message, {
-      details: payload.error.details,
-      requestId: payload.requestId ?? response.headers.get('x-request-id') ?? undefined,
-    });
-  }
+  const requestId = response.headers.get('x-request-id') ?? undefined;
+  const standard = apiErrorFrom(response.status, payload, requestId);
+  if (standard) return standard;
 
   // Non-standard error body (proxy error page, gateway timeout, etc.).
   return new ApiError(
@@ -149,7 +160,7 @@ async function toApiError(response: Response): Promise<ApiError> {
     typeof payload === 'string' && payload.trim().length > 0
       ? payload.trim().slice(0, 500)
       : `Request failed with status ${response.status}`,
-    { requestId: response.headers.get('x-request-id') ?? undefined },
+    { requestId },
   );
 }
 
@@ -173,7 +184,7 @@ export async function apiRequest<T = unknown>(
 
   let response: Response;
   try {
-    response = await fetch(buildUrl(path), {
+    response = await fetch(apiUrl(path), {
       method,
       headers,
       body,
