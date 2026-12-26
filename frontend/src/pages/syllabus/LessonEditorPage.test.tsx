@@ -26,6 +26,7 @@ const DETAIL: LessonDetail = {
   subject: { id: 's-1', title: 'Basics' },
   chapter: { id: 'ch-1', title: 'Variables' },
   lesson: LESSON,
+  video: null,
 };
 
 function setup(load: LessonDetail | Error = DETAIL) {

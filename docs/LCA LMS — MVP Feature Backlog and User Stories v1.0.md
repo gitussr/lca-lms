@@ -142,6 +142,12 @@ P2 (§10 only requires that we not architecturally preclude them, and per-lesson
 rows with a `status` column leave room for a future "renditions" table). The 10-minute
 lifetime bounds link-sharing without breaking normal viewing.
 
+**Amended 2026-12-26 (F-702, F-703):** for the single-server pilot the private storage is a folder
+on the server, and the API streams each video after checking access, instead of a bucket with
+signed URLs. It needs no extra account or cost, and access ends with the enrollment rather than
+when a link expires. The price is the server's own disk and bandwidth. Only the `VideoStore`
+class knows where files are, so a bucket can replace the folder when the pilot outgrows it.
+
 **Affects:** Epic 7 (F-701–F-704), F-901/F-902 (same model for resource files). CDN and
 adaptive streaming remain P2 (§7).
 
@@ -1455,37 +1461,51 @@ Master Prompt.
 - **User story:** As an admin or assigned teacher, I want to attach a recorded video to a
   lesson so that students can watch it.
 - **Acceptance criteria:**
-  - [ ] `lesson_videos` table: lesson_id, storage_key, original_filename, content_type,
+  - [x] `lesson_videos` table: lesson_id, storage_key, original_filename, content_type,
         size_bytes, duration_seconds (nullable), status, timestamps, `deleted_at`.
-  - [ ] One or more videos per lesson (decision: single for MVP).
-  - [ ] Tests: attach/detach, authorization via course assignment.
+  - [x] One or more videos per lesson (decision: single for MVP).
+  - [x] Tests: attach/detach, authorization via course assignment.
 - **Security:** storage key is internal; never exposed directly to clients.
+- **Status:** ✅ Implemented 2026-12-26, together with F-702 and F-703. Module `videos`, access
+  through `authorizeLesson`. A replaced or removed video keeps its row (`deleted_at`); its file is
+  deleted. `duration_seconds` stays null until F-704 needs it.
 
 #### F-702 — Secure video upload
 - **Priority:** P1 · **Estimate:** L · **Depends on:** F-701, §20
 - **User story:** As an admin or assigned teacher, I want to upload a video file to private
   storage so that it is stored safely and linked to a lesson.
 - **Acceptance criteria:**
-  - [ ] Upload via short-lived pre-signed PUT to private object storage, or streamed through the API to private storage (decision).
-  - [ ] Server-side validation: allow-list of content types by **content inspection**, not
+  - [x] Upload via short-lived pre-signed PUT to private object storage, or streamed through the API to private storage (decision).
+  - [x] Server-side validation: allow-list of content types by **content inspection**, not
         extension or client MIME; max size limit; safe generated storage key (no client filename in path).
-  - [ ] Uploaded objects are private by default; no public ACL.
-  - [ ] Failed/incomplete uploads are cleaned up.
-  - [ ] Tests: disallowed type rejected, oversize rejected, path traversal in filename neutralized.
+  - [x] Uploaded objects are private by default; no public ACL.
+  - [x] Failed/incomplete uploads are cleaned up.
+  - [x] Tests: disallowed type rejected, oversize rejected, path traversal in filename neutralized.
 - **Security:** full §20 checklist — untrusted file, no execution, isolated storage,
   authorization on the initiating request.
+- **Status:** ✅ Implemented 2026-12-26. Decision: streamed through the API to a private folder on
+  the server (see the D5 amendment). `PUT /chapters/:chapterId/lessons/:lessonId/video?filename=`
+  takes the file as `application/octet-stream`. MP4 or WebM by first bytes; `VIDEO_MAX_MB`
+  (default 2048); refused when less than 2 GB of disk would be left; authorized before and again
+  after the transfer. Not resumable: a broken connection means starting again.
 
 #### F-703 — Controlled video playback access
 - **Priority:** P1 · **Estimate:** M · **Depends on:** F-702, F-504
 - **User story:** As a student, I want to play a lesson's video only while I am authorized so
   that content is not shareable by URL (§9, §13).
 - **Acceptance criteria:**
-  - [ ] `GET /api/v1/me/lessons/:lessonId/video` returns a **short-lived** signed URL (or streams via an authorized proxy).
-  - [ ] Signed URL lifetime is minutes, single lesson scope; expires.
-  - [ ] Every request re-checks `canStudentAccessLesson`.
-  - [ ] No permanent public URL is ever issued (§9).
-  - [ ] Tests: unenrolled → 403, expired link rejected, link for lesson A does not grant lesson B.
+  - [x] `GET /api/v1/me/lessons/:lessonId/video` returns a **short-lived** signed URL (or streams via an authorized proxy).
+  - [x] Signed URL lifetime is minutes, single lesson scope; expires.
+  - [x] Every request re-checks `canStudentAccessLesson`.
+  - [x] No permanent public URL is ever issued (§9).
+  - [x] Tests: unenrolled → 403, expired link rejected, link for lesson A does not grant lesson B.
 - **Security:** core §9 requirement; reviewed as security-critical.
+- **Status:** ✅ Implemented 2026-12-26 as an authorized proxy: `GET /me/lessons/:lessonId/video`
+  streams the file (byte ranges for seeking) and runs `requireStudentLessonAccess` on every
+  request. There is no signed link, so the expiry criteria are met by there being nothing to
+  share. A denied student gets 404, as for the lesson itself, not 403. Known limit: a response
+  already being sent is not cut off when access ends; the next request is refused. Editors
+  preview at `GET /chapters/:chapterId/lessons/:lessonId/video`.
 
 #### F-704 — Playback progress & resume
 - **Priority:** P1 · **Estimate:** M · **Depends on:** F-703

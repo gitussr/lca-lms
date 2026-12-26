@@ -37,6 +37,7 @@ import {
   type SyllabusCourse,
   type SyllabusDeps,
 } from '../syllabus/subjects.service.js';
+import { findLessonVideo, toLessonVideo, type LessonVideo } from '../videos/videos.model.js';
 
 /** More than any real chapter needs; bounds a reorder request. */
 export const MAX_LESSONS_PER_CHAPTER = 100;
@@ -74,6 +75,7 @@ export interface LessonList extends LessonScope {
 
 export interface LessonDetail extends LessonScope {
   lesson: Lesson;
+  video: LessonVideo | null;
 }
 
 export interface LessonChanges {
@@ -161,6 +163,25 @@ async function authorizeSyllabusChapter(
   };
 }
 
+/**
+ * `authorizeSyllabusChapter` for one live lesson of that chapter, for things
+ * that belong to a lesson (F-701 videos).
+ */
+export async function authorizeLesson(
+  db: Pool | PoolClient,
+  actor: SyllabusActor,
+  chapterId: string,
+  lessonId: string,
+  options: { write: boolean; log: FastifyBaseLogger },
+): Promise<void> {
+  await authorizeSyllabusChapter(db, actor, chapterId, options);
+  const { rowCount } = await db.query(
+    'SELECT 1 FROM lessons WHERE id = $2 AND chapter_id = $1 AND deleted_at IS NULL',
+    [chapterId, lessonId],
+  );
+  if (rowCount !== 1) throw new NotFoundError('Lesson not found');
+}
+
 async function liveLessons(db: Pool | PoolClient, chapterId: string): Promise<LessonSummary[]> {
   const { rows } = await db.query<LessonSummaryRow>(
     `SELECT ${SUMMARY_COLUMNS} FROM lessons
@@ -193,7 +214,8 @@ export async function getLesson(
     [chapterId, lessonId],
   );
   if (!rows[0]) throw new NotFoundError('Lesson not found');
-  return { ...scope, lesson: toLesson(rows[0]) };
+  const video = await findLessonVideo(pool, lessonId);
+  return { ...scope, lesson: toLesson(rows[0]), video: video && toLessonVideo(video) };
 }
 
 export async function createLesson(

@@ -25,6 +25,8 @@ WORKDIR /app/backend
 COPY --from=api-deps /app /app
 COPY --from=build /app/backend/dist dist
 COPY backend/migrations migrations
+# The `videos` volume takes its owner from this folder.
+RUN mkdir -p /data/videos && chown node:node /data/videos
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=3 \

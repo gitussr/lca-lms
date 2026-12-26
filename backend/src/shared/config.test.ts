@@ -114,6 +114,7 @@ for (const nodeEnv of ['staging', 'production']) {
         DATABASE_URL: 'postgresql://real:pass@db.example.com:5432/lca_lms',
         CORS_ORIGIN: 'https://app.example',
         REDIS_URL: 'rediss://:secret@cache.example.com:6380',
+        VIDEO_DIR: '/data/videos',
       }),
     );
     assert.equal(config.databaseUrl, 'postgresql://real:pass@db.example.com:5432/lca_lms');
@@ -134,6 +135,15 @@ for (const nodeEnv of ['staging', 'production']) {
         ),
       /REDIS_URL: required in/,
     );
+  });
+
+  test(`${nodeEnv} requires an absolute VIDEO_DIR`, () => {
+    for (const VIDEO_DIR of [undefined, '', 'var/videos']) {
+      assert.throws(
+        () => buildConfig(env({ NODE_ENV: nodeEnv, VIDEO_DIR })),
+        /VIDEO_DIR: an absolute path is required/,
+      );
+    }
   });
 
   test(`${nodeEnv} refuses SESSION_COOKIE_SECURE=false`, () => {

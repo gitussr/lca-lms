@@ -41,8 +41,10 @@ export const ERROR_CODES = {
   SUBJECT_TITLE_TAKEN: 409,
   CHAPTER_TITLE_TAKEN: 409,
   LESSON_TITLE_TAKEN: 409,
+  STORAGE_FULL: 409,
   PAYLOAD_TOO_LARGE: 413,
   UNSUPPORTED_MEDIA_TYPE: 415,
+  UNSUPPORTED_VIDEO: 415,
   TOO_MANY_REQUESTS: 429,
   INTERNAL: 500,
 } as const;
@@ -124,6 +126,27 @@ export class NotFoundError extends AppError {
 export class ConflictError extends AppError {
   constructor(message = 'Resource conflict', details?: ErrorDetails) {
     super(409, 'CONFLICT', message, details);
+  }
+}
+
+/** F-702: a video over the size limit. `details.maxBytes` lets the client say what the limit is. */
+export class PayloadTooLargeError extends AppError {
+  constructor(maxBytes: number) {
+    super(413, 'PAYLOAD_TOO_LARGE', 'This file is too large', { maxBytes });
+  }
+}
+
+/** F-702: judged by its content, the uploaded file isn't an MP4 or WebM video. */
+export class UnsupportedVideoError extends AppError {
+  constructor() {
+    super(415, 'UNSUPPORTED_VIDEO', 'This file is not an MP4 or WebM video');
+  }
+}
+
+/** F-702: storing the video would leave the server too little free disk space. */
+export class StorageFullError extends AppError {
+  constructor() {
+    super(409, 'STORAGE_FULL', 'There is not enough storage space for this video');
   }
 }
 

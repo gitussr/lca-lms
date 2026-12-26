@@ -13,6 +13,8 @@
  * config" has to be a real, unrecoverable boot failure, not a thrown
  * exception some caller could catch and ignore.
  */
+import { isAbsolute } from 'node:path';
+
 import { z } from 'zod';
 
 const NODE_ENVS = ['development', 'test', 'staging', 'production'] as const;
@@ -70,6 +72,10 @@ export interface AppConfig {
   trustProxy: false | number | string[];
   /** How long before a live class starts its students get the link (F-803). */
   liveClassJoinMinutes: number;
+  /** Folder for uploaded videos (F-702). Must never be served by a web server. */
+  videoDir: string;
+  /** Largest video a teacher can upload, in MiB. */
+  videoMaxMb: number;
 }
 
 export class ConfigError extends Error {
@@ -94,6 +100,8 @@ const envSchema = z.object({
   SESSION_COOKIE_SECURE: z.enum(['true', 'false']).default('true'),
   TRUST_PROXY: z.string().default('false'),
   LIVE_CLASS_JOIN_MINUTES: z.coerce.number().int().min(0).max(120).default(15),
+  VIDEO_DIR: z.string().optional(),
+  VIDEO_MAX_MB: z.coerce.number().int().min(1).max(10240).default(2048),
   PASSWORD_HASH_MEMORY_KIB: z.coerce
     .number()
     .int()
@@ -120,6 +128,8 @@ const DEV_DATABASE_URL = 'postgresql://lca_lms:lca_lms_dev@localhost:5432/lca_lm
 const TEST_DATABASE_URL = 'postgresql://lca_lms:lca_lms_dev@localhost:5432/lca_lms_test';
 // F-008's Compose Redis: loopback-only, no password.
 const DEV_REDIS_URL = 'redis://localhost:6379';
+// Relative to backend/; git-ignored.
+const DEV_VIDEO_DIR = 'var/videos';
 
 function validateRedisUrl(value: string, issues: string[]): void {
   let parsed: URL;
@@ -252,6 +262,11 @@ export function buildConfig(env: NodeJS.ProcessEnv): AppConfig {
     validateRedisUrl(redisUrl, issues);
   }
 
+  const videoDir = parsed.data.VIDEO_DIR?.trim() || DEV_VIDEO_DIR;
+  if (strict && !isAbsolute(parsed.data.VIDEO_DIR?.trim() ?? '')) {
+    issues.push(`VIDEO_DIR: an absolute path is required in ${nodeEnv}`);
+  }
+
   const sessionCookieSecure = parsed.data.SESSION_COOKIE_SECURE === 'true';
   if (strict && !sessionCookieSecure) {
     issues.push(`SESSION_COOKIE_SECURE: must not be false in ${nodeEnv}`);
@@ -316,6 +331,8 @@ export function buildConfig(env: NodeJS.ProcessEnv): AppConfig {
     sessionCookieSecure,
     trustProxy,
     liveClassJoinMinutes: parsed.data.LIVE_CLASS_JOIN_MINUTES,
+    videoDir,
+    videoMaxMb: parsed.data.VIDEO_MAX_MB,
   };
 }
 

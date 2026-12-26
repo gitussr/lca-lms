@@ -66,6 +66,25 @@ grep -q '__Host-lca_sid' "$work/cookies"
 expect 'session works' "$(me)" 200
 expect 'app role is not a superuser' "$(db "SELECT rolsuper FROM pg_roles WHERE rolname = 'lca_lms'")" f
 
+step 'Lesson video'
+# post <path> <json>: creates something and prints its id.
+post() {
+  curl -ksS --fail-with-body -b "$work/cookies" -X POST "$API$1" -H "Origin: $SITE" \
+    -H 'Content-Type: application/json' -d "$2" | grep -oE '"id":"[0-9a-f-]{36}"' | head -n 1 | cut -d'"' -f4
+}
+course=$(post /admin/courses '{"title":"Smoke","slug":"smoke"}')
+subject=$(post "/courses/$course/subjects" '{"title":"S"}')
+chapter=$(post "/subjects/$subject/chapters" '{"title":"C"}')
+lesson=$(post "/chapters/$chapter/lessons" '{"title":"L"}')
+video=$API/chapters/$chapter/lessons/$lesson/video
+{ printf '\0\0\0\030ftypisom'; head -c 5000000 /dev/urandom; } >"$work/video.mp4"
+expect 'upload' "$(status -b "$work/cookies" -X PUT "$video?filename=smoke.mp4" -H "Origin: $SITE" \
+  -H 'Content-Type: application/octet-stream' --data-binary "@$work/video.mp4")" 200
+same_video() { curl -ksS -b "$work/cookies" "$video" | cmp - "$work/video.mp4" && echo same; }
+expect 'plays back the same bytes' "$(same_video)" same
+expect 'seeking' "$(status -b "$work/cookies" -H 'Range: bytes=100-199' "$video")" 206
+expect 'not without signing in' "$(status "$video")" 401
+
 step 'Back up, damage the data, restore'
 ./lms.sh backup
 backup=$(find state/backups -name '*.dump.age' | sort | tail -n 1)
@@ -95,6 +114,7 @@ git -c user.name=ci -c user.email=ci@example.test commit -q --allow-empty -m 'sm
 ./lms.sh deploy
 expect 'new version' "$(tail -n 1 state/versions)" "$(git rev-parse --short=12 HEAD)"
 expect 'session survived the deploy' "$(me)" 200
+expect 'video survived the deploy' "$(same_video)" same
 ./lms.sh rollback
 expect 'rolled back' "$(tail -n 1 state/versions)" "$first"
 expect 'ready after rollback' "$(status "$API/health/ready")" 200

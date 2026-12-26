@@ -12,6 +12,7 @@ import type { Pool } from 'pg';
 
 import { NotFoundError } from '../../shared/errors.js';
 import { requireStudentLessonAccess } from '../enrollment/access.service.js';
+import { findLessonVideo } from '../videos/videos.model.js';
 import { VISIBLE_LESSON_STATUS } from './lessons.service.js';
 
 interface Titled {
@@ -24,6 +25,8 @@ export interface StudentLesson {
   subject: Titled;
   chapter: Titled;
   lesson: Titled & { body: string };
+  /** Played from `GET /me/lessons/:lessonId/video` (F-703). */
+  video: { id: string; sizeBytes: number } | null;
 }
 
 export async function getStudentLesson(
@@ -57,10 +60,12 @@ export async function getStudentLesson(
   );
   const row = rows[0];
   if (!row) throw new NotFoundError('Lesson not found');
+  const video = await findLessonVideo(pool, lessonId);
   return {
     course: { id: row.course_id, title: row.course_title },
     subject: { id: row.subject_id, title: row.subject_title },
     chapter: { id: row.chapter_id, title: row.chapter_title },
     lesson: { id: lessonId, title: row.title, body: row.body },
+    video: video && { id: video.id, sizeBytes: Number(video.size_bytes) },
   };
 }

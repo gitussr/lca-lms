@@ -111,6 +111,7 @@ test(
         subject: { id: python.subject, title: 'Basics' },
         chapter: { id: python.chapter, title: 'Variables' },
         lesson: { id: python.lesson, title: 'Naming', body: TEXT },
+        video: null,
       });
       assert.deepEqual(await canStudentAccessLesson(db.pool, s, python.lesson), { allowed: true });
     });
