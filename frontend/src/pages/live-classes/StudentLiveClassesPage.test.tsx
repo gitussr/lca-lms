@@ -25,6 +25,8 @@ const liveClass = (overrides: Partial<StudentLiveClass> = {}): StudentLiveClass 
   endsAt: '2027-01-10T11:00:00.000Z',
   status: 'scheduled',
   joinOpensAt: '2027-01-10T09:45:00.000Z',
+  canJoin: false,
+  inApp: false,
   meetingUrl: null,
   ...overrides,
 });
@@ -56,7 +58,7 @@ describe('StudentLiveClassesPage', () => {
   it('shows Join by itself once the server sends the link, then stops asking', async () => {
     const list = vi.spyOn(myLiveClassesApi, 'list').mockResolvedValue([liveClass()]);
     await render();
-    list.mockResolvedValue([liveClass({ meetingUrl: 'https://meet.example/abc' })]);
+    list.mockResolvedValue([liveClass({ canJoin: true, meetingUrl: 'https://meet.example/abc' })]);
     await minutes(1);
     const join = screen.getByRole('link', { name: /^join: loops, live/i });
     expect(join).toHaveAttribute('href', 'https://meet.example/abc');

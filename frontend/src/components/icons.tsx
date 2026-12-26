@@ -67,3 +67,28 @@ export const DeleteIcon = outline(
   'M5 7h14M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.3 10.5v5.5M13.7 10.5v5.5',
   'Delete',
 );
+export const MicIcon = outline(
+  'M12 14.5a3 3 0 0 0 3-3v-5a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3M6 11.5a6 6 0 0 0 12 0M12 17.5v3',
+  'Mic',
+);
+export const MicOffIcon = outline(
+  'M4 4l16 16M15 10V6.5a3 3 0 0 0-5.7-1.3M9 9v2.5a3 3 0 0 0 4.6 2.5M6 11.5a6 6 0 0 0 9.5 4.9M18 11.5a6 6 0 0 1-.4 2.1M12 17.5v3',
+  'MicOff',
+);
+export const CameraIcon = LiveIcon;
+export const CameraOffIcon = outline(
+  'M4 4l16 16M9.5 6.5h4A1.5 1.5 0 0 1 15 8v4m0 3.5v.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 3 16V8a1.5 1.5 0 0 1 1.5-1.5h2M15 10.8l6-3.3v9',
+  'CameraOff',
+);
+export const ScreenIcon = outline(
+  'M4.5 5h15A1.5 1.5 0 0 1 21 6.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15.5v-9A1.5 1.5 0 0 1 4.5 5M9 20.5h6M12 14V8.5m-2.5 2.3L12 8.3l2.5 2.5',
+  'Screen',
+);
+export const HandIcon = outline(
+  'M8 12V6.2a1.3 1.3 0 0 1 2.6 0V11m0-1V4.8a1.3 1.3 0 0 1 2.6 0V11m0-5a1.3 1.3 0 0 1 2.6 0v6m0-3.5a1.3 1.3 0 0 1 2.6 0V15a6 6 0 0 1-6 6h-.8a6 6 0 0 1-4.8-2.4l-3-4a1.4 1.4 0 0 1 2.1-1.8L8 14.5V12',
+  'Hand',
+);
+export const ChatIcon = outline(
+  'M5.5 5h13A1.5 1.5 0 0 1 20 6.5v8a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 4v-4h-1A1.5 1.5 0 0 1 4 14.5v-8A1.5 1.5 0 0 1 5.5 5M8 9h8M8 12h5',
+  'Chat',
+);

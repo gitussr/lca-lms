@@ -40,6 +40,8 @@ age-keygen -o "$work/key" 2>/dev/null
 ./lms.sh init
 expect '.env is private' "$(stat -c %a .env)" 600
 sed -i "s|^SITE_DOMAIN=.*|SITE_DOMAIN=localhost|; s|^BACKUP_AGE_RECIPIENT=.*|BACKUP_AGE_RECIPIENT=$(age-keygen -y "$work/key")|" .env
+# No LiveKit server answers there: passes are signed without one.
+sed -i "s|^LIVEKIT_URL=.*|LIVEKIT_URL=wss://calls.example.test|; s|^LIVEKIT_API_KEY=.*|LIVEKIT_API_KEY=smoke|; s|^LIVEKIT_API_SECRET=.*|LIVEKIT_API_SECRET=$(openssl rand -hex 24)|" .env
 ./lms.sh deploy
 ./lms.sh status
 printf '%s\n' "$EMAIL" 'Priya Menon' "$PASSWORD" | ./lms.sh create-admin
@@ -54,6 +56,8 @@ expect 'unknown API path' "$(status "$API/nope")" 404
 curl -ksS -D "$work/headers" -o "$work/index.html" "$SITE/"
 grep -qi '^content-security-policy: ' "$work/headers"
 grep -qi '^strict-transport-security: ' "$work/headers"
+grep -qi "^content-security-policy: .*connect-src 'self' wss://calls.example.test https://calls.example.test;" "$work/headers"
+grep -qi '^permissions-policy: camera=(self), microphone=(self)' "$work/headers"
 asset=$(grep -oE '/assets/[^"]+\.js' "$work/index.html" | head -n 1)
 curl -ksS -D "$work/headers" -o /dev/null "$SITE$asset"
 grep -qi '^cache-control: .*immutable' "$work/headers"
@@ -84,6 +88,12 @@ same_video() { curl -ksS -b "$work/cookies" "$video" | cmp - "$work/video.mp4" &
 expect 'plays back the same bytes' "$(same_video)" same
 expect 'seeking' "$(status -b "$work/cookies" -H 'Range: bytes=100-199' "$video")" 206
 expect 'not without signing in' "$(status "$video")" 401
+
+step 'Live class in the app'
+live=$(post "/courses/$course/live-classes" \
+  "{\"title\":\"Live\",\"startsAt\":\"$(date -u -d '+1 hour' +%Y-%m-%dT%H:%M:%S.000Z)\",\"durationMinutes\":30}")
+expect 'a pass for the video room' "$(status -b "$work/cookies" -X POST \
+  "$API/courses/$course/live-classes/$live/join" -H "Origin: $SITE")" 200
 
 step 'Back up, damage the data, restore'
 ./lms.sh backup

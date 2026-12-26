@@ -85,6 +85,7 @@ describe('TeacherHomePage', () => {
           startsAt: '2099-01-10T10:00:00.000Z',
           endsAt: '2099-01-10T11:00:00.000Z',
           status: 'scheduled',
+          inApp: false,
           meetingUrl: 'https://meet.example/abc',
         },
       ],

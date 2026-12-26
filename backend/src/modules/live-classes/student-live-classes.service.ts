@@ -2,9 +2,9 @@
  * Live classes as a student sees them (F-803): those not over yet, in the
  * courses F-504's `listStudentCourses` says the student may open right now.
  *
- * The meeting link is only in the answer from `joinMinutes` before the start
- * until the end, and never for a cancelled class; otherwise `meetingUrl` is
- * null and `joinOpensAt` says when to come back. The lesson is named only
+ * A class can be joined from `joinMinutes` before the start until the end, and
+ * never when cancelled. Only then is an outside meeting's link in the answer;
+ * an in-app class (`inApp`) has none. Until then `joinOpensAt` says when to come back. The lesson is named only
  * while students can open it.
  */
 import type { Pool } from 'pg';
@@ -25,6 +25,8 @@ export interface StudentLiveClass {
   endsAt: string;
   status: LiveClassStatus;
   joinOpensAt: string;
+  canJoin: boolean;
+  inApp: boolean;
   meetingUrl: string | null;
 }
 
@@ -50,7 +52,7 @@ export async function listStudentLiveClasses(
     starts_at: Date;
     ends_at: Date;
     status: LiveClassStatus;
-    meeting_url: string;
+    meeting_url: string | null;
     host_name: string | null;
     lesson_id: string | null;
     lesson_title: string | null;
@@ -68,25 +70,28 @@ export async function listStudentLiveClasses(
       LIMIT $4`,
     [open.map((c) => c.id), now, VISIBLE_LESSON_STATUS, limit],
   );
-  return rows.map((r) => ({
-    id: r.id,
-    title: r.title,
-    course: { id: r.course_id, title: titles.get(r.course_id)! },
-    lesson:
-      r.lesson_id !== null && r.lesson_title !== null
-        ? { id: r.lesson_id, title: r.lesson_title }
-        : null,
-    hostName: r.host_name,
-    startsAt: r.starts_at.toISOString(),
-    endsAt: r.ends_at.toISOString(),
-    status: r.status,
-    joinOpensAt: addMinutes(r.starts_at, -joinMinutes).toISOString(),
-    meetingUrl: isJoinOpen(
+  return rows.map((r) => {
+    const canJoin = isJoinOpen(
       { status: r.status, startsAt: r.starts_at, endsAt: r.ends_at },
       now,
       joinMinutes,
-    )
-      ? r.meeting_url
-      : null,
-  }));
+    );
+    return {
+      id: r.id,
+      title: r.title,
+      course: { id: r.course_id, title: titles.get(r.course_id)! },
+      lesson:
+        r.lesson_id !== null && r.lesson_title !== null
+          ? { id: r.lesson_id, title: r.lesson_title }
+          : null,
+      hostName: r.host_name,
+      startsAt: r.starts_at.toISOString(),
+      endsAt: r.ends_at.toISOString(),
+      status: r.status,
+      joinOpensAt: addMinutes(r.starts_at, -joinMinutes).toISOString(),
+      canJoin,
+      inApp: r.meeting_url === null,
+      meetingUrl: canJoin ? r.meeting_url : null,
+    };
+  });
 }

@@ -22,7 +22,9 @@
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@fontsource-variable/google-sans": "^5.3.5",
+    "@livekit/components-react": "^2.9.26",
     "@mui/material": "^9.6.0",
+    "livekit-client": "^2.26.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.1.1"

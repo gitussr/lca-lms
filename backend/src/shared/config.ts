@@ -72,6 +72,8 @@ export interface AppConfig {
   trustProxy: false | number | string[];
   /** How long before a live class starts its students get the link (F-803). */
   liveClassJoinMinutes: number;
+  /** The media server for in-app live classes, or null: then a class needs an outside link. */
+  liveKit: { url: string; apiKey: string; apiSecret: string } | null;
   /** Folder for uploaded videos (F-702). Must never be served by a web server. */
   videoDir: string;
   /** Largest video a teacher can upload, in MiB. */
@@ -100,6 +102,9 @@ const envSchema = z.object({
   SESSION_COOKIE_SECURE: z.enum(['true', 'false']).default('true'),
   TRUST_PROXY: z.string().default('false'),
   LIVE_CLASS_JOIN_MINUTES: z.coerce.number().int().min(0).max(120).default(15),
+  LIVEKIT_URL: z.string().optional(),
+  LIVEKIT_API_KEY: z.string().optional(),
+  LIVEKIT_API_SECRET: z.string().optional(),
   VIDEO_DIR: z.string().optional(),
   VIDEO_MAX_MB: z.coerce.number().int().min(1).max(10240).default(2048),
   PASSWORD_HASH_MEMORY_KIB: z.coerce
@@ -198,6 +203,31 @@ function parseTrustProxy(value: string, issues: string[]): AppConfig['trustProxy
   return entries;
 }
 
+/** All three `LIVEKIT_*` variables, or none. */
+function parseLiveKit(
+  env: { LIVEKIT_URL?: string; LIVEKIT_API_KEY?: string; LIVEKIT_API_SECRET?: string },
+  strict: boolean,
+  issues: string[],
+): AppConfig['liveKit'] {
+  const url = env.LIVEKIT_URL?.trim() ?? '';
+  const apiKey = env.LIVEKIT_API_KEY?.trim() ?? '';
+  const apiSecret = env.LIVEKIT_API_SECRET?.trim() ?? '';
+  if (!url && !apiKey && !apiSecret) return null;
+  if (!url || !apiKey || !apiSecret) {
+    issues.push('LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET: set all three or none');
+    return null;
+  }
+  if (!(strict ? /^wss:\/\/[^/?#\s]+$/ : /^wss?:\/\/[^/?#\s]+$/).test(url)) {
+    issues.push(
+      `LIVEKIT_URL: must be ${strict ? 'wss://' : 'ws:// or wss://'}host, without a path`,
+    );
+  }
+  if (strict && apiSecret.length < 32) {
+    issues.push('LIVEKIT_API_SECRET: must be at least 32 characters');
+  }
+  return { url, apiKey, apiSecret };
+}
+
 function validateDatabaseUrl(value: string, issues: string[]): void {
   let parsed: URL;
   try {
@@ -267,6 +297,8 @@ export function buildConfig(env: NodeJS.ProcessEnv): AppConfig {
     issues.push(`VIDEO_DIR: an absolute path is required in ${nodeEnv}`);
   }
 
+  const liveKit = parseLiveKit(parsed.data, strict, issues);
+
   const sessionCookieSecure = parsed.data.SESSION_COOKIE_SECURE === 'true';
   if (strict && !sessionCookieSecure) {
     issues.push(`SESSION_COOKIE_SECURE: must not be false in ${nodeEnv}`);
@@ -331,6 +363,7 @@ export function buildConfig(env: NodeJS.ProcessEnv): AppConfig {
     sessionCookieSecure,
     trustProxy,
     liveClassJoinMinutes: parsed.data.LIVE_CLASS_JOIN_MINUTES,
+    liveKit,
     videoDir,
     videoMaxMb: parsed.data.VIDEO_MAX_MB,
   };

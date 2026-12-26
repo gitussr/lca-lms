@@ -14,9 +14,7 @@ const EARLY_MS = 30 * 60_000;
 /** Whether the server's answer may be different within the next minutes. */
 function isChanging(c: StudentLiveClass, now: number): boolean {
   if (now >= Date.parse(c.endsAt)) return true;
-  return (
-    c.status === 'scheduled' && c.meetingUrl === null && now >= Date.parse(c.joinOpensAt) - EARLY_MS
-  );
+  return c.status === 'scheduled' && !c.canJoin && now >= Date.parse(c.joinOpensAt) - EARLY_MS;
 }
 
 /**
@@ -58,7 +56,7 @@ export function StudentLiveClassList({
         <LiveClassCard
           key={c.id}
           liveClass={c}
-          highlight={c.meetingUrl !== null}
+          highlight={c.canJoin}
           about={
             <>
               <Link component={RouterLink} to={`/courses/${c.course.id}`}>
@@ -75,8 +73,14 @@ export function StudentLiveClassList({
             </>
           }
           actions={
-            c.status === 'cancelled' ? null : c.meetingUrl ? (
-              <MeetingButton href={c.meetingUrl} label="Join" title={c.title} prominent />
+            c.status === 'cancelled' ? null : c.canJoin ? (
+              <MeetingButton
+                meetingUrl={c.meetingUrl}
+                callPath={`/live-classes/${c.id}/call`}
+                label="Join"
+                title={c.title}
+                prominent
+              />
             ) : (
               <Typography variant="body2" color="textSecondary">
                 You can join from {formatTime(c.joinOpensAt)}

@@ -34,6 +34,7 @@ import { syllabusRoutes } from './modules/syllabus/syllabus.routes.js';
 import { lessonsRoutes } from './modules/lessons/lessons.routes.js';
 import { VideoStore } from './modules/videos/video.store.js';
 import { videosRoutes } from './modules/videos/videos.routes.js';
+import { LiveKitCallServer, type CallServer } from './modules/live-classes/call-server.js';
 import { liveClassesRoutes } from './modules/live-classes/live-classes.routes.js';
 import { dashboardsRoutes } from './modules/dashboards/dashboards.routes.js';
 import { progressRoutes } from './modules/progress/progress.routes.js';
@@ -77,6 +78,8 @@ export interface AppServices {
   loginThrottle: LoginThrottle;
   /** F-1301 request rate limits (Redis; in-memory under NODE_ENV=test). */
   rateLimiter: RateLimiter;
+  /** Media server for in-app live classes; null when none is configured. */
+  calls: CallServer | null;
   /** Uploaded video files (F-702). `server.ts` calls its `prepare()` before listening. */
   videoStore: VideoStore;
   /** Resolves when Redis answers, rejects when it doesn't (`GET /health/ready`). */
@@ -100,6 +103,10 @@ function resolveServices(overrides: Partial<AppServices>): AppServices {
     rateLimiter:
       overrides.rateLimiter ??
       new RateLimiter(config.isTest ? new MemoryCounterStore() : new RedisCounterStore(getRedis())),
+    calls:
+      overrides.calls !== undefined
+        ? overrides.calls
+        : config.liveKit && new LiveKitCallServer(config.liveKit),
     videoStore:
       overrides.videoStore ??
       new VideoStore({ dir: config.videoDir, maxBytes: config.videoMaxMb * 1024 * 1024 }),

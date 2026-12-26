@@ -12,11 +12,14 @@ interface LiveClassBase {
   status: LiveClassStatus;
   hostName: string | null;
   lesson: { id: string; title: string } | null;
+  /** Held in the LMS itself, rather than on an outside service. */
+  inApp: boolean;
 }
 
-/** As the course's admins and teachers see it: always with the link. */
+/** As the course's admins and teachers see it. */
 export interface LiveClass extends LiveClassBase {
-  meetingUrl: string;
+  /** Null exactly when `inApp`. */
+  meetingUrl: string | null;
 }
 
 export interface TeacherUpcomingClass extends LiveClass {
@@ -27,6 +30,7 @@ export interface TeacherUpcomingClass extends LiveClass {
 export interface StudentLiveClass extends LiveClassBase {
   course: { id: string; title: string };
   joinOpensAt: string;
+  canJoin: boolean;
   meetingUrl: string | null;
 }
 
@@ -34,7 +38,8 @@ export interface LiveClassInput {
   title: string;
   startsAt: string;
   durationMinutes: number;
-  meetingUrl: string;
+  /** Null: held in the LMS itself. */
+  meetingUrl: string | null;
   lessonId: string | null;
 }
 
@@ -46,6 +51,8 @@ export interface CourseLiveClasses {
   past: LiveClass[];
   /** Every lesson of the course, to choose from. */
   lessons: { id: string; title: string }[];
+  /** Whether this server can hold a class itself. */
+  callsAvailable: boolean;
 }
 
 const base = (courseId: string): string => `/courses/${courseId}/live-classes`;
@@ -66,3 +73,33 @@ export const myLiveClassesApi = {
     (await api.get<{ liveClasses: StudentLiveClass[] }>('/me/live-classes', { signal }))
       .liveClasses,
 };
+
+/** What a browser needs to enter a class's video room. The token is a secret, good for minutes. */
+export interface JoinedClass {
+  url: string;
+  token: string;
+  title: string;
+  endsAt: string;
+}
+
+export interface TeacherCallApi {
+  join: () => Promise<JoinedClass>;
+  end: () => Promise<void>;
+  setSpeaker: (userId: string, allowed: boolean) => Promise<void>;
+}
+export interface StudentCallApi {
+  join: () => Promise<JoinedClass>;
+  setHand: (raised: boolean) => Promise<void>;
+}
+
+export const courseCallApi = (courseId: string, id: string): TeacherCallApi => ({
+  join: () => api.post<JoinedClass>(`${base(courseId)}/${id}/join`),
+  end: () => api.post<void>(`${base(courseId)}/${id}/end`),
+  setSpeaker: (userId, allowed) =>
+    api.put<void>(`${base(courseId)}/${id}/speakers/${userId}`, { allowed }),
+});
+
+export const myCallApi = (id: string): StudentCallApi => ({
+  join: () => api.post<JoinedClass>(`/me/live-classes/${id}/join`),
+  setHand: (raised) => api.put<void>(`/me/live-classes/${id}/hand`, { raised }),
+});

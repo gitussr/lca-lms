@@ -42,6 +42,7 @@ export const ERROR_CODES = {
   CHAPTER_TITLE_TAKEN: 409,
   LESSON_TITLE_TAKEN: 409,
   STORAGE_FULL: 409,
+  CALLS_UNAVAILABLE: 409,
   PAYLOAD_TOO_LARGE: 413,
   UNSUPPORTED_MEDIA_TYPE: 415,
   UNSUPPORTED_VIDEO: 415,
@@ -147,6 +148,13 @@ export class UnsupportedVideoError extends AppError {
 export class StorageFullError extends AppError {
   constructor() {
     super(409, 'STORAGE_FULL', 'There is not enough storage space for this video');
+  }
+}
+
+/** In-app live classes need a media server (`LIVEKIT_*`), and none is set up. */
+export class CallsUnavailableError extends AppError {
+  constructor() {
+    super(409, 'CALLS_UNAVAILABLE', 'Video calls are not set up on this server');
   }
 }
 

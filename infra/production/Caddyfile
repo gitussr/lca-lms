@@ -21,12 +21,13 @@
 		root * /srv
 
 		header {
+			# CALLS_CSP: the LiveKit server that browsers connect to for live classes.
 			# 'unsafe-inline' for styles only: MUI/Emotion injects <style> tags.
-			Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+			Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; media-src 'self'; connect-src 'self' {$CALLS_CSP}; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 			X-Content-Type-Options nosniff
 			X-Frame-Options DENY
 			Referrer-Policy same-origin
-			Permissions-Policy "camera=(), microphone=(), geolocation=()"
+			Permissions-Policy "camera=(self), microphone=(self), display-capture=(self), geolocation=()"
 		}
 
 		# Build files have a content hash in their name, so they never change.

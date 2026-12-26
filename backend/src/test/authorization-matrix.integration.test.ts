@@ -16,6 +16,7 @@ import {
   type MatrixRequest,
   type World,
 } from './authorization-matrix.js';
+import { FakeCallServer } from './calls.js';
 import { createTestDatabase, isServerReachable, maintenanceUrl, redactUrl } from './db.js';
 import { MemoryCounterStore, MemorySessionStore } from './memory-stores.js';
 import { createTestVideoStore, fakeMp4 } from './video.js';
@@ -44,6 +45,7 @@ const oneLesson = (w: World) => ({ params: { chapterId: w.chapterId, lessonId: w
 const oneLiveClass = (w: World) => ({
   params: { courseId: w.courseId, liveClassId: w.liveClassId },
 });
+const oneCall = (w: World) => ({ params: { courseId: w.courseId, liveClassId: w.callId } });
 const user = (who: 'student' | 'teacher') => (w: World) => ({ params: { id: w.users[who].id } });
 const newAccount = (w: World) => ({
   payload: { email: `new-${w.unique}@example.test`, fullName: 'New Person' },
@@ -235,6 +237,29 @@ const MATRIX: Record<string, Entry> = {
     request: oneLiveClass,
   },
   'GET /me/live-classes': { expect: access.students() },
+  'POST /courses/:courseId/live-classes/:liveClassId/join': {
+    expect: access.courseEditors(),
+    request: oneCall,
+  },
+  'POST /courses/:courseId/live-classes/:liveClassId/end': {
+    expect: access.courseEditors(204),
+    request: oneCall,
+  },
+  'PUT /courses/:courseId/live-classes/:liveClassId/speakers/:userId': {
+    expect: access.courseEditors(204),
+    request: (w) => ({
+      params: { ...oneCall(w).params, userId: w.userId },
+      payload: { allowed: true },
+    }),
+  },
+  'POST /me/live-classes/:liveClassId/join': {
+    expect: access.enrolledStudent(),
+    request: (w) => ({ params: { liveClassId: w.callId } }),
+  },
+  'PUT /me/live-classes/:liveClassId/hand': {
+    expect: access.enrolledStudent(204),
+    request: (w) => ({ params: { liveClassId: w.callId }, payload: { raised: true } }),
+  },
 
   // Student reading
   'GET /me/courses/:courseId/syllabus': { expect: access.enrolledStudent(), request: inCourse },
@@ -291,6 +316,7 @@ test(
         sessions: new MemorySessionStore(),
         loginThrottle: new LoginThrottle(new MemoryCounterStore()),
         videoStore: videos.store,
+        calls: new FakeCallServer(),
         pingRedis: async () => {},
       },
     });

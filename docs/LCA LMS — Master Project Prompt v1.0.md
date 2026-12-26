@@ -347,6 +347,10 @@ The initial implementation may be simpler, but architectural decisions must not 
 
 # 11. ONLINE CLASS REQUIREMENTS
 
+> **Changed by the owner on 2026-12-26:** live classes are held inside LCA LMS, on our own call
+> screen (D6, F-804). The media server is LiveKit, which is open source; we do not write one. A link
+> to an outside service stays possible. The rest of this section is the original plan.
+
 For MVP, DO NOT build a custom video-conferencing platform.
 
 Initially:
@@ -1527,8 +1531,12 @@ This section must be updated after every meaningful development session.
   previous release, because a rollback does not touch the database
 - **F-801, F-802, F-803 — Live classes** (module `live-classes`: schedule, edit and cancel for
   admins and assigned teachers; `GET /me/live-classes` for students, with the meeting link only
-  from `LIVE_CLASS_JOIN_MINUTES` before the start until the end). The meeting runs on an outside
-  service (D6). Never log or return `meeting_url` to a student outside that window
+  from `LIVE_CLASS_JOIN_MINUTES` before the start until the end). Never log or return `meeting_url` to a student outside that window
+- **F-804 — Live classes held in the LMS** (`meeting_url` null = in the app). LiveKit carries the media;
+  `call-server.ts` is the only backend file that knows it, `pages/live-classes/call/` the only
+  frontend folder. The LMS signs a 5-minute pass for one person and one room after the usual access
+  checks. Students join as listeners; only the server changes who may speak. Never log a pass or give
+  a token `canUpdateOwnMetadata`: `role` in it decides who is shown as the teacher
 - **F-701, F-702, F-703 — Lesson video** (module `videos`: one MP4 or WebM per lesson, uploaded
   through the API to the private folder `VIDEO_DIR`; `GET /me/lessons/:lessonId/video` streams it
   behind `requireStudentLessonAccess`). `lms.sh backup` does NOT include video files. No web
@@ -1557,7 +1565,7 @@ These remain provisional until the relevant technical decisions are formally mad
 
 ## Current Feature
 
-`F-701, F-702 & F-703 — Lesson video: IMPLEMENTED 2026-12-26 (PR open). F-801, F-802 & F-803 — Live classes: DONE 2026-12-23 (Epic 8 complete). F-1304 — Authorization test matrix: DONE 2026-12-22 (Milestone 1 complete). F-1103 — Teacher dashboard: DONE 2026-12-22. F-1102 — Admin dashboard: DONE 2026-12-22. F-1101 — Student dashboard: DONE 2026-12-22. F-605 — Student: open a lesson: DONE 2026-12-22 (video / live-class / resource references come with Epics 7–9). F-604 — Student syllabus tree: DONE 2026-12-22. F-603 — Lessons: DONE 2026-12-22. F-602 — Chapters: DONE 2026-12-19. F-601 — Subjects: DONE 2026-12-18. F-503 — List enrollments: DONE 2026-12-18 (Epic 5 complete). F-504 — Enrollment authorization service: DONE 2026-12-18 (+ student "My courses"). F-502 — Admin: change enrollment status / unenroll: DONE 2026-12-18 (UI with F-503). F-501 — Admin: enroll a student in a course: DONE 2026-12-18. F-303 — Course publish / unpublish: DONE 2026-12-16 (student-facing "published only" enforced in F-504). F-204 — Teacher: view own profile: DONE 2026-12-16. F-302 — Admin: assign teachers to a course: DONE 2026-12-14. F-301 — Admin: CRUD courses: DONE 2026-12-09. F-203 — Student: view & edit own profile: DONE 2026-12-09. F-109 — Admin-triggered password reset / credential issue: DONE 2026-12-09. F-202 — Admin: manage teachers: DONE 2026-12-09. F-201 — Admin: manage students: DONE 2026-12-09. F-110 — Account activation / deactivation: DONE 2026-12-09. F-1303 — Standard error & validation contract: DONE 2026-12-09. F-1302 — CSRF protection & cookie hardening: DONE 2026-12-09. F-1301 — Rate limiting: DONE 2026-12-08. F-108 — Change own password: DONE 2026-12-08. F-107 — Current user endpoint: DONE 2026-12-08. F-106 — Role authorization middleware: DONE 2026-12-08. F-104 — Logout: DONE 2026-12-08. F-010 — Material 3 design system: DONE 2026-12-08. F-105: DONE (merged 2026-12-08). F-103: DONE 2026-10-24. F-001 & F-002: DONE 2026-09-03. F-003 through F-006: DONE 2026-09-05. F-007: DONE 2026-09-07. F-008, F-009, F-101 & F-102: DONE 2026-09-29.`
+`F-804 — In-app live classroom: IMPLEMENTED 2026-12-26 (PR open). F-701, F-702 & F-703 — Lesson video: DONE 2026-12-26. F-801, F-802 & F-803 — Live classes: DONE 2026-12-23 (Epic 8 complete). F-1304 — Authorization test matrix: DONE 2026-12-22 (Milestone 1 complete). F-1103 — Teacher dashboard: DONE 2026-12-22. F-1102 — Admin dashboard: DONE 2026-12-22. F-1101 — Student dashboard: DONE 2026-12-22. F-605 — Student: open a lesson: DONE 2026-12-22 (video / live-class / resource references come with Epics 7–9). F-604 — Student syllabus tree: DONE 2026-12-22. F-603 — Lessons: DONE 2026-12-22. F-602 — Chapters: DONE 2026-12-19. F-601 — Subjects: DONE 2026-12-18. F-503 — List enrollments: DONE 2026-12-18 (Epic 5 complete). F-504 — Enrollment authorization service: DONE 2026-12-18 (+ student "My courses"). F-502 — Admin: change enrollment status / unenroll: DONE 2026-12-18 (UI with F-503). F-501 — Admin: enroll a student in a course: DONE 2026-12-18. F-303 — Course publish / unpublish: DONE 2026-12-16 (student-facing "published only" enforced in F-504). F-204 — Teacher: view own profile: DONE 2026-12-16. F-302 — Admin: assign teachers to a course: DONE 2026-12-14. F-301 — Admin: CRUD courses: DONE 2026-12-09. F-203 — Student: view & edit own profile: DONE 2026-12-09. F-109 — Admin-triggered password reset / credential issue: DONE 2026-12-09. F-202 — Admin: manage teachers: DONE 2026-12-09. F-201 — Admin: manage students: DONE 2026-12-09. F-110 — Account activation / deactivation: DONE 2026-12-09. F-1303 — Standard error & validation contract: DONE 2026-12-09. F-1302 — CSRF protection & cookie hardening: DONE 2026-12-09. F-1301 — Rate limiting: DONE 2026-12-08. F-108 — Change own password: DONE 2026-12-08. F-107 — Current user endpoint: DONE 2026-12-08. F-106 — Role authorization middleware: DONE 2026-12-08. F-104 — Logout: DONE 2026-12-08. F-010 — Material 3 design system: DONE 2026-12-08. F-105: DONE (merged 2026-12-08). F-103: DONE 2026-10-24. F-001 & F-002: DONE 2026-09-03. F-003 through F-006: DONE 2026-09-05. F-007: DONE 2026-09-07. F-008, F-009, F-101 & F-102: DONE 2026-09-29.`
 
 ## Milestone 0 Progress
 
@@ -1581,7 +1589,8 @@ Recorded in the MVP Feature Backlog §1. Changing any of these requires the §36
 - **D4** Batches deferred to M2; M1 enrollment links student → course directly.
 - **D5** Private storage for video/files, no transcoding in MVP. Amended 2026-12-26: a private folder
   on the server, streamed through the API; a bucket + signed URLs later if needed.
-- **D6** Live classes via an external provider; store the meeting link only. No WebRTC.
+- **D6** Live classes inside the LMS, with LiveKit (open-source WebRTC server) as the media server.
+  Changed by the owner 2026-12-26; was: an outside provider and a link only, which stays as an option.
 - **D7** Soft delete / archive for all core academic entities; `audit_events` append-only.
 - **D8** Single tenant — no org/tenant columns.
 - **D9** Versioned REST under `/api/v1`, route groups `auth` / `me` / `admin` / `teacher`.
@@ -1604,7 +1613,8 @@ dashboard), F-1102 (admin dashboard) and F-1103 (teacher dashboard) done.
 F-1304 (authorization matrix) done — Milestone 1 complete. Next: internal pilot
 (setup in `infra/production/`; server, address, pilot group and backup location to be chosen),
 then Milestone 2. Milestone 2 has started with Epic 8, live classes (F-801–F-803), ahead of the
-build order at the owner's request. F-701–F-703 (lesson video) followed; next in order is F-704
+build order at the owner's request. F-701–F-703 (lesson video) followed, then F-804
+(in-app live classroom) at the owner's request; next in order is F-704
 (playback progress and resume).
 Email delivery of links waits on an email-provider decision (F-1101). Still open: `main` branch protection; gitleaks allowlist
 for the `seed-admin.test.ts` fixture; the vitest moderate advisory (dev-only, needs vitest 5);

@@ -27,7 +27,8 @@ const inputProperties = {
     minimum: MIN_DURATION_MINUTES,
     maximum: MAX_DURATION_MINUTES,
   },
-  meetingUrl: { type: 'string', minLength: 1, maxLength: MAX_MEETING_URL_LENGTH },
+  /** Null: the class is held in the LMS itself. */
+  meetingUrl: { type: ['string', 'null'], minLength: 1, maxLength: MAX_MEETING_URL_LENGTH },
   lessonId: { type: ['string', 'null'], format: 'uuid' },
 } as const;
 
@@ -45,7 +46,7 @@ export const liveClassParamsSchema = {
 
 export const scheduleBodySchema = {
   type: 'object',
-  required: ['title', 'startsAt', 'durationMinutes', 'meetingUrl'],
+  required: ['title', 'startsAt', 'durationMinutes'],
   additionalProperties: false,
   properties: inputProperties,
 } as const;
@@ -70,6 +71,7 @@ const commonProperties = {
   endsAt: { type: 'string' },
   status: { type: 'string', enum: LIVE_CLASS_STATUSES },
   hostName: { type: ['string', 'null'] },
+  inApp: { type: 'boolean' },
   lesson: { ...titled, type: ['object', 'null'] },
 } as const;
 const COMMON_REQUIRED = [
@@ -79,14 +81,15 @@ const COMMON_REQUIRED = [
   'endsAt',
   'status',
   'hostName',
+  'inApp',
   'lesson',
 ] as const;
 
-/** For the course's editors: always has the link. */
+/** For the course's editors: has the link, unless the class is in the app. */
 const liveClassSchema = {
   type: 'object',
   required: [...COMMON_REQUIRED, 'meetingUrl'],
-  properties: { ...commonProperties, meetingUrl: { type: 'string' } },
+  properties: { ...commonProperties, meetingUrl: { type: ['string', 'null'] } },
 } as const;
 
 export const teacherUpcomingClassSchema = {
@@ -98,11 +101,12 @@ export const teacherUpcomingClassSchema = {
 /** For students: the link is null outside the join window. */
 export const studentLiveClassSchema = {
   type: 'object',
-  required: [...COMMON_REQUIRED, 'course', 'joinOpensAt', 'meetingUrl'],
+  required: [...COMMON_REQUIRED, 'course', 'joinOpensAt', 'canJoin', 'meetingUrl'],
   properties: {
     ...commonProperties,
     course: titled,
     joinOpensAt: { type: 'string' },
+    canJoin: { type: 'boolean' },
     meetingUrl: { type: ['string', 'null'] },
   },
 } as const;
@@ -115,12 +119,13 @@ export const singleLiveClassResponse = {
 
 export const courseLiveClassesResponse = {
   type: 'object',
-  required: ['course', 'upcoming', 'past', 'lessons'],
+  required: ['course', 'upcoming', 'past', 'lessons', 'callsAvailable'],
   properties: {
     course: courseSummarySchema,
     upcoming: { type: 'array', items: liveClassSchema },
     past: { type: 'array', items: liveClassSchema },
     lessons: { type: 'array', items: titled },
+    callsAvailable: { type: 'boolean' },
   },
 } as const;
 
@@ -128,4 +133,43 @@ export const studentLiveClassesResponse = {
   type: 'object',
   required: ['liveClasses'],
   properties: { liveClasses: { type: 'array', items: studentLiveClassSchema } },
+} as const;
+
+// --- In-app calls -----------------------------------------------------------
+
+export const myLiveClassParamsSchema = {
+  type: 'object',
+  required: ['liveClassId'],
+  properties: { liveClassId: UUID },
+} as const;
+
+export const speakerParamsSchema = {
+  type: 'object',
+  required: ['courseId', 'liveClassId', 'userId'],
+  properties: { courseId: UUID, liveClassId: UUID, userId: UUID },
+} as const;
+
+export const speakerBodySchema = {
+  type: 'object',
+  required: ['allowed'],
+  additionalProperties: false,
+  properties: { allowed: { type: 'boolean' } },
+} as const;
+
+export const handBodySchema = {
+  type: 'object',
+  required: ['raised'],
+  additionalProperties: false,
+  properties: { raised: { type: 'boolean' } },
+} as const;
+
+export const joinedClassResponse = {
+  type: 'object',
+  required: ['url', 'token', 'title', 'endsAt'],
+  properties: {
+    url: { type: 'string' },
+    token: { type: 'string' },
+    title: { type: 'string' },
+    endsAt: { type: 'string' },
+  },
 } as const;

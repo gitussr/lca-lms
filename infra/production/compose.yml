@@ -2,8 +2,9 @@
 # LCA_VERSION (the Git commit the images are built from). Settings: .env.
 #
 # Only Caddy (`web`) is reachable from outside. `backend` is an internal
-# network: Postgres, Redis and the API have no published ports and no route to
-# the internet.
+# network: Postgres and Redis have no published ports and no route to the
+# internet. The API has no published port either, but can call out: it manages
+# video rooms on the LiveKit server (LIVEKIT_URL).
 
 name: lca-lms-production
 
@@ -25,6 +26,9 @@ x-api: &api
     REDIS_URL: redis://redis:6379
     TRUST_PROXY: '1'
     LIVE_CLASS_JOIN_MINUTES: ${LIVE_CLASS_JOIN_MINUTES:-15}
+    LIVEKIT_URL: ${LIVEKIT_URL:-}
+    LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
+    LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
     VIDEO_DIR: /data/videos
     VIDEO_MAX_MB: ${VIDEO_MAX_MB:-2048}
   networks: [backend]
@@ -79,6 +83,7 @@ services:
       context: ../..
       dockerfile: infra/production/Dockerfile
       target: api
+    networks: [backend, outbound]
     volumes:
       - videos:/data/videos
     depends_on:
@@ -102,6 +107,8 @@ services:
       target: web
     environment:
       SITE_DOMAIN: ${SITE_DOMAIN:?set SITE_DOMAIN in .env}
+      # Worked out from LIVEKIT_URL by lms.sh.
+      CALLS_CSP: ${CALLS_CSP:-}
     ports:
       - '80:80'
       - '443:443'
@@ -125,6 +132,7 @@ services:
 
 networks:
   edge:
+  outbound:
   backend:
     internal: true
 

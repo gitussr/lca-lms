@@ -65,7 +65,7 @@ test('schedule and update refuse malformed input with the field named', async (t
 test('schedule needs every field but the lesson; update needs at least one known field', async (t) => {
   const app = await admin();
   t.after(() => app.close());
-  for (const field of ['title', 'startsAt', 'durationMinutes', 'meetingUrl']) {
+  for (const field of ['title', 'startsAt', 'durationMinutes']) {
     const payload = Object.fromEntries(Object.entries(VALID).filter(([k]) => k !== field));
     const res = await app.inject({ method: 'POST', url: BASE, headers: fromSpa, payload });
     assert.equal(res.statusCode, 400, field);

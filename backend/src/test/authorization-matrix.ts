@@ -53,6 +53,10 @@ export interface CourseTree {
   liveClassId: string;
   /** The lesson's video. */
   videoId: string;
+  /** On now and held in the LMS. */
+  callId: string;
+  /** The course's student. */
+  userId: string;
 }
 
 export interface World extends CourseTree {
@@ -83,7 +87,7 @@ export async function createWorld(
     otherTeacher: user('otherTeacher'),
     admin: user('admin'),
   };
-  const tree = (): CourseTree => ({
+  const tree = (student: 'student' | 'otherStudent'): CourseTree => ({
     courseId: randomUUID(),
     subjectId: randomUUID(),
     chapterId: randomUUID(),
@@ -91,9 +95,11 @@ export async function createWorld(
     enrollmentId: randomUUID(),
     liveClassId: randomUUID(),
     videoId: randomUUID(),
+    callId: randomUUID(),
+    userId: users[student].id,
   });
-  const own = tree();
-  const other = tree();
+  const own = tree('student');
+  const other = tree('otherStudent');
   const passwordToken = randomBytes(32).toString('base64url');
   const admin = users.admin.id;
 
@@ -179,17 +185,19 @@ export async function createWorld(
   );
   await insert(
     'live_classes',
-    trees.map((t) => ({
-      id: t.liveClassId,
-      course_id: t.courseId,
-      lesson_id: t.lessonId,
-      host_id: t.teacher,
-      title: 'Live class',
-      starts_at: new Date(Date.now() - 60 * 1000),
-      ends_at: new Date(Date.now() + 60 * 60 * 1000),
-      meeting_url: `https://meet.example/${t.liveClassId}`,
-      created_by: admin,
-    })),
+    trees.flatMap((t) =>
+      [t.liveClassId, t.callId].map((id) => ({
+        id,
+        course_id: t.courseId,
+        lesson_id: t.lessonId,
+        host_id: t.teacher,
+        title: 'Live class',
+        starts_at: new Date(Date.now() - 60 * 1000),
+        ends_at: new Date(Date.now() + 60 * 60 * 1000),
+        meeting_url: id === t.callId ? null : `https://meet.example/${id}`,
+        created_by: admin,
+      })),
+    ),
   );
   await insert(
     'lesson_videos',
@@ -228,6 +236,7 @@ export function protectedIds(world: World): string[] {
     world.enrollmentId,
     world.liveClassId,
     world.videoId,
+    world.callId,
   ];
 }
 

@@ -111,6 +111,7 @@ test(
         endsAt: at(180),
         status: 'scheduled',
         meetingUrl: URL_SECRET,
+        inApp: false,
         hostName: 'Meera Sen',
         lesson: { id: naming.id, title: 'Naming' },
       });
@@ -239,6 +240,7 @@ test(
         endsAt: at(120),
         status: 'scheduled',
         joinOpensAt: at(45),
+        inApp: false,
         meetingUrl: null as string | null,
       };
       for (const [minute, meetingUrl] of [
@@ -248,10 +250,16 @@ test(
         [119, URL_SECRET],
       ] as const) {
         now = START + minute * MINUTE;
-        assert.deepEqual(await mine(), [{ ...expected, meetingUrl }], `minute ${minute}`);
+        assert.deepEqual(
+          await mine(),
+          [{ ...expected, meetingUrl, canJoin: meetingUrl !== null }],
+          `minute ${minute}`,
+        );
         // The home page follows the same rule.
         const home = await riya.ok('GET', '/me/dashboard');
-        assert.deepEqual(home.upcomingLiveClasses, [{ ...expected, meetingUrl }]);
+        assert.deepEqual(home.upcomingLiveClasses, [
+          { ...expected, meetingUrl, canJoin: meetingUrl !== null },
+        ]);
       }
       now = START + 120 * MINUTE;
       assert.deepEqual(await mine(), [], 'over');
